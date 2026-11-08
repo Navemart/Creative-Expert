@@ -97,12 +97,14 @@ router.get('/stats', async (req, res) => {
   const db = sb();
 
   const [byEvent, byPage, byUser, daily] = await Promise.all([
-    db.from('user_events').select('event').neq('ignore_on', true),
-    db.from('user_events').select('page').eq('event', 'page_view').neq('ignore_on', true),
-    db.from('user_events').select('clerk_user_id').neq('ignore_on', true).neq('clerk_user_id', null),
-    db.from('user_events').select('created_at').eq('event', 'page_view').neq('ignore_on', true)
+    db.from('user_events').select('event'),
+    db.from('user_events').select('page').eq('event', 'page_view'),
+    db.from('user_events').select('clerk_user_id').not('clerk_user_id', 'is', null),
+    db.from('user_events').select('created_at').eq('event', 'page_view')
       .gte('created_at', new Date(Date.now() - 30 * 24 * 3600000).toISOString()),
   ]);
+
+  if (byEvent.error) console.error('[stats/byEvent]', byEvent.error.message);
 
   // Count by event
   const eventCounts = {};
