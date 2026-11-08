@@ -1,37 +1,403 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
+import { useUser } from '@clerk/clerk-react';
 import { useIsAdmin } from '../hooks/useIsAdmin.js';
 import { supabase } from '../lib/supabase.js';
-import { ChevronRight, ExternalLink, Pencil, Check, X, Loader } from 'lucide-react';
+import {
+  ChevronRight, ExternalLink, Pencil, Check, X,
+  Loader, CheckCircle2, Play, Circle, Download, FileText, StickyNote,
+  AlignLeft, AlignCenter, AlignRight, ImagePlus, List, ListOrdered, Save,
+  File, Link as LinkIcon, Clock,
+} from 'lucide-react';
+
+function extractLoomId(url) {
+  if (!url) return null;
+  const m = url.match(/loom\.com\/(?:share|embed)\/([a-f0-9]+)/i);
+  return m ? m[1] : null;
+}
+
+function renderContent(str) {
+  if (!str) return '';
+  if (/^</.test(str.trim())) return str;
+  return str
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\*(.+?)\*/g, '<em>$1</em>')
+    .replace(/^## (.+)$/gm, '<h2 style="font-size:1rem;font-weight:700;color:white;margin:1rem 0 0.25rem">$1</h2>')
+    .replace(/^- (.+)$/gm, '<li style="margin-right:1rem">$1</li>')
+    .replace(/\n/g, '<br/>');
+}
+
+function stripNum(title) {
+  return title.replace(/^[\d]+\.\s+/, '');
+}
+
+const QUICK_EMOJIS = ['✅','⭐','💡','🔥','📌','📝','🎯','💎','🚀','👉','⚡','✨','📋','🔑','💪','🎁','📚','🛠️','🧲','🙋'];
+
+function getFileIcon(kind) {
+  if (kind === 'link') return <LinkIcon size={13} style={{ color: 'rgb(var(--accent))' }} />;
+  if (kind === 'pdf')  return <FileText size={13} style={{ color: 'rgb(var(--accent))' }} />;
+  return <File size={13} style={{ color: 'rgb(var(--accent))' }} />;
+}
+
+function RichToolbar({ editorRef, activeImgWrapperRef, onSave, saving }) {
+  const [emojiOpen, setEmojiOpen] = useState(false);
+  const [hasImg, setHasImg]       = useState(false);
+  const fileInputRef              = useRef(null);
+
+  useEffect(() => {
+    const id = setInterval(() => setHasImg(!!activeImgWrapperRef.current), 150);
+    return () => clearInterval(id);
+  }, [activeImgWrapperRef]);
+
+  function exec(cmd, val = null) {
+    editorRef.current?.focus();
+    document.execCommand(cmd, false, val);
+  }
+
+  function align(cmd) {
+    const justify = cmd === 'justifyRight' ? 'flex-start' : cmd === 'justifyLeft' ? 'flex-end' : 'center';
+    if (activeImgWrapperRef.current) {
+      activeImgWrapperRef.current.style.justifyContent = justify;
+    } else {
+      editorRef.current?.focus();
+      document.execCommand(cmd, false, null);
+    }
+  }
+
+  function resizeImg(pct) {
+    const wrapper = activeImgWrapperRef.current;
+    if (!wrapper) return;
+    const img = wrapper.querySelector('img');
+    if (!img) return;
+    img.style.width    = `${pct}%`;
+    img.style.maxWidth = `${pct}%`;
+    img.style.maxHeight = '';
+  }
+
+  function insertEmoji(e) {
+    editorRef.current?.focus();
+    document.execCommand('insertText', false, e);
+    setEmojiOpen(false);
+  }
+
+  function onFileChange(ev) {
+    const file = ev.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      editorRef.current?.focus();
+      const html = `<div style="display:flex;align-items:center;justify-content:center;" contenteditable="false">` +
+        `<img src="${reader.result}" style="max-width:100%;border-radius:8px;" /></div><p><br></p>`;
+      document.execCommand('insertHTML', false, html);
+    };
+    reader.readAsDataURL(file);
+    ev.target.value = '';
+  }
+
+  const sep = <div className="w-px h-4 mx-0.5 flex-none" style={{ background: 'rgba(255,255,255,0.1)' }} />;
+  const btn = (onMD, children, title) => (
+    <button title={title} onMouseDown={e => { e.preventDefault(); onMD(); }}
+      className="w-7 h-7 rounded flex items-center justify-center transition-colors hover:bg-white/10 flex-none"
+      style={{ color: 'rgba(255,255,255,0.65)' }}>
+      {children}
+    </button>
+  );
+
+  return (
+    <div className="flex items-center flex-wrap gap-0.5 px-2 py-1.5 flex-none"
+      style={{ borderBottom: '1px solid rgba(255,255,255,0.07)', background: 'rgba(15,15,25,0.97)' }}>
+      {btn(() => exec('bold'),   <span className="font-bold text-sm">B</span>,  'מודגש')}
+      {btn(() => exec('italic'), <span className="italic text-sm">I</span>,     'נטוי')}
+      {sep}
+      {btn(() => exec('formatBlock', '<h3>'), <span className="text-xs font-black">H3</span>, 'כותרת')}
+      {btn(() => exec('formatBlock', '<p>'),  <span className="text-xs">¶</span>,              'פסקה רגילה')}
+      {sep}
+      {btn(() => exec('insertUnorderedList'), <List size={14} />,        'רשימה')}
+      {btn(() => exec('insertOrderedList'),   <ListOrdered size={14} />, 'מספור')}
+      {sep}
+      {btn(() => align('justifyRight'),  <AlignRight size={13} />,  'ימין')}
+      {btn(() => align('justifyCenter'), <AlignCenter size={13} />, 'מרכז')}
+      {btn(() => align('justifyLeft'),   <AlignLeft size={13} />,   'שמאל')}
+      {hasImg && (<>
+        {sep}
+        {[['S',25],['M',50],['L',75],['⬜',100]].map(([label, pct]) => (
+          <button key={pct} title={`${pct}%`}
+            onMouseDown={e => { e.preventDefault(); resizeImg(pct); }}
+            className="h-7 px-1.5 rounded text-xs font-bold transition-colors hover:bg-white/10 flex-none"
+            style={{ color: 'rgba(255,255,255,0.65)', minWidth: 22 }}>
+            {label}
+          </button>
+        ))}
+      </>)}
+      {sep}
+      <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={onFileChange} />
+      {btn(() => fileInputRef.current?.click(), <ImagePlus size={14} />, 'הוסף תמונה')}
+      <div className="relative flex-none">
+        <button onClick={() => setEmojiOpen(o => !o)}
+          className="w-7 h-7 rounded flex items-center justify-center text-base transition-colors hover:bg-white/10">😊</button>
+        {emojiOpen && (
+          <div className="absolute top-full mt-1 z-50 rounded-xl p-2 grid gap-1"
+            style={{ gridTemplateColumns: 'repeat(5,1fr)', background: 'rgba(25,25,35,0.98)', border: '1px solid rgba(255,255,255,0.12)', left: 0, minWidth: 160 }}>
+            {QUICK_EMOJIS.map(e => (
+              <button key={e} onMouseDown={ev => { ev.preventDefault(); insertEmoji(e); }}
+                className="w-7 h-7 rounded flex items-center justify-center text-base hover:bg-white/10 transition-colors">{e}</button>
+            ))}
+          </div>
+        )}
+      </div>
+      <div className="flex-1" />
+      <button onClick={onSave} disabled={saving}
+        className="flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-semibold transition-opacity hover:opacity-80 disabled:opacity-50 flex-none"
+        style={{ background: 'rgba(34,197,94,0.15)', border: '1px solid rgba(34,197,94,0.3)', color: '#86efac' }}>
+        {saving ? <Loader size={11} className="animate-spin" /> : <Save size={11} />} שמור
+      </button>
+    </div>
+  );
+}
+
+/* ── Personal notes with autosave ── */
+function NotesPanel({ lessonId, userId }) {
+  const [text, setText]     = useState('');
+  const [status, setStatus] = useState(''); // '' | 'saving' | 'saved' | 'error'
+  const timerRef            = useRef(null);
+  const loadedRef           = useRef(false);
+
+  useEffect(() => {
+    if (!userId || !lessonId) return;
+    loadedRef.current = false;
+    supabase.from('lesson_notes')
+      .select('body')
+      .eq('user_id', userId).eq('lesson_id', lessonId)
+      .maybeSingle()
+      .then(({ data, error }) => {
+        if (!error) setText(data?.body || '');
+        loadedRef.current = true;
+      });
+  }, [lessonId, userId]);
+
+  const save = useCallback(async (val) => {
+    if (!userId || !lessonId) return;
+    setStatus('saving');
+    const { error } = await supabase.from('lesson_notes')
+      .upsert({ user_id: userId, lesson_id: lessonId, body: val, updated_at: new Date().toISOString() }, { onConflict: 'user_id,lesson_id' });
+    setStatus(error ? 'error' : 'saved');
+    if (!error) setTimeout(() => setStatus(''), 2000);
+  }, [userId, lessonId]);
+
+  function onChange(e) {
+    const val = e.target.value;
+    setText(val);
+    if (!loadedRef.current) return;
+    clearTimeout(timerRef.current);
+    timerRef.current = setTimeout(() => save(val), 1200);
+  }
+
+  return (
+    <div className="p-4 flex flex-col gap-3">
+      <textarea
+        value={text}
+        onChange={onChange}
+        placeholder="מה חשוב לך לזכור מהשיעור הזה?"
+        dir="rtl"
+        className="w-full rounded-xl p-3 text-sm leading-relaxed outline-none resize-none transition-colors"
+        style={{
+          minHeight: 140,
+          background: 'rgba(255,255,255,0.04)',
+          border: '1px solid rgba(255,255,255,0.1)',
+          color: 'rgba(255,255,255,0.85)',
+        }}
+      />
+      <div className="text-xs h-4" style={{ color: status === 'error' ? '#f87171' : 'rgba(255,255,255,0.3)' }}>
+        {status === 'saving' && 'שומר...'}
+        {status === 'saved'  && '✓ נשמר'}
+        {status === 'error'  && 'שגיאה בשמירה'}
+      </div>
+    </div>
+  );
+}
+
+/* ── Resources tab ── */
+function ResourcesPanel({ lesson, resources, isAdmin, onEditRequest }) {
+  const items = [
+    ...(resources || []),
+    ...(lesson.resource_url ? [{
+      id: '_legacy',
+      label: lesson.resource_label || lesson.resource_url,
+      file_url: lesson.resource_url,
+      kind: 'file',
+    }] : []),
+  ];
+
+  return (
+    <div className="p-4 flex flex-col gap-2">
+      {isAdmin && (
+        <button onClick={onEditRequest}
+          className="flex items-center gap-1.5 text-xs rounded-lg px-2.5 py-1.5 self-end transition-all hover:opacity-80 mb-1"
+          style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.08)', color: 'rgba(255,255,255,0.35)' }}>
+          <Pencil size={11} /> ערוך משאבים
+        </button>
+      )}
+      {items.length === 0 ? (
+        <p className="text-sm py-4 text-center" style={{ color: 'rgba(255,255,255,0.22)' }}>
+          אין משאבים מצורפים לשיעור הזה
+        </p>
+      ) : items.map(r => (
+        <a key={r.id} href={r.file_url} target="_blank" rel="noopener noreferrer"
+          className="flex items-center gap-3 p-3 rounded-xl transition-opacity hover:opacity-80"
+          style={{ background: 'rgb(var(--bg-elevated))', border: '1px solid rgba(255,255,255,0.08)', minHeight: 50 }}>
+          <div className="w-8 h-8 rounded-lg flex items-center justify-center flex-none"
+            style={{ background: 'rgba(var(--accent),0.12)' }}>
+            {getFileIcon(r.kind)}
+          </div>
+          <span className="flex-1 text-sm text-white truncate leading-snug">{r.label || r.file_url}</span>
+          <Download size={13} style={{ color: 'rgba(255,255,255,0.3)', flexShrink: 0 }} />
+        </a>
+      ))}
+    </div>
+  );
+}
+
+/* ── Transcript tab ── */
+function TranscriptPanel({ transcript }) {
+  if (!transcript) return (
+    <p className="text-sm p-4 text-center" style={{ color: 'rgba(255,255,255,0.22)' }}>
+      אין תמלול זמין לשיעור הזה
+    </p>
+  );
+  return (
+    <div className="p-4 text-sm leading-relaxed select-text overflow-y-auto"
+      style={{ color: 'rgba(255,255,255,0.75)', maxHeight: 320, whiteSpace: 'pre-wrap' }}>
+      {transcript}
+    </div>
+  );
+}
 
 export default function TrainingLesson() {
   const { moduleKey, lessonId } = useParams();
-  const navigate  = useNavigate();
-  const isAdmin   = useIsAdmin();
-  const [lesson,  setLesson]  = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [editing, setEditing] = useState(false);
-  const [draft,   setDraft]   = useState({ loom_url: '', content_md: '' });
-  const [saving,  setSaving]  = useState(false);
+  const navigate = useNavigate();
+  const { user } = useUser();
+  const isAdmin  = useIsAdmin();
+
+  const [lesson,     setLesson]     = useState(null);
+  const [allLessons, setAllLessons] = useState([]);
+  const [doneSet,    setDoneSet]    = useState(new Set());
+  const [module,     setModule]     = useState(null);
+  const [completed,  setCompleted]  = useState(false);
+  const [toggling,   setToggling]   = useState(false);
+  const [loading,    setLoading]    = useState(true);
+  const [resources,  setResources]  = useState([]);
+
+  const [resEditing, setResEditing] = useState(false);
+  const [resDraft,   setResDraft]   = useState({ loom_url: '', resource_url: '', resource_label: '', duration_text: '' });
+  const [resSaving,  setResSaving]  = useState(false);
+
+  const [contentEditing, setContentEditing] = useState(false);
+  const [contentSaving,  setContentSaving]  = useState(false);
+  const editorRef = useRef(null);
+  const activeImgWrapperRef = useRef(null);
 
   useEffect(() => {
-    supabase.from('training_lessons').select('*').eq('id', lessonId).single()
-      .then(({ data }) => { setLesson(data); setLoading(false); });
-  }, [lessonId]);
+    if (contentEditing && editorRef.current && lesson) {
+      editorRef.current.innerHTML = lesson.content_md || '';
+    }
+  }, [contentEditing]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  function startEdit() {
-    setDraft({ loom_url: lesson.loom_url || '', content_md: lesson.content_md || '' });
-    setEditing(true);
+  const [tab, setTab] = useState('resources');
+
+  useEffect(() => {
+    async function load() {
+      const [{ data: les }, { data: all }, { data: mod }, { data: res }] = await Promise.all([
+        supabase.from('training_lessons').select('*').eq('id', lessonId).single(),
+        supabase.from('training_lessons')
+          .select('id,title,sort_order,loom_url,content_md,section_title')
+          .eq('module_key', moduleKey).order('sort_order'),
+        supabase.from('training_modules').select('title,emoji').eq('key', moduleKey).single(),
+        supabase.from('lesson_resources').select('*').eq('lesson_id', lessonId).order('created_at'),
+      ]);
+      setLesson(les);
+      setAllLessons(all || []);
+      setModule(mod);
+      setResources(res || []);
+
+      if (user?.id) {
+        const allIds = (all || []).map(l => l.id);
+        const [{ data: comp }, { data: comps }] = await Promise.all([
+          supabase.from('lesson_completions').select('id').eq('user_id', user.id).eq('lesson_id', les?.id).maybeSingle(),
+          allIds.length ? supabase.from('lesson_completions').select('lesson_id').eq('user_id', user.id).in('lesson_id', allIds) : { data: [] },
+        ]);
+        setCompleted(!!comp);
+        setDoneSet(new Set((comps || []).map(c => c.lesson_id)));
+      }
+      setLoading(false);
+    }
+    load();
+  }, [lessonId, moduleKey, user?.id]);
+
+  async function toggleComplete() {
+    if (!user?.id || toggling) return;
+    setToggling(true);
+    if (completed) {
+      await supabase.from('lesson_completions').delete().eq('user_id', user.id).eq('lesson_id', lessonId);
+      setCompleted(false);
+      setDoneSet(prev => { const n = new Set(prev); n.delete(lessonId); return n; });
+    } else {
+      await supabase.from('lesson_completions').insert({ user_id: user.id, lesson_id: lessonId });
+      setCompleted(true);
+      setDoneSet(prev => new Set([...prev, lessonId]));
+    }
+    setToggling(false);
   }
 
-  async function saveEdit() {
-    setSaving(true);
-    const { error } = await supabase.from('training_lessons')
-      .update({ loom_url: draft.loom_url || null, content_md: draft.content_md || null })
-      .eq('id', lessonId);
-    if (!error) setLesson(prev => ({ ...prev, ...draft }));
-    setSaving(false);
-    setEditing(false);
+  async function toggleOtherLesson(lid, e) {
+    e.stopPropagation();
+    if (!user?.id) return;
+    const wasDone = doneSet.has(lid);
+    setDoneSet(prev => {
+      const n = new Set(prev);
+      wasDone ? n.delete(lid) : n.add(lid);
+      return n;
+    });
+    if (lid === lessonId) setCompleted(!wasDone);
+    if (wasDone) {
+      await supabase.from('lesson_completions').delete().eq('user_id', user.id).eq('lesson_id', lid);
+    } else {
+      await supabase.from('lesson_completions').insert({ user_id: user.id, lesson_id: lid });
+    }
+  }
+
+  async function saveResEdit() {
+    setResSaving(true);
+    const patch = {
+      loom_url:       resDraft.loom_url       || null,
+      resource_url:   resDraft.resource_url   || null,
+      resource_label: resDraft.resource_label || null,
+      duration_text:  resDraft.duration_text  || null,
+    };
+    const { data, error } = await supabase
+      .from('training_lessons').update(patch).eq('id', lessonId).select('id');
+    if (!error) {
+      setLesson(prev => ({ ...prev, ...patch }));
+      setResEditing(false);
+    } else {
+      alert('שגיאה בשמירה: ' + error.message);
+    }
+    setResSaving(false);
+  }
+
+  async function saveContent() {
+    if (!editorRef.current) return;
+    const html = editorRef.current.innerHTML;
+    setContentSaving(true);
+    const { error } = await supabase
+      .from('training_lessons').update({ content_md: html }).eq('id', lessonId).select('id');
+    if (!error) {
+      setLesson(prev => ({ ...prev, content_md: html }));
+      setContentEditing(false);
+    } else {
+      alert('שגיאה בשמירה: ' + error.message);
+    }
+    setContentSaving(false);
   }
 
   if (loading) return (
@@ -39,7 +405,6 @@ export default function TrainingLesson() {
       <Loader size={28} className="animate-spin" style={{ color: 'rgba(255,255,255,0.3)' }} />
     </div>
   );
-
   if (!lesson) return (
     <div className="text-center py-20" style={{ color: 'rgba(255,255,255,0.4)' }}>שיעור לא נמצא</div>
   );
@@ -47,115 +412,279 @@ export default function TrainingLesson() {
   const loomId = extractLoomId(lesson.loom_url);
 
   return (
-    <div className="w-full max-w-3xl mx-auto space-y-6" dir="rtl">
-      {/* Breadcrumb */}
-      <button onClick={() => navigate(`/training/${moduleKey}`)}
-        className="flex items-center gap-1.5 text-sm transition-opacity hover:opacity-80"
-        style={{ color: 'rgba(255,255,255,0.4)' }}>
-        <ChevronRight size={15} className="rotate-180" />
-        חזרה למודול
-      </button>
+    <div className="w-full" dir="rtl">
 
-      <div className="flex items-start justify-between gap-3">
-        <h1 className="text-xl font-bold text-white leading-snug">{lesson.title}</h1>
+      {/* ── Header ── */}
+      <div className="flex items-start justify-between gap-4 mb-4">
+        <div className="flex-1 min-w-0">
+          <h1 className="text-[22px] font-bold text-white leading-snug mb-1">
+            {stripNum(lesson.title)}
+          </h1>
+          {lesson.duration_text && (
+            <div className="flex items-center gap-1.5 text-sm" style={{ color: 'rgba(255,255,255,0.35)' }}>
+              <Clock size={12} />
+              {lesson.duration_text}
+            </div>
+          )}
+        </div>
+
         <div className="flex items-center gap-2 flex-none">
-          {lesson.skool_url && (
-            <a href={lesson.skool_url} target="_blank" rel="noopener noreferrer"
-              className="flex items-center gap-1 text-xs rounded-lg px-2.5 py-1.5 transition-opacity hover:opacity-70"
-              style={{ background: 'rgba(255,255,255,0.07)', color: 'rgba(255,255,255,0.5)' }}>
-              <ExternalLink size={12} /> Skool
-            </a>
-          )}
-          {isAdmin && !editing && (
-            <button onClick={startEdit}
-              className="flex items-center gap-1 text-xs rounded-lg px-2.5 py-1.5 transition-opacity hover:opacity-70"
-              style={{ background: 'rgba(255,255,255,0.07)', color: 'rgba(255,255,255,0.5)' }}>
-              <Pencil size={12} /> ערוך
-            </button>
-          )}
+          {/* Complete button */}
+          <button onClick={toggleComplete} disabled={toggling}
+            className="flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-all disabled:opacity-50"
+            style={completed
+              ? { background: 'rgba(22,163,74,0.18)', border: '1px solid rgba(34,197,94,0.45)', color: '#4ade80' }
+              : { background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.15)', color: 'rgba(255,255,255,0.75)' }}>
+            {toggling ? <Loader size={14} className="animate-spin" /> : completed ? <CheckCircle2 size={14} /> : <Circle size={14} />}
+            {completed ? 'הושלם ✓' : 'סמן כהושלם'}
+          </button>
+          {/* Back */}
+          <button onClick={() => navigate(`/training/${moduleKey}`)}
+            className="flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-medium transition-all hover:opacity-80"
+            style={{ background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.1)', color: 'rgba(255,255,255,0.65)' }}>
+            <ChevronRight size={15} className="rotate-180 flex-none" />
+            חזרה
+          </button>
         </div>
       </div>
 
-      {/* Edit panel (admin only) */}
-      {editing && (
-        <div className="rounded-xl p-4 space-y-3"
+      {/* ── Resource/Loom edit panel ── */}
+      {resEditing && (
+        <div className="rounded-xl p-4 space-y-3 mb-3"
           style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.1)' }}>
-          <div>
-            <label className="text-xs mb-1 block" style={{ color: 'rgba(255,255,255,0.4)' }}>Loom URL</label>
-            <input value={draft.loom_url} onChange={e => setDraft(d => ({ ...d, loom_url: e.target.value }))}
-              placeholder="https://www.loom.com/share/..."
-              className="w-full rounded-lg px-3 py-2 text-sm text-white outline-none"
-              style={{ background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(255,255,255,0.12)' }}
-              dir="ltr" />
-          </div>
-          <div>
-            <label className="text-xs mb-1 block" style={{ color: 'rgba(255,255,255,0.4)' }}>תוכן (Markdown)</label>
-            <textarea value={draft.content_md} onChange={e => setDraft(d => ({ ...d, content_md: e.target.value }))}
-              rows={8} placeholder="תוכן השיעור..."
-              className="w-full rounded-lg px-3 py-2 text-sm text-white outline-none resize-y"
-              style={{ background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(255,255,255,0.12)' }} />
-          </div>
+          {[
+            { key: 'loom_url',       label: 'Loom URL',         placeholder: 'https://www.loom.com/share/...', ltr: true },
+            { key: 'duration_text',  label: 'משך הסרטון',       placeholder: '06:31', ltr: true },
+            { key: 'resource_url',   label: 'קישור משאב',       placeholder: 'https://...', ltr: true },
+            { key: 'resource_label', label: 'שם הקובץ / משאב',  placeholder: 'מצגת השיעור', ltr: false },
+          ].map(({ key, label, placeholder, ltr }) => (
+            <div key={key}>
+              <label className="text-xs mb-1 block" style={{ color: 'rgba(255,255,255,0.4)' }}>{label}</label>
+              <input value={resDraft[key]} onChange={e => setResDraft(d => ({ ...d, [key]: e.target.value }))}
+                placeholder={placeholder} dir={ltr ? 'ltr' : 'rtl'}
+                className="w-full rounded-lg px-3 py-2 text-sm text-white outline-none"
+                style={{ background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(255,255,255,0.12)' }} />
+            </div>
+          ))}
           <div className="flex gap-2">
-            <button onClick={saveEdit} disabled={saving}
-              className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold transition-opacity hover:opacity-80 disabled:opacity-50"
+            <button onClick={saveResEdit} disabled={resSaving}
+              className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold disabled:opacity-50"
               style={{ background: 'rgba(34,197,94,0.2)', border: '1px solid rgba(34,197,94,0.4)', color: '#86efac' }}>
-              {saving ? <Loader size={13} className="animate-spin" /> : <Check size={13} />} שמור
+              {resSaving ? <Loader size={13} className="animate-spin" /> : <Check size={13} />} שמור
             </button>
-            <button onClick={() => setEditing(false)}
-              className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm transition-opacity hover:opacity-70"
+            <button onClick={() => setResEditing(false)}
+              className="rounded-lg px-3 py-1.5 text-sm"
               style={{ color: 'rgba(255,255,255,0.4)' }}>
-              <X size={13} /> ביטול
+              ביטול
             </button>
           </div>
         </div>
       )}
 
-      {/* Loom embed */}
-      {loomId && (
-        <div className="relative rounded-2xl overflow-hidden" style={{ paddingBottom: '56.25%' }}>
-          <iframe
-            src={`https://www.loom.com/embed/${loomId}`}
-            className="absolute inset-0 w-full h-full"
-            frameBorder="0"
-            allowFullScreen
-            title={lesson.title}
-          />
-        </div>
-      )}
+      {/* ── Two-column body ── */}
+      <div style={{
+        display: 'grid',
+        gridTemplateColumns: 'minmax(0,58fr) minmax(0,42fr)',
+        gap: '1rem',
+        alignItems: 'start',
+      }}>
 
-      {/* Text body */}
-      {lesson.content_md && (
-        <div className="prose prose-invert max-w-none text-sm leading-relaxed"
-          style={{ color: 'rgba(255,255,255,0.75)' }}
-          dangerouslySetInnerHTML={{ __html: simpleMarkdown(lesson.content_md) }} />
-      )}
+        {/* ── Video column ── */}
+        <div className="rounded-xl min-w-0"
+          style={{ border: '1px solid rgba(255,255,255,0.09)', background: 'rgb(var(--bg-surface))' }}>
 
-      {/* Empty state */}
-      {!loomId && !lesson.content_md && !editing && (
-        <div className="rounded-xl py-12 text-center"
-          style={{ background: 'rgba(255,255,255,0.03)', border: '1px dashed rgba(255,255,255,0.1)' }}>
-          <p className="text-sm" style={{ color: 'rgba(255,255,255,0.3)' }}>
-            {isAdmin ? 'לחץ על "ערוך" כדי להוסיף Loom URL או טקסט' : 'תוכן בהכנה'}
-          </p>
+          {/* 16:9 video */}
+          <div className="relative w-full rounded-t-xl overflow-hidden" style={{ paddingBottom: '56.25%' }}>
+            {loomId ? (
+              <iframe
+                src={`https://www.loom.com/embed/${loomId}?hide_owner=true&hide_share=true`}
+                className="absolute inset-0 w-full h-full"
+                frameBorder="0" allowFullScreen title={lesson.title}
+              />
+            ) : (
+              <div className="absolute inset-0 flex items-center justify-center"
+                style={{ background: 'rgba(0,0,0,0.3)' }}>
+                <p className="text-sm" style={{ color: 'rgba(255,255,255,0.25)' }}>
+                  {isAdmin ? 'לחץ על "ערוך" להוספת סרטון' : 'וידאו בהכנה'}
+                </p>
+              </div>
+            )}
+          </div>
+
+          {/* Description */}
+          <div style={{ borderTop: '1px solid rgba(255,255,255,0.07)' }}>
+            {isAdmin && (
+              contentEditing ? (
+                <div style={{ position: 'sticky', top: 64, zIndex: 20 }}>
+                  <RichToolbar editorRef={editorRef} activeImgWrapperRef={activeImgWrapperRef} onSave={saveContent} saving={contentSaving} />
+                </div>
+              ) : (
+                <div className="flex items-center justify-between px-4 py-2"
+                  style={{ borderBottom: '1px solid rgba(255,255,255,0.05)', background: 'rgba(255,255,255,0.02)' }}>
+                  <span className="text-xs" style={{ color: 'rgba(255,255,255,0.2)' }}>
+                    {lesson.content_md ? 'תוכן השיעור' : 'אין תוכן עדיין'}
+                  </span>
+                  <button onClick={() => setContentEditing(true)}
+                    className="flex items-center gap-1.5 text-xs rounded-lg px-2 py-1 transition-opacity hover:opacity-70"
+                    style={{ color: 'rgba(255,255,255,0.3)' }}>
+                    <Pencil size={11} /> ערוך תוכן
+                  </button>
+                </div>
+              )
+            )}
+            <div className="p-5">
+              {contentEditing ? (
+                <div ref={editorRef} contentEditable suppressContentEditableWarning dir="rtl"
+                  className="outline-none min-h-24 text-sm leading-relaxed"
+                  style={{ color: 'rgba(255,255,255,0.8)' }}
+                  onClick={e => {
+                    const wrapper = e.target.closest('div[style*="display: flex"]');
+                    if (wrapper) {
+                      editorRef.current?.querySelectorAll('div[style*="display: flex"]').forEach(w => w.style.outline = '');
+                      wrapper.style.outline = '2px solid rgba(var(--accent),0.6)';
+                      activeImgWrapperRef.current = wrapper;
+                    } else {
+                      editorRef.current?.querySelectorAll('div[style*="display: flex"]').forEach(w => w.style.outline = '');
+                      activeImgWrapperRef.current = null;
+                    }
+                  }} />
+              ) : lesson.content_md ? (
+                <div className="text-sm leading-relaxed prose prose-invert max-w-none"
+                  style={{ color: 'rgba(255,255,255,0.75)' }}
+                  dangerouslySetInnerHTML={{ __html: renderContent(lesson.content_md) }} />
+              ) : isAdmin ? (
+                <button onClick={() => setContentEditing(true)}
+                  className="flex items-center gap-2 text-sm transition-opacity hover:opacity-70"
+                  style={{ color: 'rgba(255,255,255,0.2)' }}>
+                  <Pencil size={14} /> לחץ להוספת תוכן לשיעור
+                </button>
+              ) : null}
+            </div>
+          </div>
         </div>
-      )}
+
+        {/* ── Info column (42%) ── */}
+        <div className="flex flex-col min-w-0" style={{ gap: 12 }}>
+
+          {/* Card 1: Tabs + content */}
+          <div className="rounded-xl overflow-hidden"
+            style={{ border: '1px solid rgba(255,255,255,0.09)', background: 'rgb(var(--bg-surface))' }}>
+
+            {/* Tab bar */}
+            <div className="flex" style={{ borderBottom: '1px solid rgba(255,255,255,0.07)' }}>
+              {[
+                { id: 'resources', label: 'משאבים' },
+                { id: 'notes',     label: 'הערות שלי' },
+                { id: 'transcript',label: 'תמלול' },
+              ].map(({ id, label }) => (
+                <button key={id} onClick={() => setTab(id)}
+                  className="flex-1 py-3 text-sm font-medium transition-colors"
+                  style={{
+                    fontSize: 14,
+                    height: 46,
+                    color: tab === id ? 'white' : 'rgba(255,255,255,0.35)',
+                    borderBottom: tab === id ? '2px solid rgb(var(--accent))' : '2px solid transparent',
+                    marginBottom: -1,
+                  }}>
+                  {label}
+                </button>
+              ))}
+            </div>
+
+            {/* Tab content */}
+            {tab === 'resources' && (
+              <ResourcesPanel
+                lesson={lesson}
+                resources={resources}
+                isAdmin={isAdmin}
+                onEditRequest={() => {
+                  setResDraft({ loom_url: lesson.loom_url || '', resource_url: lesson.resource_url || '', resource_label: lesson.resource_label || '', duration_text: lesson.duration_text || '' });
+                  setResEditing(true);
+                }}
+              />
+            )}
+            {tab === 'notes' && (
+              <NotesPanel lessonId={lessonId} userId={user?.id} />
+            )}
+            {tab === 'transcript' && (
+              <TranscriptPanel transcript={lesson.transcript} />
+            )}
+          </div>
+
+          {/* Card 2: Playlist */}
+          <div className="rounded-xl overflow-hidden"
+            style={{ border: '1px solid rgba(255,255,255,0.09)', background: 'rgb(var(--bg-surface))' }}>
+            <div className="flex items-center justify-between px-4 py-3"
+              style={{ borderBottom: '1px solid rgba(255,255,255,0.07)' }}>
+              <span className="text-sm font-semibold" style={{ color: 'rgba(255,255,255,0.65)' }}>
+                השיעורים בפרק
+              </span>
+              <button onClick={() => navigate(`/training/${moduleKey}`)}
+                className="text-xs transition-opacity hover:opacity-70"
+                style={{ color: 'rgba(255,255,255,0.3)' }}>
+                כל השיעורים
+              </button>
+            </div>
+            <div className="overflow-y-auto" style={{ maxHeight: '52vh' }}>
+              {allLessons.map((l, idx) => {
+                const isCurrent  = l.id === lessonId;
+                const isDone     = doneSet.has(l.id);
+                const hasContent = l.loom_url || l.content_md;
+                return (
+                  <div key={l.id}
+                    className="w-full flex items-center gap-3 px-3 text-right transition-colors"
+                    style={{
+                      background: isCurrent ? 'rgb(var(--bg-elevated))' : 'transparent',
+                      borderBottom: '1px solid rgba(255,255,255,0.05)',
+                      borderRight: isCurrent ? '3px solid rgb(var(--accent))' : '3px solid transparent',
+                      minHeight: 42,
+                      cursor: 'pointer',
+                    }}
+                    onClick={() => navigate(`/training/${moduleKey}/${l.id}`)}>
+
+                    {/* Completion toggle in playlist */}
+                    <button
+                      className="flex-none w-5 h-5 flex items-center justify-center"
+                      style={{ flexShrink: 0 }}
+                      onClick={e => toggleOtherLesson(l.id, e)}
+                      aria-label={isDone ? 'בטל השלמה' : 'סמן כהושלם'}>
+                      {isDone
+                        ? <CheckCircle2 size={15} style={{ color: '#4ade80' }} />
+                        : <div className="w-3.5 h-3.5 rounded-full border" style={{ borderColor: 'rgba(255,255,255,0.18)' }} />
+                      }
+                    </button>
+
+                    <span className="flex-none text-[10px] font-mono w-5 text-center"
+                      style={{ color: 'rgba(255,255,255,0.2)', flexShrink: 0 }}>
+                      {String(idx + 1).padStart(2, '0')}
+                    </span>
+
+                    <p className="flex-1 min-w-0 text-sm leading-snug"
+                      style={{
+                        color: isCurrent ? 'white' : hasContent ? 'rgba(255,255,255,0.65)' : 'rgba(255,255,255,0.25)',
+                        fontWeight: isCurrent ? 600 : 400,
+                        overflow: 'hidden',
+                        display: '-webkit-box',
+                        WebkitLineClamp: 2,
+                        WebkitBoxOrient: 'vertical',
+                      }}>
+                      {stripNum(l.title)}
+                    </p>
+
+                    {l.duration_text && (
+                      <span className="flex-none text-[11px] mr-1"
+                        style={{ color: 'rgba(255,255,255,0.22)', flexShrink: 0 }}>
+                        {l.duration_text}
+                      </span>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+        </div>
+      </div>
     </div>
   );
-}
-
-function extractLoomId(url) {
-  if (!url) return null;
-  const match = url.match(/loom\.com\/(?:share|embed)\/([a-f0-9]+)/i);
-  return match ? match[1] : null;
-}
-
-function simpleMarkdown(text) {
-  return text
-    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
-    .replace(/\*(.+?)\*/g, '<em>$1</em>')
-    .replace(/^## (.+)$/gm, '<h2 class="text-base font-bold text-white mt-4 mb-1">$1</h2>')
-    .replace(/^### (.+)$/gm, '<h3 class="text-sm font-semibold text-white mt-3 mb-1">$1</h3>')
-    .replace(/^- (.+)$/gm, '<li class="mr-4">$1</li>')
-    .replace(/\n/g, '<br/>');
 }
