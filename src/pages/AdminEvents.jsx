@@ -90,7 +90,7 @@ export default function AdminEvents() {
     const evData  = await evRes.json();
     const stData  = await stRes.json();
     setEvents(evData.events || []);
-    setStats(stData);
+    setStats(stData?.byEvent ? stData : null);
     setLoading(false);
   }, [filters, user?.id]);
 
@@ -242,6 +242,11 @@ export default function AdminEvents() {
         </div>
       )}
 
+      {tab === 'stats' && !stats && !loading && (
+        <div style={{ color: 'rgba(255,255,255,0.4)', textAlign: 'center', padding: 40 }}>
+          לא ניתן לטעון סטטיסטיקות — בדקי את ה-console
+        </div>
+      )}
       {tab === 'stats' && stats && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
 
