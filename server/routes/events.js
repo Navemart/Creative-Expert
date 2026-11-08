@@ -69,9 +69,9 @@ router.get('/', async (req, res) => {
     .order('created_at', { ascending: false })
     .limit(Number(limit));
 
-  if (user)        q = q.eq('clerk_user_id', user);
-  if (eventFilter) q = q.eq('event', eventFilter);
-  if (pageFilter)  q = q.eq('page', pageFilter);
+  if (user)        q = q.ilike('clerk_user_id', `%${user}%`);
+  if (eventFilter) q = q.ilike('event', `%${eventFilter}%`);
+  if (pageFilter)  q = q.ilike('page', `%${pageFilter}%`);
   if (from)        q = q.gte('created_at', from);
   if (to)          q = q.lte('created_at', to);
 

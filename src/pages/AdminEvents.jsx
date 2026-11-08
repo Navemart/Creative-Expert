@@ -159,7 +159,7 @@ export default function AdminEvents() {
         <button onClick={load} style={{ padding: '6px 14px', borderRadius: 8, background: '#F5C118', color: '#13152A', fontWeight: 700, fontSize: '0.75rem', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6 }}>
           <Filter size={13} /> סנן
         </button>
-        <button onClick={() => { setFilters({ user: '', event: '', page: '', from: '', to: '' }); }}
+        <button onClick={() => { setFilters({ user: '', event: '', page: '', from: '', to: '' }); setTimeout(load, 0); }}
           style={{ padding: '6px 10px', borderRadius: 8, border: '1px solid rgba(255,255,255,0.12)', background: 'transparent', color: 'rgba(255,255,255,0.4)', fontSize: '0.75rem', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 4 }}>
           <X size={12} /> נקה
         </button>
