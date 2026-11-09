@@ -463,19 +463,32 @@ export default function NaveAI() {
   return (
     <div className="flex h-full overflow-hidden" dir="rtl" style={{ background: 'rgb(var(--bg-base))' }}>
 
-      {/* ── History sidebar ── */}
+      {/* ── History sidebar — desktop: inline panel; mobile: overlay ── */}
+      {historyOpen && (
+        <div
+          className="fixed inset-0 z-20 bg-black/50 md:hidden"
+          onClick={() => setHistoryOpen(false)}
+          aria-hidden="true"
+        />
+      )}
       <div
-        className="flex flex-col flex-none transition-all duration-200 overflow-hidden"
+        className={[
+          'flex flex-col flex-none transition-all duration-200',
+          'md:relative md:translate-x-0',
+          historyOpen
+            ? 'fixed right-0 top-0 h-full z-30 md:static md:z-auto translate-x-0'
+            : 'fixed right-0 top-0 h-full z-30 md:static translate-x-full md:translate-x-0',
+        ].join(' ')}
         style={{
-          width: historyOpen ? 272 : 0,
-          minWidth: historyOpen ? 272 : 0,
-          borderLeft: historyOpen ? '1px solid rgba(255,255,255,0.07)' : 'none',
+          width: 272,
+          minWidth: 272,
+          borderLeft: '1px solid rgba(255,255,255,0.07)',
           background: 'rgb(var(--bg-chrome))',
           overflow: 'hidden',
+          display: historyOpen ? 'flex' : 'none',
         }}
       >
-        {historyOpen && (
-          <>
+        <>
             {/* Top: new chat */}
             <div className="flex-none p-3 border-b" style={{ borderColor: 'rgba(255,255,255,0.07)' }}>
               <button
@@ -547,7 +560,7 @@ export default function NaveAI() {
                         {renamingId !== s.id && (
                           <button
                             onClick={e => { e.stopPropagation(); setMenuId(menuId === s.id ? null : s.id); }}
-                            className="absolute left-1 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 transition-opacity rounded p-1 hover:bg-white/10"
+                            className="absolute left-1 top-1/2 -translate-y-1/2 opacity-100 md:opacity-0 md:group-hover:opacity-100 focus:opacity-100 transition-opacity rounded p-1 hover:bg-white/10"
                             style={{ color: 'rgba(255,255,255,0.4)' }}
                           >
                             <MoreHorizontal size={13} />
@@ -582,8 +595,7 @@ export default function NaveAI() {
                 );
               })}
             </div>
-          </>
-        )}
+        </>
       </div>
 
       {/* ── Main chat area ── */}
