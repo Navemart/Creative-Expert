@@ -220,16 +220,29 @@ router.post('/wins/:id/post-slack', async (req, res) => {
   res.json({ ok: true });
 });
 
+// Fields allowed in monthly_submissions to prevent mass-assignment
+const MONTHLY_ALLOWED_FIELDS = [
+  'month', 'year', 'month_date', 'submitted_at',
+  'revenue', 'revenue_goal', 'deals_count',
+  'wins', 'focus', 'blocker', 'notes',
+  'rank', 'next_rank', 'pending_upgrade',
+  'status', 'reviewed_at', 'reviewer_notes',
+];
+
 // ── POST /api/submit/monthly ─────────────────────────────────────
 router.post('/monthly', async (req, res) => {
   const { user_id, payload, existing_id, pending_upgrade } = req.body;
   if (!user_id || !payload) return res.status(400).json({ error: 'חסרים שדות חובה' });
 
+  const safePayload = Object.fromEntries(
+    Object.entries(payload).filter(([k]) => MONTHLY_ALLOWED_FIELDS.includes(k))
+  );
+
   let error;
   if (existing_id) {
-    ({ error } = await db.from('monthly_submissions').update(payload).eq('id', existing_id));
+    ({ error } = await db.from('monthly_submissions').update(safePayload).eq('id', existing_id));
   } else {
-    ({ error } = await db.from('monthly_submissions').insert({ user_id, ...payload }));
+    ({ error } = await db.from('monthly_submissions').insert({ user_id, ...safePayload }));
   }
 
   if (error) {

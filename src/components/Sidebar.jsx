@@ -204,7 +204,7 @@ function NavItem({ to, label, icon: Icon, end, collapsed, onCloseMobile, soon, b
       >
         {({ isActive }) => (
           <>
-            <Icon size={15} className={S.icon} style={isActive ? {} : { opacity: 0.7 }} />
+            <Icon size={15} className={S.icon} style={isActive ? {} : { opacity: 0.7 }} title={collapsed ? label : undefined} />
             {!collapsed && (
               <>
                 <span className={S.label}>{label}</span>

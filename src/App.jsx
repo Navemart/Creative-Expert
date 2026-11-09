@@ -1,38 +1,58 @@
+import React, { lazy, Suspense } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { SignedIn, SignedOut, RedirectToSignIn, useUser } from '@clerk/clerk-react';
 import LandingPage from './pages/LandingPage.jsx';
 import Layout from './components/Layout.jsx';
-import Dashboard from './pages/Dashboard.jsx';
-import Members from './pages/Members.jsx';
-import MemberDetail from './pages/MemberDetail.jsx';
-import Pipeline from './pages/Pipeline.jsx';
-import Content from './pages/Content.jsx';
-import Analytics from './pages/Analytics.jsx';
-import Agents from './pages/Agents.jsx';
-import Settings from './pages/Settings.jsx';
-import AdminStudents from './pages/AdminStudents.jsx';
-import PricingCalculator from './pages/PricingCalculator.jsx';
-import Roadmap from './pages/Roadmap.jsx';
-import Diagnosis from './pages/Diagnosis.jsx';
-import ContentLibrary from './pages/ContentLibrary.jsx';
-import Clients from './pages/Clients.jsx';
-import Transcriptions from './pages/Transcriptions.jsx';
-import ZoomRecordings from './pages/ZoomRecordings.jsx';
-import TaskManager from './pages/TaskManager.jsx';
-import QuarterlyScorecard from './pages/QuarterlyScorecard.jsx';
-import ExpertiseEngineAudit from './pages/ExpertiseEngineAudit.jsx';
-import AdminMembersGrid from './pages/AdminMembersGrid.jsx';
-import AdminMemberDetail from './pages/AdminMemberDetail.jsx';
-import AdminEvents from './pages/AdminEvents.jsx';
-import AdminCheckins from './pages/AdminCheckins.jsx';
-import AdminSalesPipeline from './pages/AdminSalesPipeline.jsx';
-import AdminTrafficLights from './pages/AdminTrafficLights.jsx';
-import AdminNews from './pages/AdminNews.jsx';
-import NaveAI from './pages/NaveAI.jsx';
-import AgentSkills from './pages/AgentSkills.jsx';
-import AgentSkillDetail from './pages/AgentSkillDetail.jsx';
-import TrainingModule from './pages/TrainingModule.jsx';
-import TrainingLesson from './pages/TrainingLesson.jsx';
+
+const Dashboard = lazy(() => import('./pages/Dashboard.jsx'));
+const Members = lazy(() => import('./pages/Members.jsx'));
+const MemberDetail = lazy(() => import('./pages/MemberDetail.jsx'));
+const Pipeline = lazy(() => import('./pages/Pipeline.jsx'));
+const Content = lazy(() => import('./pages/Content.jsx'));
+const Analytics = lazy(() => import('./pages/Analytics.jsx'));
+const Agents = lazy(() => import('./pages/Agents.jsx'));
+const Settings = lazy(() => import('./pages/Settings.jsx'));
+const AdminStudents = lazy(() => import('./pages/AdminStudents.jsx'));
+const PricingCalculator = lazy(() => import('./pages/PricingCalculator.jsx'));
+const Roadmap = lazy(() => import('./pages/Roadmap.jsx'));
+const Diagnosis = lazy(() => import('./pages/Diagnosis.jsx'));
+const ContentLibrary = lazy(() => import('./pages/ContentLibrary.jsx'));
+const Clients = lazy(() => import('./pages/Clients.jsx'));
+const Transcriptions = lazy(() => import('./pages/Transcriptions.jsx'));
+const ZoomRecordings = lazy(() => import('./pages/ZoomRecordings.jsx'));
+const TaskManager = lazy(() => import('./pages/TaskManager.jsx'));
+const QuarterlyScorecard = lazy(() => import('./pages/QuarterlyScorecard.jsx'));
+const ExpertiseEngineAudit = lazy(() => import('./pages/ExpertiseEngineAudit.jsx'));
+const AdminMembersGrid = lazy(() => import('./pages/AdminMembersGrid.jsx'));
+const AdminMemberDetail = lazy(() => import('./pages/AdminMemberDetail.jsx'));
+const AdminEvents = lazy(() => import('./pages/AdminEvents.jsx'));
+const AdminCheckins = lazy(() => import('./pages/AdminCheckins.jsx'));
+const AdminSalesPipeline = lazy(() => import('./pages/AdminSalesPipeline.jsx'));
+const AdminTrafficLights = lazy(() => import('./pages/AdminTrafficLights.jsx'));
+const AdminNews = lazy(() => import('./pages/AdminNews.jsx'));
+const NaveAI = lazy(() => import('./pages/NaveAI.jsx'));
+const AgentSkills = lazy(() => import('./pages/AgentSkills.jsx'));
+const AgentSkillDetail = lazy(() => import('./pages/AgentSkillDetail.jsx'));
+const TrainingModule = lazy(() => import('./pages/TrainingModule.jsx'));
+const TrainingLesson = lazy(() => import('./pages/TrainingLesson.jsx'));
+const POSIQuestionnaire = lazy(() => import('./pages/POSIQuestionnaire.jsx'));
+const POSIAdminEditor = lazy(() => import('./pages/POSIAdminEditor.jsx'));
+
+class RouteErrorBoundary extends React.Component {
+  state = { error: null };
+  static getDerivedStateFromError(error) { return { error }; }
+  render() {
+    if (this.state.error) {
+      return (
+        <div className="flex flex-col items-center justify-center h-full gap-3 text-white/60">
+          <p className="text-sm">משהו השתבש. נסה לרענן את הדף.</p>
+          <button onClick={() => this.setState({ error: null })} className="text-xs underline">נסה שוב</button>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
 
 const ADMIN_ID = import.meta.env.VITE_ADMIN_USER_ID;
 
@@ -52,6 +72,8 @@ export default function App() {
         <Route path="landing" element={<LandingPage />} />
       </Routes>
       <SignedIn>
+        <RouteErrorBoundary>
+          <Suspense fallback={<div className="flex items-center justify-center h-full text-white/50 text-sm">טוען...</div>}>
         <Routes>
           <Route element={<Layout />}>
             {/* ── Student routes ─────────────────────────────── */}
@@ -65,6 +87,8 @@ export default function App() {
             <Route path="diagnosis"       element={<Diagnosis />} />
             <Route path="content-library" element={<ContentLibrary />} />
             <Route path="training/:moduleKey" element={<TrainingModule />} />
+            <Route path="training/:moduleKey/posi" element={<POSIQuestionnaire />} />
+            <Route path="training/:moduleKey/posi-editor" element={<POSIAdminEditor />} />
             <Route path="training/:moduleKey/:lessonId" element={<TrainingLesson />} />
             <Route path="agents"          element={<Agents />} />
             <Route path="nave-ai"         element={<NaveAI />} />
@@ -146,6 +170,8 @@ export default function App() {
             />
           </Route>
         </Routes>
+          </Suspense>
+        </RouteErrorBoundary>
       </SignedIn>
       <SignedOut>
         <RedirectToSignIn />

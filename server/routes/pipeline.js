@@ -1,5 +1,6 @@
 import express from 'express';
 import { createClient } from '@supabase/supabase-js';
+import { requireAdmin } from '../middleware/requireAdmin.js';
 
 const router = express.Router();
 
@@ -18,7 +19,7 @@ router.get('/', async (req, res) => {
 });
 
 // POST /api/pipeline
-router.post('/', async (req, res) => {
+router.post('/', requireAdmin, async (req, res) => {
   const body = { ...req.body, updated_at: new Date().toISOString() };
   // coerce empty strings to null for numeric columns
   if (body.followers_count === '' || body.followers_count === undefined) body.followers_count = null;
@@ -31,14 +32,14 @@ router.post('/', async (req, res) => {
 });
 
 // PUT /api/pipeline/:id
-router.put('/:id', async (req, res) => {
+router.put('/:id', requireAdmin, async (req, res) => {
   const { data, error } = await db().from('pipeline_leads').update({ ...req.body, updated_at: new Date().toISOString() }).eq('id', req.params.id).select().single();
   if (error) return res.status(500).json({ error: error.message });
   res.json(data);
 });
 
 // DELETE /api/pipeline/:id
-router.delete('/:id', async (req, res) => {
+router.delete('/:id', requireAdmin, async (req, res) => {
   const { error } = await db().from('pipeline_leads').delete().eq('id', req.params.id);
   if (error) return res.status(500).json({ error: error.message });
   res.json({ ok: true });

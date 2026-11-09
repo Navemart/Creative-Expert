@@ -2,8 +2,8 @@
  * /api/auth/supabase-token
  *
  * Exchange a Clerk session token for a Supabase-compatible JWT.
- * This lets us bypass the need for a Clerk "supabase" JWT template —
- * our own server creates the JWT signed with SUPABASE_JWT_SECRET.
+ * The Clerk token is verified against Clerk's JWKS endpoint before
+ * the sub claim is trusted.
  *
  * The generated JWT has the same claims Supabase RLS expects:
  *   auth.jwt()->>'sub'  ←→  the Clerk user ID
@@ -12,8 +12,14 @@
 
 import express from 'express';
 import { createHmac } from 'node:crypto';
+import { createRemoteJWKSet, jwtVerify } from 'jose';
 
 const router = express.Router();
+
+// Clerk JWKS — fetched once and cached by jose automatically
+const CLERK_JWKS = createRemoteJWKSet(
+  new URL('https://api.clerk.com/v1/jwks'),
+);
 
 // ── helpers ────────────────────────────────────────────────────
 
@@ -26,14 +32,17 @@ function b64url(str) {
     .replace(/=/g, '');
 }
 
-/** Decode JWT payload without verifying signature */
-function decodePayload(token) {
-  try {
-    const part = token.split('.')[1];
-    return JSON.parse(Buffer.from(part, 'base64url').toString('utf8'));
-  } catch {
-    return null;
-  }
+/**
+ * Verify a Clerk session JWT and return the verified payload.
+ * Throws if the signature is invalid or the token is expired.
+ */
+async function verifyClerkToken(token) {
+  const { payload } = await jwtVerify(token, CLERK_JWKS, {
+    // Clerk issues tokens with aud = the frontend API url; skip audience check
+    // since we only care about signature + expiry here.
+    algorithms: ['RS256'],
+  });
+  return payload;
 }
 
 /** Create a Supabase-compatible HS256 JWT */
@@ -68,7 +77,7 @@ function createSupabaseJwt(userId) {
  * Headers: Authorization: Bearer <clerk-session-token>
  * Returns: { token: <supabase-jwt> }
  */
-router.post('/supabase-token', (req, res) => {
+router.post('/supabase-token', async (req, res) => {
   try {
     const authHeader = req.headers.authorization ?? '';
     const clerkToken = authHeader.startsWith('Bearer ') ? authHeader.slice(7) : null;
@@ -77,10 +86,15 @@ router.post('/supabase-token', (req, res) => {
       return res.status(401).json({ error: 'Missing Authorization header' });
     }
 
-    // Decode Clerk JWT to extract sub (Clerk user ID)
-    const decoded = decodePayload(clerkToken);
-    const userId  = decoded?.sub;
+    // Verify Clerk JWT signature + expiry before trusting any claims
+    let payload;
+    try {
+      payload = await verifyClerkToken(clerkToken);
+    } catch {
+      return res.status(401).json({ error: 'Invalid or expired Clerk token' });
+    }
 
+    const userId = payload.sub;
     if (!userId) {
       return res.status(401).json({ error: 'Could not extract user ID from token' });
     }

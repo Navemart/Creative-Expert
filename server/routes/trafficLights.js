@@ -15,7 +15,7 @@ router.get('/', async (req, res) => {
   const clerkKey = process.env.CLERK_SECRET_KEY;
   if (!clerkKey) return res.status(500).json({ error: 'CLERK_SECRET_KEY not configured' });
 
-  const ADMIN_ID = process.env.VITE_ADMIN_USER_ID;
+  const ADMIN_ID = process.env.ADMIN_USER_ID;
   const db = supabase();
 
   // 1. Fetch Clerk users

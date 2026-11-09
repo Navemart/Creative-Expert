@@ -1,6 +1,7 @@
 import express from 'express';
 import multer from 'multer';
 import { createClient } from '@supabase/supabase-js';
+import { requireAdmin } from '../middleware/requireAdmin.js';
 
 const router = express.Router();
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 20 * 1024 * 1024 } });
@@ -10,7 +11,7 @@ const db = createClient(
 );
 
 // POST /api/skills/upload — העלאת קובץ ל-Supabase Storage
-router.post('/upload', upload.single('file'), async (req, res) => {
+router.post('/upload', requireAdmin, upload.single('file'), async (req, res) => {
   if (!req.file) return res.status(400).json({ error: 'קובץ חסר' });
   const ext = req.file.originalname.split('.').pop();
   const path = `skills/${Date.now()}_${Math.random().toString(36).slice(2)}.${ext}`;
@@ -80,7 +81,7 @@ router.get('/:id', async (req, res) => {
 });
 
 // POST /api/skills — יצירה
-router.post('/', async (req, res) => {
+router.post('/', requireAdmin, async (req, res) => {
   const { title, description, full_content, author, tags, file_url, featured, published } = req.body;
   if (!title) return res.status(400).json({ error: 'title חסר' });
 
@@ -108,7 +109,7 @@ router.post('/', async (req, res) => {
 });
 
 // PATCH /api/skills/:id
-router.patch('/:id', async (req, res) => {
+router.patch('/:id', requireAdmin, async (req, res) => {
   const { id } = req.params;
   const fields = {};
   ['title', 'description', 'full_content', 'author', 'tags', 'file_url', 'featured', 'published', 'download_count'].forEach(k => {
@@ -131,7 +132,7 @@ router.patch('/:id', async (req, res) => {
 });
 
 // DELETE /api/skills/:id
-router.delete('/:id', async (req, res) => {
+router.delete('/:id', requireAdmin, async (req, res) => {
   const { error } = await db.from('agent_skills').delete().eq('id', req.params.id);
   if (error) return res.status(500).json({ error: error.message });
   res.json({ ok: true });

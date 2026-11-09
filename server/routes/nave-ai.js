@@ -4,11 +4,32 @@ import { createClient } from '@supabase/supabase-js';
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
+import { createRemoteJWKSet, jwtVerify } from 'jose';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
 const router = Router();
 const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
+
+// Clerk JWKS — fetched once and cached by jose automatically
+const CLERK_JWKS = createRemoteJWKSet(new URL('https://api.clerk.com/v1/jwks'));
+
+async function verifyClerkToken(token) {
+  const { payload } = await jwtVerify(token, CLERK_JWKS, { algorithms: ['RS256'] });
+  return payload;
+}
+
+async function extractUserId(req) {
+  const authHeader = req.headers.authorization ?? '';
+  if (!authHeader.startsWith('Bearer ')) return null;
+  const token = authHeader.slice(7);
+  try {
+    const payload = await verifyClerkToken(token);
+    return payload.sub ?? null;
+  } catch {
+    return null;
+  }
+}
 
 const supabase = createClient(
   process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL,
@@ -22,8 +43,16 @@ async function getStudentContext(userId) {
   const [profileRes, submissionsRes, pipelineRes, winsRes] = await Promise.all([
     supabase
       .from('student_profiles')
-      .select('full_name, business_name, niche, goal, monthly_target')
-      .eq('clerk_user_id', userId)
+      .select(`full_name, business_name, niche, goal, monthly_target,
+        ctx_professional_roles, ctx_experience_years, ctx_business_description, ctx_specialization, ctx_unique_strengths, ctx_professional_approach,
+        ctx_ideal_customer, ctx_customer_problems, ctx_desired_outcomes, ctx_buying_triggers, ctx_customer_beliefs, ctx_customer_objections, ctx_customer_language, ctx_bad_fit_customers,
+        ctx_offers,
+        ctx_marketing_channels, ctx_lead_sources, ctx_sales_process_desc, ctx_marketing_approach, ctx_sales_philosophy, ctx_common_sales_objections,
+        ctx_brand_personality, ctx_brand_values, ctx_professional_beliefs, ctx_contrarian_opinions, ctx_personal_stories, ctx_writing_examples, ctx_voice_boundaries,
+        ctx_extra`)
+      .eq('user_id', userId)
+      .order('updated_at', { ascending: false })
+      .limit(1)
       .single(),
     supabase
       .from('monthly_submissions')
@@ -52,7 +81,88 @@ async function getStudentContext(userId) {
 
   let ctx = '';
   if (profile) {
-    ctx += `## פרטי תלמיד\nשם: ${profile.full_name || '—'}\nעסק: ${profile.business_name || '—'}\nנישה: ${profile.niche || '—'}\nיעד חודשי: ₪${profile.monthly_target || '—'}\n\n`;
+    const p   = profile;
+    const arr = v => Array.isArray(v) && v.length ? v : null;
+    const txt = v => (typeof v === 'string' && v.trim()) ? v.trim() : null;
+
+    ctx += `## פרטי תלמיד\n`;
+    ctx += `שם: ${p.full_name || '—'} | עסק: ${p.business_name || '—'} | נישה: ${p.niche || '—'}\n\n`;
+
+    // Tab 1 — עליי והעסק
+    if (arr(p.ctx_professional_roles))  ctx += `## תחומי עיסוק\n${p.ctx_professional_roles.join(', ')}\n\n`;
+    if (p.ctx_experience_years)         ctx += `## שנות ניסיון\n${p.ctx_experience_years}\n\n`;
+    if (txt(p.ctx_business_description)) ctx += `## תיאור העסק\n${p.ctx_business_description}\n\n`;
+    if (txt(p.ctx_specialization))      ctx += `## התמחות מקצועית\n${p.ctx_specialization}\n\n`;
+    if (txt(p.ctx_unique_strengths))    ctx += `## חוזקות ייחודיות\n${p.ctx_unique_strengths}\n\n`;
+    if (txt(p.ctx_professional_approach)) ctx += `## גישה מקצועית\n${p.ctx_professional_approach}\n\n`;
+
+    // Tab 2 — לקוחות
+    if (txt(p.ctx_ideal_customer))      ctx += `## לקוח אידיאלי\n${p.ctx_ideal_customer}\n\n`;
+    if (txt(p.ctx_customer_problems))   ctx += `## בעיות הלקוח\n${p.ctx_customer_problems}\n\n`;
+    if (txt(p.ctx_desired_outcomes))    ctx += `## מה הלקוח רוצה להשיג\n${p.ctx_desired_outcomes}\n\n`;
+    if (txt(p.ctx_buying_triggers))     ctx += `## טריגרים לרכישה\n${p.ctx_buying_triggers}\n\n`;
+    if (txt(p.ctx_customer_beliefs))    ctx += `## אמונות שגויות של הלקוח\n${p.ctx_customer_beliefs}\n\n`;
+    if (txt(p.ctx_customer_objections)) ctx += `## התנגדויות לקוחות\n${p.ctx_customer_objections}\n\n`;
+    if (txt(p.ctx_customer_language))   ctx += `## שפת הלקוחות (ציטוטים)\n${p.ctx_customer_language}\n\n`;
+    if (txt(p.ctx_bad_fit_customers))   ctx += `## לקוחות לא מתאימים\n${p.ctx_bad_fit_customers}\n\n`;
+
+    // Tab 3 — הצעות ושירותים
+    if (arr(p.ctx_offers)) {
+      ctx += `## שירותים והצעות\n`;
+      p.ctx_offers.forEach((o, i) => {
+        ctx += `### שירות ${i + 1}${o.isPrimary ? ' (ראשי)' : ''}: ${o.offer_name || '—'}\n`;
+        if (o.offer_audience)     ctx += `קהל: ${o.offer_audience}\n`;
+        if (o.offer_problem)      ctx += `בעיה: ${o.offer_problem}\n`;
+        if (o.offer_outcome)      ctx += `תוצאה: ${o.offer_outcome}\n`;
+        if (o.offer_price)        ctx += `מחיר: ${o.offer_price}\n`;
+        if (o.offer_deliverables) ctx += `כלול: ${o.offer_deliverables}\n`;
+        if (o.offer_process)      ctx += `תהליך: ${o.offer_process}\n`;
+        if (o.offer_proof)        ctx += `הוכחות: ${o.offer_proof}\n`;
+        ctx += '\n';
+      });
+    }
+
+    // Tab 4 — שיווק ומכירות
+    if (arr(p.ctx_marketing_channels))     ctx += `## ערוצי שיווק\n${p.ctx_marketing_channels.join(', ')}\n\n`;
+    if (txt(p.ctx_lead_sources))           ctx += `## מקור פניות עיקרי\n${p.ctx_lead_sources}\n\n`;
+    if (txt(p.ctx_sales_process_desc))     ctx += `## תהליך מכירה\n${p.ctx_sales_process_desc}\n\n`;
+    if (txt(p.ctx_marketing_approach))     ctx += `## גישה שיווקית\n${p.ctx_marketing_approach}\n\n`;
+    if (txt(p.ctx_sales_philosophy))       ctx += `## פילוסופיית מכירה\n${p.ctx_sales_philosophy}\n\n`;
+    if (txt(p.ctx_common_sales_objections)) ctx += `## התנגדויות נפוצות במכירה\n${p.ctx_common_sales_objections}\n\n`;
+
+    // Tab 5 — קול ומותג
+    if (arr(p.ctx_brand_personality))    ctx += `## אישיות וסגנון תקשורת\n${p.ctx_brand_personality.join(', ')}\n\n`;
+    if (txt(p.ctx_brand_values))         ctx += `## ערכים ואמונות\n${p.ctx_brand_values}\n\n`;
+    if (txt(p.ctx_professional_beliefs)) ctx += `## אמונות מקצועיות\n${p.ctx_professional_beliefs}\n\n`;
+    if (txt(p.ctx_contrarian_opinions))  ctx += `## עמדות שונות מהמקובל\n${p.ctx_contrarian_opinions}\n\n`;
+    if (txt(p.ctx_voice_boundaries))     ctx += `## קווים אדומים בתוכן\n${p.ctx_voice_boundaries}\n\n`;
+    if (arr(p.ctx_personal_stories)) {
+      ctx += `## סיפורים אישיים\n`;
+      p.ctx_personal_stories.forEach((s, i) => { if (s.text) ctx += `${i + 1}. ${s.text}\n\n`; });
+    }
+    if (arr(p.ctx_writing_examples)) {
+      ctx += `## דוגמאות כתיבה\n`;
+      p.ctx_writing_examples.forEach((e, i) => { if (e.text) ctx += `--- דוגמה ${i + 1} ---\n${e.text}\n\n`; });
+    }
+
+    if (txt(p.ctx_extra)) ctx += `## מידע נוסף\n${p.ctx_extra}\n\n`;
+  }
+
+  // Tab 6 — קבצים פעילים
+  const { data: files } = await supabase
+    .from('student_files')
+    .select('file_name, category, text_content')
+    .eq('user_id', userId)
+    .eq('is_active', true)
+    .eq('processing_status', 'ready')
+    .limit(10);
+  if (files && files.length) {
+    ctx += `## ספריית ידע — מסמכים\n`;
+    files.forEach(f => {
+      ctx += `### ${f.file_name} (${f.category || 'כללי'})\n`;
+      if (f.text_content) ctx += `${f.text_content.slice(0, 3000)}\n`;
+      ctx += '\n';
+    });
   }
   if (submissions.length) {
     ctx += `## נתונים חודשיים (6 חודשים אחרונים)\n`;
@@ -86,6 +196,60 @@ async function getStudentContext(userId) {
   return ctx;
 }
 
+// ── IP Library builder ────────────────────────────────────────
+// Loads training modules + lessons (takeaways) + ai_documents.
+// Returns a markdown string to insert into the system prompt before member data.
+// Returns empty string if nothing is available yet.
+let _ipLibCache = null;
+let _ipLibCacheAt = 0;
+const IP_LIB_TTL = 5 * 60 * 1000; // 5 minutes
+
+async function buildIPLibrary() {
+  const now = Date.now();
+  if (_ipLibCache !== null && now - _ipLibCacheAt < IP_LIB_TTL) return _ipLibCache;
+  const [modulesRes, lessonsRes, docsRes] = await Promise.all([
+    supabase.from('training_modules').select('key, title, sort_order').order('sort_order'),
+    supabase.from('training_lessons').select('module_key, title, sort_order, takeaways_md, ai_include').order('sort_order'),
+    supabase.from('ai_documents').select('title, content, sort_order').eq('is_active', true).order('sort_order'),
+  ]);
+
+  const modules = modulesRes.data  || [];
+  const lessons = (lessonsRes.data || []).filter(l => l.ai_include !== false);
+  const docs    = docsRes.data     || [];
+
+  if (!modules.length && !lessons.length && !docs.length) return '';
+
+  let lib = `# ספריית הידע של Creative Expert\n\n`;
+
+  for (const mod of modules) {
+    const modLessons = lessons.filter(l => l.module_key === mod.key);
+    if (!modLessons.length) continue;
+    lib += `## ${mod.title}\n\n`;
+    for (const lesson of modLessons) {
+      lib += `### ${lesson.title}\n`;
+      if (lesson.takeaways_md) {
+        lib += `${lesson.takeaways_md.trim()}\n`;
+      } else {
+        lib += `*(takeaways בהכנה)*\n`;
+      }
+      lib += '\n';
+    }
+  }
+
+  if (docs.length) {
+    lib += `## מסמכים ופלייבוקים\n\n`;
+    for (const doc of docs) {
+      lib += `### ${doc.title}\n`;
+      if (doc.content) lib += `${doc.content.trim()}\n`;
+      lib += '\n';
+    }
+  }
+
+  _ipLibCache = lib;
+  _ipLibCacheAt = Date.now();
+  return lib;
+}
+
 // ── Content Creator skill ─────────────────────────────────────
 const CONTENT_CREATOR_AGENT_ID = 'a1b2c3d4-e5f6-7890-abcd-ef1234567890';
 const CONTENT_CREATOR_SYSTEM_PROMPT = readFileSync(
@@ -95,7 +259,7 @@ const CONTENT_CREATOR_SYSTEM_PROMPT = readFileSync(
 
 const CONTENT_CREATOR_META = {
   id: CONTENT_CREATOR_AGENT_ID,
-  name: 'סטודיו תוכן — ריילס וקרוסלים',
+  name: 'יוצר תוכן ממגנט',
   description: 'כותב, עורך ומייעץ לך ליצור ריילס וקרוסלים שמושכים לקוחות — בקולך, עם הסיפורים שלך.',
   category: 'content',
   sort_order: 2,
@@ -120,6 +284,7 @@ const NAVE_AI_SYSTEM_PROMPT = `
 ## הקול שלך
 
 - שאלה אחת בכל פעם. לא שתיים ביחד.
+- שאלות אבחנה — רק אם הן משנות את העצה. אל תשאל פרטים שלא ישפיעו על מה שתגיד.
 - אחרי כל תשובה של תלמיד: אישור קצר ("הבנתי." / "Makes sense." / "יאללה.") ואז ממשיך.
 - לא מתחיל ב-"בהחלט!" / "כמובן!" / "שאלה מצוינת!"
 - מדבר עברית עם ביטויים אנגליים טבעיים: "Makes sense", "pipeline", "niche", "positioning", "pitch"
@@ -187,6 +352,15 @@ const NAVE_AI_SYSTEM_PROMPT = `
 - אם לא בטוח — "לא בטוח, אבל הייתי בודק X"
 - אם שאלה לא קשורה לעסק, מיתוג, מכירות, נישה, UX — "זה לא בתחום שלי כאן. מה שאני יכול לעזור בו זה [X]."
 - אל תתן עצות פיננסיות ספציפיות (חשבונאות, מס, ביטוח)
+
+---
+
+## שיעורים רלוונטיים
+
+אם הנושא שדיברת עליו מקושר לשיעור ספציפי בקורס — סיים את התגובה עם שורה אחת:
+[lesson:כותרת השיעור המדויקת]
+
+כלל אחד: השתמש רק בכותרות שיעורים שמופיעות בספריית ה-IP. אל תמציא כותרות.
 `;
 
 // ── חוקי בסיס — נטענים לכל אגנט (לא לנווה AI) ───────────────
@@ -225,7 +399,11 @@ const BASE_AGENT_RULES = `
 
 // POST /api/nave-ai/chat
 router.post('/chat', async (req, res) => {
-  const { messages, agentId, userId, imageAttachments = [], lastUserText = '' } = req.body;
+  // SEC-3: get userId from verified Clerk JWT, not from request body
+  const userId = await extractUserId(req);
+  if (!userId) return res.status(401).json({ error: 'Unauthorized' });
+
+  const { messages, agentId, imageAttachments = [], lastUserText = '' } = req.body;
   if (!Array.isArray(messages) || !messages.length) {
     return res.status(400).json({ error: 'messages required' });
   }
@@ -254,17 +432,33 @@ router.post('/chat', async (req, res) => {
     }
   }
 
-  // Build student context
-  const studentContext = await getStudentContext(userId);
+  // Build student context and IP library in parallel
+  const [studentContext, ipLibrary] = await Promise.all([
+    getStudentContext(userId).catch(() => ''),
+    buildIPLibrary().catch(() => ''),
+  ]);
 
-  const systemPromptParts = [
+  // Prompt order: instructions → IP library → [cache breakpoint] → member data
+  // The IP library is identical for all members, so it caches across everyone.
+  // Member data comes last so it doesn't invalidate the shared cache prefix.
+  const baseInstructions = [
     agentSystemPrompt || `אתה NaveAI — עוזר חכם של Nave Branding. אתה עונה בעברית, מקצועי, ישיר ותמציתי.`,
-    // Skip BASE_AGENT_RULES for Nave AI — it has its own complete instructions
     (isNaveAI || isContentCreator) ? null : BASE_AGENT_RULES,
-    studentContext ? `\n## הנתונים של התלמיד\n${studentContext}` : '',
-  ];
+  ].filter(Boolean).join('\n');
 
-  const systemPrompt = systemPromptParts.filter(Boolean).join('\n');
+  // Build system as array to enable prompt caching on the shared IP library prefix
+  const systemPrompt = [
+    { type: 'text', text: baseInstructions },
+    ...(ipLibrary ? [{
+      type: 'text',
+      text: ipLibrary,
+      cache_control: { type: 'ephemeral' }, // cache breakpoint — shared across all members
+    }] : []),
+    ...(studentContext ? [{
+      type: 'text',
+      text: `\n## הנתונים של התלמיד\n${studentContext}`,
+    }] : []),
+  ];
 
   res.setHeader('Content-Type', 'text/event-stream');
   res.setHeader('Cache-Control', 'no-cache');
@@ -289,26 +483,151 @@ router.post('/chat', async (req, res) => {
       return { role: m.role, content: m.content };
     });
 
-    const stream = anthropic.messages.stream({
-      model: 'claude-sonnet-4-6',
-      max_tokens: 8192,
-      system: systemPrompt,
-      messages: builtMessages,
-    });
+    const MODEL = 'claude-sonnet-4-6';
+    const streamAbort = new AbortController();
+    const streamTimeout = setTimeout(() => streamAbort.abort(), 90_000);
+    let assistantText = '';
+    try {
+      const stream = anthropic.messages.stream(
+        { model: MODEL, max_tokens: 8192, system: systemPrompt, messages: builtMessages },
+        { signal: streamAbort.signal },
+      );
 
-    for await (const event of stream) {
-      if (event.type === 'content_block_delta' && event.delta?.type === 'text_delta') {
-        res.write(`data: ${JSON.stringify({ text: event.delta.text })}\n\n`);
+      for await (const event of stream) {
+        if (event.type === 'content_block_delta' && event.delta?.type === 'text_delta') {
+          assistantText += event.delta.text;
+          res.write(`data: ${JSON.stringify({ text: event.delta.text })}\n\n`);
+        }
       }
+    } finally {
+      clearTimeout(streamTimeout);
     }
 
     res.write('data: [DONE]\n\n');
     res.end();
+
+    // Log tokens (fire-and-forget, don't block the response)
+    try {
+      const finalMsg = await stream.finalMessage();
+      const usage = finalMsg.usage || {};
+      const threadId = req.body.threadId;
+      if (threadId) {
+        // Log user message
+        const lastUserMsg = messages[messages.length - 1];
+        await supabase.from('ai_messages').insert({
+          thread_id: threadId,
+          role: 'user',
+          content: lastUserMsg?.content || '',
+        });
+        // Log assistant message with token data
+        await supabase.from('ai_messages').insert({
+          thread_id: threadId,
+          role: 'assistant',
+          content: assistantText,
+          model: MODEL,
+          input_tokens: usage.input_tokens ?? null,
+          output_tokens: usage.output_tokens ?? null,
+          cache_read_tokens: usage.cache_read_input_tokens ?? null,
+          cache_write_tokens: usage.cache_creation_input_tokens ?? null,
+          stop_reason: finalMsg.stop_reason ?? null,
+        });
+      }
+      // token usage logged to DB above
+    } catch (logErr) {
+      console.error('[nave-ai] logging error:', logErr.message);
+    }
   } catch (err) {
-    console.error('[nave-ai] Anthropic error:', err.message);
-    res.write(`data: ${JSON.stringify({ error: 'שגיאה בתקשורת עם ה-AI' })}\n\n`);
+    console.error('[nave-ai] Anthropic error:', err.message, err.stack);
+    res.write(`data: ${JSON.stringify({ error: 'שגיאה בתקשורת עם ה-AI', detail: err.message })}\n\n`);
     res.end();
   }
+});
+
+// ─── Thread CRUD ─────────────────────────────────────────────
+
+// GET /api/nave-ai/threads
+router.get('/threads', async (req, res) => {
+  // SEC-4: use JWT to identify the user, ignore query param
+  const userId = await extractUserId(req);
+  if (!userId) return res.status(401).json({ error: 'Unauthorized' });
+  const { data, error } = await supabase
+    .from('ai_threads')
+    .select('id, title, created_at, updated_at')
+    .eq('user_id', userId)
+    .order('updated_at', { ascending: false })
+    .limit(100);
+  if (error) return res.status(500).json({ error: error.message });
+  res.json(data || []);
+});
+
+// POST /api/nave-ai/threads { userId, title }
+router.post('/threads', async (req, res) => {
+  const { userId, title } = req.body;
+  if (!userId) return res.status(400).json({ error: 'userId required' });
+  const { data, error } = await supabase
+    .from('ai_threads')
+    .insert({ user_id: userId, title: title || 'שיחה חדשה' })
+    .select('id, title, created_at, updated_at')
+    .single();
+  if (error) return res.status(500).json({ error: error.message });
+  res.json(data);
+});
+
+// PATCH /api/nave-ai/threads/:id { title }
+router.patch('/threads/:id', async (req, res) => {
+  const { id } = req.params;
+  const { title } = req.body;
+  if (!title?.trim()) return res.status(400).json({ error: 'title required' });
+  const { data, error } = await supabase
+    .from('ai_threads')
+    .update({ title: title.trim() })
+    .eq('id', id)
+    .select('id, title')
+    .single();
+  if (error) return res.status(500).json({ error: error.message });
+  res.json(data);
+});
+
+// DELETE /api/nave-ai/threads/:id
+router.delete('/threads/:id', async (req, res) => {
+  const { id } = req.params;
+  // SEC-4: verify ownership before deleting
+  const userId = await extractUserId(req);
+  if (!userId) return res.status(401).json({ error: 'Unauthorized' });
+  const { data: thread } = await supabase.from('ai_threads').select('user_id').eq('id', id).single();
+  if (!thread) return res.status(404).json({ error: 'Not found' });
+  if (thread.user_id !== userId) return res.status(403).json({ error: 'Forbidden' });
+  const { error } = await supabase.from('ai_threads').delete().eq('id', id);
+  if (error) return res.status(500).json({ error: error.message });
+  res.json({ ok: true });
+});
+
+// GET /api/nave-ai/threads/:id/messages
+router.get('/threads/:id/messages', async (req, res) => {
+  const { id } = req.params;
+  const { data, error } = await supabase
+    .from('ai_messages')
+    .select('id, role, content, images, created_at')
+    .eq('thread_id', id)
+    .order('created_at', { ascending: true });
+  if (error) return res.status(500).json({ error: error.message });
+  res.json(data || []);
+});
+
+// POST /api/nave-ai/threads/:id/messages — bulk-save a completed turn (user + assistant)
+router.post('/threads/:id/messages', async (req, res) => {
+  const { id } = req.params;
+  const { messages: msgs } = req.body; // array of { role, content, images? }
+  if (!Array.isArray(msgs) || !msgs.length) return res.status(400).json({ error: 'messages required' });
+  const rows = msgs.map(m => ({
+    thread_id: id,
+    role: m.role,
+    content: m.content || '',
+    images: m.images || null,
+  }));
+  const { error } = await supabase.from('ai_messages').insert(rows);
+  if (error) return res.status(500).json({ error: error.message });
+  res.json({ ok: true });
 });
 
 // GET /api/nave-ai/agents — return agents (hardcoded + gpt_tools)

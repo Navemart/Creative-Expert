@@ -10,8 +10,14 @@ function sb() {
   );
 }
 
-// Fetch all Clerk users and return a map: { userId → { name, email, photo } }
+// Clerk users cache — 2-minute TTL to avoid hammering the Clerk API on every request
+let _clerkCache = null;
+let _clerkCacheAt = 0;
+const CLERK_TTL = 2 * 60 * 1000;
+
 async function getClerkUsersMap() {
+  const now = Date.now();
+  if (_clerkCache && now - _clerkCacheAt < CLERK_TTL) return _clerkCache;
   const clerkKey = process.env.CLERK_SECRET_KEY;
   if (!clerkKey) return {};
   try {
@@ -26,6 +32,8 @@ async function getClerkUsersMap() {
       const photo = u.image_url || null;
       map[u.id] = { name, email, photo };
     }
+    _clerkCache = map;
+    _clerkCacheAt = now;
     return map;
   } catch {
     return {};
@@ -38,7 +46,7 @@ router.post('/', async (req, res) => {
   if (!event) return res.status(400).json({ error: 'event required' });
 
   // Don't track admin actions
-  if (clerk_user_id && clerk_user_id === process.env.VITE_ADMIN_USER_ID) {
+  if (clerk_user_id && clerk_user_id === process.env.ADMIN_USER_ID) {
     return res.json({ ok: true });
   }
 
@@ -56,7 +64,7 @@ router.post('/', async (req, res) => {
 
 // GET /api/events — admin: list events with filters + Clerk user info
 router.get('/', async (req, res) => {
-  const adminId = process.env.VITE_ADMIN_USER_ID;
+  const adminId = process.env.ADMIN_USER_ID;
   if (!adminId || req.headers['x-admin-id'] !== adminId) {
     return res.status(403).json({ error: 'Forbidden' });
   }
@@ -69,7 +77,6 @@ router.get('/', async (req, res) => {
     .order('created_at', { ascending: false })
     .limit(Number(limit));
 
-  if (user)        q = q.ilike('clerk_user_id', `%${user}%`);
   if (eventFilter) q = q.ilike('event', `%${eventFilter}%`);
   if (pageFilter)  q = q.ilike('page', `%${pageFilter}%`);
   if (from)        q = q.gte('created_at', from);
@@ -89,19 +96,21 @@ router.get('/', async (req, res) => {
 
 // GET /api/events/stats — counts per event type + per page
 router.get('/stats', async (req, res) => {
-  const adminId = process.env.VITE_ADMIN_USER_ID;
+  const adminId = process.env.ADMIN_USER_ID;
   if (!adminId || req.headers['x-admin-id'] !== adminId) {
     return res.status(403).json({ error: 'Forbidden' });
   }
 
   const db = sb();
 
+  const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 3600000).toISOString();
+
   const [byEvent, byPage, byUser, daily] = await Promise.all([
-    db.from('user_events').select('event'),
-    db.from('user_events').select('page').eq('event', 'page_view'),
-    db.from('user_events').select('clerk_user_id').not('clerk_user_id', 'is', null),
+    db.from('user_events').select('event').limit(10000),
+    db.from('user_events').select('page').eq('event', 'page_view').limit(10000),
+    db.from('user_events').select('clerk_user_id').not('clerk_user_id', 'is', null).limit(10000),
     db.from('user_events').select('created_at').eq('event', 'page_view')
-      .gte('created_at', new Date(Date.now() - 30 * 24 * 3600000).toISOString()),
+      .gte('created_at', thirtyDaysAgo).limit(10000),
   ]);
 
   if (byEvent.error) console.error('[stats/byEvent]', byEvent.error.message);
@@ -138,7 +147,7 @@ router.get('/stats', async (req, res) => {
 
 // PATCH /api/events/:id/ignore — toggle ignore_on
 router.patch('/:id/ignore', async (req, res) => {
-  const adminId = process.env.VITE_ADMIN_USER_ID;
+  const adminId = process.env.ADMIN_USER_ID;
   if (!adminId || req.headers['x-admin-id'] !== adminId) {
     return res.status(403).json({ error: 'Forbidden' });
   }

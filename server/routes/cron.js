@@ -12,7 +12,7 @@ const router = express.Router();
 
 function authorized(req) {
   const secret = process.env.CRON_SECRET;
-  if (!secret) return true; // no secret configured — allow (dev convenience)
+  if (!secret) return false; // block when CRON_SECRET is not set
   return req.headers['authorization'] === `Bearer ${secret}`;
 }
 

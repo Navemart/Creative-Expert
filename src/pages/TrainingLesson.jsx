@@ -46,9 +46,15 @@ function RichToolbar({ editorRef, activeImgWrapperRef, onSave, saving }) {
   const fileInputRef              = useRef(null);
 
   useEffect(() => {
-    const id = setInterval(() => setHasImg(!!activeImgWrapperRef.current), 150);
-    return () => clearInterval(id);
-  }, [activeImgWrapperRef]);
+    // Use MutationObserver to detect image wrapper selection changes
+    const editorEl = editorRef?.current;
+    if (!editorEl) return;
+    const observer = new MutationObserver(() => {
+      setHasImg(!!activeImgWrapperRef.current);
+    });
+    observer.observe(editorEl, { childList: true, subtree: true, attributes: true });
+    return () => observer.disconnect();
+  }, [activeImgWrapperRef, editorRef]);
 
   function exec(cmd, val = null) {
     editorRef.current?.focus();
@@ -297,11 +303,22 @@ export default function TrainingLesson() {
   const editorRef = useRef(null);
   const activeImgWrapperRef = useRef(null);
 
+  const [titleEditing, setTitleEditing] = useState(false);
+  const [titleDraft,   setTitleDraft]   = useState('');
+  const titleInputRef = useRef(null);
+
   useEffect(() => {
     if (contentEditing && editorRef.current && lesson) {
       editorRef.current.innerHTML = lesson.content_md || '';
     }
   }, [contentEditing]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (titleEditing && titleInputRef.current) {
+      titleInputRef.current.focus();
+      titleInputRef.current.select();
+    }
+  }, [titleEditing]);
 
   const [tab, setTab] = useState('resources');
 
@@ -333,6 +350,18 @@ export default function TrainingLesson() {
     }
     load();
   }, [lessonId, moduleKey, user?.id]);
+
+  async function saveLessonTitle() {
+    const trimmed = titleDraft.trim();
+    if (trimmed && trimmed !== lesson.title) {
+      const { error } = await supabase.from('training_lessons').update({ title: trimmed }).eq('id', lessonId);
+      if (!error) {
+        setLesson(prev => ({ ...prev, title: trimmed }));
+        setAllLessons(prev => prev.map(l => l.id === lessonId ? { ...l, title: trimmed } : l));
+      }
+    }
+    setTitleEditing(false);
+  }
 
   async function toggleComplete() {
     if (!user?.id || toggling) return;
@@ -409,7 +438,8 @@ export default function TrainingLesson() {
     <div className="text-center py-20" style={{ color: 'rgba(255,255,255,0.4)' }}>שיעור לא נמצא</div>
   );
 
-  const loomId = extractLoomId(lesson.loom_url);
+  const loomId      = extractLoomId(lesson.loom_url);
+  const currentIdx  = allLessons.findIndex(l => l.id === lessonId);
 
   return (
     <div className="w-full" dir="rtl">
@@ -417,15 +447,47 @@ export default function TrainingLesson() {
       {/* ── Header ── */}
       <div className="flex items-start justify-between gap-4 mb-4">
         <div className="flex-1 min-w-0">
-          <h1 className="text-[22px] font-bold text-white leading-snug mb-1">
-            {stripNum(lesson.title)}
-          </h1>
-          {lesson.duration_text && (
-            <div className="flex items-center gap-1.5 text-sm" style={{ color: 'rgba(255,255,255,0.35)' }}>
-              <Clock size={12} />
-              {lesson.duration_text}
+
+          {/* Title with optional inline edit */}
+          {titleEditing ? (
+            <input
+              ref={titleInputRef}
+              value={titleDraft}
+              onChange={e => setTitleDraft(e.target.value)}
+              onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); saveLessonTitle(); } if (e.key === 'Escape') setTitleEditing(false); }}
+              onBlur={saveLessonTitle}
+              dir="rtl"
+              className="w-full text-[22px] font-bold text-white leading-snug bg-transparent outline-none mb-1"
+              style={{ borderBottom: '1px solid rgb(var(--accent))', paddingBottom: 1 }}
+            />
+          ) : (
+            <div className="flex items-center gap-2 group mb-1">
+              <h1 className="text-[22px] font-bold text-white leading-snug">
+                {stripNum(lesson.title)}
+              </h1>
+              {isAdmin && (
+                <button
+                  onClick={() => { setTitleDraft(lesson.title); setTitleEditing(true); }}
+                  className="opacity-0 group-hover:opacity-100 transition-opacity flex-none"
+                  style={{ color: 'rgba(255,255,255,0.3)' }}>
+                  <Pencil size={14} />
+                </button>
+              )}
             </div>
           )}
+
+          {/* Info row */}
+          <div className="flex items-center gap-1.5 text-sm flex-wrap" style={{ color: 'rgba(255,255,255,0.4)' }}>
+            {lesson.section_title && (
+              <><span>{lesson.section_title}</span><span style={{ color: 'rgba(255,255,255,0.18)' }}>·</span></>
+            )}
+            {allLessons.length > 0 && (
+              <span>שיעור {currentIdx + 1} מתוך {allLessons.length}</span>
+            )}
+            {lesson.duration_text && (
+              <><span style={{ color: 'rgba(255,255,255,0.18)' }}>·</span><Clock size={11} /><span>{lesson.duration_text}</span></>
+            )}
+          </div>
         </div>
 
         <div className="flex items-center gap-2 flex-none">
@@ -484,10 +546,10 @@ export default function TrainingLesson() {
       {/* ── Two-column body ── */}
       <div style={{
         display: 'grid',
-        gridTemplateColumns: 'minmax(0,58fr) minmax(0,42fr)',
+        gridTemplateColumns: 'minmax(0,1fr)',
         gap: '1rem',
         alignItems: 'start',
-      }}>
+      }} className="lg:![grid-template-columns:minmax(0,58fr)_minmax(0,42fr)]">
 
         {/* ── Video column ── */}
         <div className="rounded-xl min-w-0"

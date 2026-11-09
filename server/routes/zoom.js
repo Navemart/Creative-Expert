@@ -192,7 +192,7 @@ router.get('/meta', async (req, res) => {
 
 // ── PUT /api/zoom/meta ───────────────────────────────────────
 router.put('/meta', async (req, res) => {
-  const adminId = process.env.VITE_ADMIN_USER_ID;
+  const adminId = process.env.ADMIN_USER_ID;
   if (!adminId || req.headers['x-admin-id'] !== adminId) {
     return res.status(403).json({ error: 'Forbidden' });
   }
@@ -473,7 +473,7 @@ export async function syncAllNotionSummaries() {
 // Admin-only: hides a recording from the list (sets hidden: true in meta).
 // Does NOT delete from Zoom — can be restored by removing the flag manually.
 router.delete('/recordings/:uuid', async (req, res) => {
-  const adminId = process.env.VITE_ADMIN_USER_ID;
+  const adminId = process.env.ADMIN_USER_ID;
   if (!adminId || req.headers['x-admin-id'] !== adminId) {
     return res.status(403).json({ error: 'Forbidden' });
   }
@@ -928,7 +928,7 @@ router.get('/attendance', async (req, res) => {
 // ── GET /api/zoom/attendance-debug ──────────────────────────────
 // Returns raw participant names/emails for the last N meetings (admin only).
 router.get('/attendance-debug', async (req, res) => {
-  const adminId = process.env.VITE_ADMIN_USER_ID;
+  const adminId = process.env.ADMIN_USER_ID;
   if (!adminId || req.headers['x-admin-id'] !== adminId) {
     return res.status(403).json({ error: 'Forbidden' });
   }
@@ -981,7 +981,7 @@ const ALERTS_TTL_MS = 60 * 60 * 1000; // 1 hour
 // Returns students who missed 3+ consecutive meetings (newest first).
 // Uses a 1-hour in-memory cache to avoid hammering Zoom API.
 router.get('/attendance-alerts', async (req, res) => {
-  const adminId = process.env.VITE_ADMIN_USER_ID;
+  const adminId = process.env.ADMIN_USER_ID;
   if (!adminId || req.headers['x-admin-id'] !== adminId) {
     return res.status(403).json({ error: 'Forbidden' });
   }

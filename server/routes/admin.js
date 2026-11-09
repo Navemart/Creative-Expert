@@ -10,7 +10,7 @@ import { createClient } from '@supabase/supabase-js';
 const router = express.Router();
 
 function isAdmin(req) {
-  const adminId = process.env.VITE_ADMIN_USER_ID;
+  const adminId = process.env.ADMIN_USER_ID;
   return adminId && req.headers['x-admin-id'] === adminId;
 }
 
@@ -30,7 +30,7 @@ router.get('/students', async (req, res) => {
     if (!clerkRes.ok) return res.status(502).json({ error: 'Clerk API error', status: clerkRes.status });
     const clerkUsers = await clerkRes.json();
 
-    const adminId = process.env.VITE_ADMIN_USER_ID;
+    const adminId = process.env.ADMIN_USER_ID;
 
     // 2. Fetch monthly submissions + student_profiles from Supabase (service role not needed — admin JWT would work, but here we use anon since this is server-side and we're trusting admin auth)
     const supabase = createClient(
@@ -341,7 +341,7 @@ router.get('/checkins', async (req, res) => {
 
   if (!clerkRes.ok) return res.status(502).json({ error: 'Clerk API error' });
   const clerkUsers = await clerkRes.json();
-  const adminId    = process.env.VITE_ADMIN_USER_ID;
+  const adminId    = process.env.ADMIN_USER_ID;
   const nowMs      = Date.now();
   const DAY        = 86400000;
 
