@@ -2,16 +2,13 @@ import express from 'express';
 import { readFileSync, existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createClient } from '@supabase/supabase-js';
+import { sbService } from '../lib/supabase.js';
 
 const router  = express.Router();
 const __dir   = dirname(fileURLToPath(import.meta.url));
 const META_FILE = join(__dir, '..', 'data', 'zoom-meta.json');
 
-const supabase = createClient(
-  process.env.VITE_SUPABASE_URL,
-  process.env.SUPABASE_SERVICE_KEY || process.env.VITE_SUPABASE_ANON_KEY,
-);
+const supabase = sbService();
 
 // ── Metadata helpers — Supabase (with file fallback for seeding) ──
 async function readMeta() {

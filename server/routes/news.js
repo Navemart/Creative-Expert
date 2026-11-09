@@ -1,11 +1,8 @@
 import express from 'express';
-import { createClient } from '@supabase/supabase-js';
+import { sbService } from '../lib/supabase.js';
 
 const router = express.Router();
-const db = createClient(
-  process.env.VITE_SUPABASE_URL,
-  process.env.SUPABASE_SERVICE_KEY || process.env.VITE_SUPABASE_ANON_KEY,
-);
+const db = sbService();
 
 // GET /api/news — כל הפריטים הפורסמו, מסודרים (pinned ראשון, אח"כ חדש לישן)
 router.get('/', async (_req, res) => {

@@ -24,13 +24,11 @@
  */
 
 import { Router } from 'express';
-import { createClient } from '@supabase/supabase-js';
+import { sbAnon } from '../lib/supabase.js';
 
 const router = Router();
 
-const supabase = process.env.VITE_SUPABASE_URL && process.env.VITE_SUPABASE_ANON_KEY
-  ? createClient(process.env.VITE_SUPABASE_URL, process.env.VITE_SUPABASE_ANON_KEY)
-  : null;
+const supabase = sbAnon();
 
 const APP_ID      = process.env.FACEBOOK_APP_ID;       // Main Meta App ID (for Facebook Login)
 const CONFIG_ID   = process.env.FACEBOOK_CONFIG_ID;    // Facebook Login for Business config ID

@@ -1,14 +1,7 @@
 import express from 'express';
-import { createClient } from '@supabase/supabase-js';
+import { sbService as supabase } from '../lib/supabase.js';
 
 const router = express.Router();
-
-function supabase() {
-  return createClient(
-    process.env.VITE_SUPABASE_URL,
-    process.env.SUPABASE_SERVICE_KEY || process.env.VITE_SUPABASE_ANON_KEY
-  );
-}
 
 // GET /api/traffic-lights
 router.get('/', async (req, res) => {

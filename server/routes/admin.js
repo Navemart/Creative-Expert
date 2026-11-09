@@ -5,9 +5,10 @@
  */
 
 import express from 'express';
-import { createClient } from '@supabase/supabase-js';
+import { sbService } from '../lib/supabase.js';
 
 const router = express.Router();
+const supabase = sbService();
 
 function isAdmin(req) {
   const adminId = process.env.ADMIN_USER_ID;
@@ -32,12 +33,7 @@ router.get('/students', async (req, res) => {
 
     const adminId = process.env.ADMIN_USER_ID;
 
-    // 2. Fetch monthly submissions + student_profiles from Supabase (service role not needed — admin JWT would work, but here we use anon since this is server-side and we're trusting admin auth)
-    const supabase = createClient(
-      process.env.VITE_SUPABASE_URL,
-      process.env.SUPABASE_SERVICE_KEY || process.env.VITE_SUPABASE_ANON_KEY
-    );
-
+    // 2. Fetch monthly submissions + student_profiles from Supabase
     const [
       { data: submissions },
       { data: profiles },
@@ -173,12 +169,7 @@ router.post('/students', async (req, res) => {
 
     // 3. If user already exists in Clerk, upsert Supabase profile
     if (userId) {
-      const supabaseKey = process.env.SUPABASE_SERVICE_KEY || process.env.VITE_SUPABASE_ANON_KEY;
-      const supabaseUrl = process.env.VITE_SUPABASE_URL;
-      if (supabaseUrl && supabaseKey) {
-        const sb = createClient(supabaseUrl, supabaseKey);
-        await sb.from('student_profiles').upsert({ user_id: userId, is_active: true, member_status: 'active' }, { onConflict: 'user_id' });
-      }
+      await supabase.from('student_profiles').upsert({ user_id: userId, is_active: true, member_status: 'active' }, { onConflict: 'user_id' });
     }
 
     res.json({ success: true, invited: true, userId, email, note: 'הזמנה נשלחה למייל' });
@@ -213,10 +204,6 @@ router.patch('/students/:userId/profile', async (req, res) => {
   allowed.forEach(k => { if (body[k] !== undefined) updates[k] = body[k]; });
   if (!Object.keys(updates).length) return res.status(400).json({ error: 'Nothing to update' });
 
-  const supabase = createClient(
-    process.env.VITE_SUPABASE_URL,
-    process.env.SUPABASE_SERVICE_KEY || process.env.VITE_SUPABASE_ANON_KEY
-  );
   const { error } = await supabase
     .from('student_profiles')
     .upsert({ user_id: userId, ...updates }, { onConflict: 'user_id' });
@@ -228,10 +215,6 @@ router.patch('/students/:userId/profile', async (req, res) => {
 router.delete('/deals/:id', async (req, res) => {
   if (!isAdmin(req)) return res.status(403).json({ error: 'Forbidden' });
   const { id } = req.params;
-  const supabase = createClient(
-    process.env.VITE_SUPABASE_URL,
-    process.env.SUPABASE_SERVICE_KEY || process.env.VITE_SUPABASE_ANON_KEY
-  );
   const { error } = await supabase.from('deals').delete().eq('id', id);
   if (error) return res.status(500).json({ error: error.message });
   res.json({ ok: true });
@@ -324,10 +307,6 @@ router.get('/checkins', async (req, res) => {
   const clerkKey = process.env.CLERK_SECRET_KEY;
   if (!clerkKey) return res.status(500).json({ error: 'CLERK_SECRET_KEY not configured' });
 
-  const supabase = createClient(
-    process.env.VITE_SUPABASE_URL,
-    process.env.SUPABASE_SERVICE_KEY || process.env.VITE_SUPABASE_ANON_KEY
-  );
 
   const [clerkRes, { data: profiles }, { data: checkins }, { data: trafficStatuses }, { data: cadenceRow }] = await Promise.all([
     fetch('https://api.clerk.com/v1/users?limit=200&order_by=-created_at', {
@@ -412,10 +391,6 @@ router.get('/checkins', async (req, res) => {
 // ── GET /api/admin/traffic-cadence ──────────────────────────────
 router.get('/traffic-cadence', async (req, res) => {
   if (!isAdmin(req)) return res.status(403).json({ error: 'Forbidden' });
-  const supabase = createClient(
-    process.env.VITE_SUPABASE_URL,
-    process.env.SUPABASE_SERVICE_KEY || process.env.VITE_SUPABASE_ANON_KEY
-  );
   const { data } = await supabase.from('traffic_light_cadence').select('*').eq('id', 1).maybeSingle();
   res.json({ green_days: data?.green_days ?? 14, orange_days: data?.orange_days ?? 7, red_days: data?.red_days ?? 4 });
 });
@@ -424,10 +399,6 @@ router.get('/traffic-cadence', async (req, res) => {
 router.put('/traffic-cadence', async (req, res) => {
   if (!isAdmin(req)) return res.status(403).json({ error: 'Forbidden' });
   const { green_days, orange_days, red_days } = req.body;
-  const supabase = createClient(
-    process.env.VITE_SUPABASE_URL,
-    process.env.SUPABASE_SERVICE_KEY || process.env.VITE_SUPABASE_ANON_KEY
-  );
   const { error } = await supabase.from('traffic_light_cadence').upsert(
     { id: 1, green_days: Number(green_days), orange_days: Number(orange_days), red_days: Number(red_days), updated_at: new Date().toISOString() },
     { onConflict: 'id' }
@@ -453,10 +424,6 @@ router.post('/checkins', async (req, res) => {
   const { user_id, notes, focus, bottleneck, checked_date } = body;
   if (!user_id) return res.status(400).json({ error: 'user_id required' });
 
-  const supabase = createClient(
-    process.env.VITE_SUPABASE_URL,
-    process.env.SUPABASE_SERVICE_KEY || process.env.VITE_SUPABASE_ANON_KEY
-  );
   const { error } = await supabase.from('student_checkins').insert({
     user_id,
     notes: notes || null,
@@ -472,10 +439,6 @@ router.post('/checkins', async (req, res) => {
 router.get('/checkins/:userId/history', async (req, res) => {
   if (!isAdmin(req)) return res.status(403).json({ error: 'Forbidden' });
   const { userId } = req.params;
-  const supabase = createClient(
-    process.env.VITE_SUPABASE_URL,
-    process.env.SUPABASE_SERVICE_KEY || process.env.VITE_SUPABASE_ANON_KEY
-  );
   const { data, error } = await supabase
     .from('student_checkins')
     .select('id, checked_at, checked_date, focus, bottleneck, notes')
@@ -490,10 +453,6 @@ router.get('/checkins/:userId/history', async (req, res) => {
 router.get('/rank-upgrades', async (req, res) => {
   if (!isAdmin(req)) return res.status(403).json({ error: 'Forbidden' });
   const clerkKey = process.env.CLERK_SECRET_KEY;
-  const supabase = createClient(
-    process.env.VITE_SUPABASE_URL,
-    process.env.SUPABASE_SERVICE_KEY || process.env.VITE_SUPABASE_ANON_KEY
-  );
   const { data: requests, error } = await supabase
     .from('rank_upgrade_requests')
     .select('*')
@@ -518,10 +477,6 @@ router.get('/rank-upgrades', async (req, res) => {
 router.post('/rank-upgrades/:id/approve', async (req, res) => {
   if (!isAdmin(req)) return res.status(403).json({ error: 'Forbidden' });
   const { id } = req.params;
-  const supabase = createClient(
-    process.env.VITE_SUPABASE_URL,
-    process.env.SUPABASE_SERVICE_KEY || process.env.VITE_SUPABASE_ANON_KEY
-  );
   const { data: req_, error: fetchErr } = await supabase
     .from('rank_upgrade_requests').select('user_id, proposed_rank').eq('id', id).single();
   if (fetchErr) return res.status(404).json({ error: 'Not found' });
@@ -538,10 +493,6 @@ router.post('/rank-upgrades/:id/approve', async (req, res) => {
 router.post('/rank-upgrades/:id/reject', async (req, res) => {
   if (!isAdmin(req)) return res.status(403).json({ error: 'Forbidden' });
   const { id } = req.params;
-  const supabase = createClient(
-    process.env.VITE_SUPABASE_URL,
-    process.env.SUPABASE_SERVICE_KEY || process.env.VITE_SUPABASE_ANON_KEY
-  );
   const { error } = await supabase
     .from('rank_upgrade_requests').update({ status: 'rejected', reviewed_at: new Date().toISOString() }).eq('id', id);
   if (error) return res.status(500).json({ error: error.message });
@@ -552,10 +503,6 @@ router.post('/rank-upgrades/:id/reject', async (req, res) => {
 // Returns deals and wins where Slack posting failed — shown in admin bell.
 router.get('/slack-failures', async (req, res) => {
   if (!isAdmin(req)) return res.status(403).json({ error: 'Forbidden' });
-  const supabase = createClient(
-    process.env.VITE_SUPABASE_URL,
-    process.env.SUPABASE_SERVICE_KEY || process.env.VITE_SUPABASE_ANON_KEY
-  );
   const since = new Date(Date.now() - 30 * 24 * 3600000).toISOString();
   const [{ data: deals }, { data: wins }] = await Promise.all([
     supabase.from('deals').select('id, user_name, total_amount, created_at, slack_failed_at')

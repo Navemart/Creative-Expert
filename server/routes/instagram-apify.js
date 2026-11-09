@@ -1,12 +1,9 @@
 import express from 'express';
-import { createClient } from '@supabase/supabase-js';
+import { sbService } from '../lib/supabase.js';
 
 const router = express.Router();
 
-const supabase = createClient(
-  process.env.VITE_SUPABASE_URL,
-  process.env.SUPABASE_SERVICE_KEY || process.env.VITE_SUPABASE_ANON_KEY,
-);
+const supabase = sbService();
 
 const APIFY_TOKEN        = process.env.APIFY_TOKEN;
 const PROFILE_ACTOR_ID   = 'apify~instagram-profile-scraper';

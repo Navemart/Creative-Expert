@@ -1,14 +1,7 @@
 import express from 'express';
-import { createClient } from '@supabase/supabase-js';
+import { sbService as sb } from '../lib/supabase.js';
 
 const router = express.Router();
-
-function sb() {
-  return createClient(
-    process.env.VITE_SUPABASE_URL,
-    process.env.SUPABASE_SERVICE_KEY || process.env.VITE_SUPABASE_ANON_KEY
-  );
-}
 
 // Clerk users cache — 2-minute TTL to avoid hammering the Clerk API on every request
 let _clerkCache = null;

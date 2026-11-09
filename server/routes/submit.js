@@ -9,14 +9,11 @@
  * 3. Wins: posted once immediately. Cron may retry within 24h only.
  */
 import express from 'express';
-import { createClient } from '@supabase/supabase-js';
+import { sbService } from '../lib/supabase.js';
 
 const router = express.Router();
 
-const db = createClient(
-  process.env.VITE_SUPABASE_URL,
-  process.env.SUPABASE_SERVICE_KEY || process.env.VITE_SUPABASE_ANON_KEY,
-);
+const db = sbService();
 
 const SLACK_TOKEN   = () => process.env.SLACK_BOT_TOKEN;
 const SLACK_WINS_CH = () => process.env.SLACK_WINS_CHANNEL;

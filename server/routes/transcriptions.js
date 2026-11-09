@@ -21,7 +21,7 @@
  */
 
 import { Router }       from 'express';
-import { createClient } from '@supabase/supabase-js';
+import { sbAnon } from '../lib/supabase.js';
 import OpenAI, { toFile } from 'openai';
 import { execFile }     from 'child_process';
 import { promisify }    from 'util';
@@ -35,9 +35,7 @@ const execFileAsync = promisify(execFile);
 const router = Router();
 
 // ── Clients ───────────────────────────────────────────────────
-const supabase = process.env.VITE_SUPABASE_URL && process.env.VITE_SUPABASE_ANON_KEY
-  ? createClient(process.env.VITE_SUPABASE_URL, process.env.VITE_SUPABASE_ANON_KEY)
-  : null;
+const supabase = sbAnon();
 
 const openai = process.env.OPENAI_API_KEY
   ? new OpenAI({ apiKey: process.env.OPENAI_API_KEY })

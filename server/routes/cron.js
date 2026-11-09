@@ -6,7 +6,7 @@
 // because Vercel itself invokes the function fresh each time.
 
 import express from 'express';
-import { createClient } from '@supabase/supabase-js';
+import { sbService as sb } from '../lib/supabase.js';
 
 const router = express.Router();
 
@@ -14,13 +14,6 @@ function authorized(req) {
   const secret = process.env.CRON_SECRET;
   if (!secret) return false; // block when CRON_SECRET is not set
   return req.headers['authorization'] === `Bearer ${secret}`;
-}
-
-function sb() {
-  return createClient(
-    process.env.VITE_SUPABASE_URL,
-    process.env.SUPABASE_SERVICE_KEY || process.env.VITE_SUPABASE_ANON_KEY
-  );
 }
 
 // ── Instagram daily refresh (06:00) ───────────────────────────

@@ -1,15 +1,10 @@
 import express from 'express';
-import { createClient } from '@supabase/supabase-js';
 import { requireAdmin } from '../middleware/requireAdmin.js';
+import { sbService } from '../lib/supabase.js';
 
 const router = express.Router();
 
-function db() {
-  return createClient(
-    process.env.VITE_SUPABASE_URL,
-    process.env.SUPABASE_SERVICE_KEY || process.env.VITE_SUPABASE_ANON_KEY
-  );
-}
+const db = () => sbService();
 
 // GET /api/pipeline
 router.get('/', async (req, res) => {

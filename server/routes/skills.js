@@ -1,14 +1,11 @@
 import express from 'express';
 import multer from 'multer';
-import { createClient } from '@supabase/supabase-js';
 import { requireAdmin } from '../middleware/requireAdmin.js';
+import { sbService } from '../lib/supabase.js';
 
 const router = express.Router();
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 20 * 1024 * 1024 } });
-const db = createClient(
-  process.env.VITE_SUPABASE_URL,
-  process.env.SUPABASE_SERVICE_KEY || process.env.VITE_SUPABASE_ANON_KEY,
-);
+const db = sbService();
 
 // POST /api/skills/upload — העלאת קובץ ל-Supabase Storage
 router.post('/upload', requireAdmin, upload.single('file'), async (req, res) => {
