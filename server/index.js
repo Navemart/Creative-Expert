@@ -1,9 +1,18 @@
 import 'dotenv/config';
+import * as Sentry from '@sentry/node';
 import express from 'express';
 import cron from 'node-cron';
 import cors from 'cors';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+
+if (process.env.SENTRY_DSN) {
+  Sentry.init({
+    dsn: process.env.SENTRY_DSN,
+    environment: process.env.NODE_ENV || 'development',
+    tracesSampleRate: 0.2,
+  });
+}
 
 import healthRouter from './routes/health.js';
 import membersRouter from './routes/members.js';
@@ -25,6 +34,7 @@ import trafficLightsRouter   from './routes/trafficLights.js';
 import naveAiRouter          from './routes/nave-ai.js';
 import newsRouter            from './routes/news.js';
 import skillsRouter          from './routes/skills.js';
+import posiRouter            from './routes/posi.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -58,6 +68,7 @@ app.use('/api/traffic-lights', trafficLightsRouter);
 app.use('/api/nave-ai',       naveAiRouter);
 app.use('/api/news',          newsRouter);
 app.use('/api/skills',        skillsRouter);
+app.use('/api/posi',          posiRouter);
 
 // -----------------------------------------------------------------------------
 // In production, serve the built frontend from /dist so everything runs on one
@@ -69,6 +80,11 @@ if (process.env.NODE_ENV === 'production' && !process.env.VERCEL) {
   app.get('*', (_req, res) => {
     res.sendFile(path.join(distPath, 'index.html'));
   });
+}
+
+// Sentry error handler — must be after all routes, before other error handlers
+if (process.env.SENTRY_DSN) {
+  Sentry.setupExpressErrorHandler(app);
 }
 
 // Only listen when running locally (not on Vercel serverless)
