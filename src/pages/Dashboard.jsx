@@ -1308,7 +1308,7 @@ export default function Dashboard() {
     ? new Date(currentSubmission.month).toLocaleString('he-IL', { month: 'short' })
     : null;
   const bestSubmission = bestAmount > 0
-    ? sortedMonthly.find(m => (m.total_income ?? m.amount ?? 0) === bestAmount)
+    ? sortedMonthly.find(m => Number(m.total_income ?? m.amount ?? 0) === bestAmount)
     : null;
   const bestMonthShort = bestSubmission && bestSubmission !== currentSubmission
     ? new Date(bestSubmission.month).toLocaleString('he-IL', { month: 'short' })

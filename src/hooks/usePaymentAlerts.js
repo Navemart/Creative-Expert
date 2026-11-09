@@ -24,7 +24,7 @@ function alertKey(item) {
 // ── Helpers ────────────────────────────────────────────────────
 function instAmount(inst, deal) {
   if (!deal) return 0;
-  return (inst.amount != null && inst.amount !== 0 && inst.amount !== '0')
+  return (inst.amount != null && Number(inst.amount) !== 0)
     ? Number(inst.amount)
     : Math.round((parseFloat(inst.percentage) || 0) / 100 * deal);
 }
