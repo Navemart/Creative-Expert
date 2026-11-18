@@ -287,7 +287,7 @@ export default function TrainingModule() {
         <POSIBar
           submission={posiSubmission}
           isAdmin={isAdmin}
-          onClick={() => navigate(`/training/${moduleKey}/posi`)}
+          onClick={() => navigate(`/training/${moduleKey}/${isAdmin ? 'posi-editor' : 'posi'}`)}
         />
 
       </div>
