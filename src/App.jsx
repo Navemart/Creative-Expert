@@ -1,4 +1,4 @@
-import React, { lazy, Suspense } from 'react';
+import React, { lazy, Suspense, useEffect } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { SignedIn, SignedOut, RedirectToSignIn, useUser } from '@clerk/clerk-react';
 import LandingPage from './pages/LandingPage.jsx';
@@ -65,6 +65,18 @@ function AdminRoute({ children }) {
   return children;
 }
 
+function PosiInitializer() {
+  const { user, isLoaded } = useUser();
+  useEffect(() => {
+    if (!isLoaded || !user?.id || user.id === ADMIN_ID) return;
+    fetch('/api/posi/init', {
+      method: 'POST',
+      headers: { 'x-user-id': user.id },
+    }).catch(() => {});
+  }, [isLoaded, user?.id]);
+  return null;
+}
+
 export default function App() {
   return (
     <>
@@ -72,6 +84,7 @@ export default function App() {
         <Route path="landing" element={<LandingPage />} />
       </Routes>
       <SignedIn>
+        <PosiInitializer />
         <RouteErrorBoundary>
           <Suspense fallback={<div className="flex items-center justify-center h-full text-white/50 text-sm">טוען...</div>}>
         <Routes>
