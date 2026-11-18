@@ -442,7 +442,7 @@ export default function TrainingLesson() {
   const currentIdx  = allLessons.findIndex(l => l.id === lessonId);
 
   return (
-    <div className="w-full" dir="rtl">
+    <div className="w-full px-4 sm:px-8 lg:px-[74px] pt-9 pb-16" dir="rtl">
 
       {/* ── Header ── */}
       <div className="flex items-start justify-between gap-4 mb-4">
