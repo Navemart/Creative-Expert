@@ -652,9 +652,16 @@ function ProfileAvatar() {
 export default function Header({ onOpenMobile }) {
   const { user } = useUser();
   const isAdmin = user?.id === ADMIN_ID;
-  const [bellOpen,  setBellOpen]  = useState(false);
-  const [toolsOpen, setToolsOpen] = useState(false);
-  const [dailyOpen, setDailyOpen] = useState(false);
+  const [bellOpen,    setBellOpen]    = useState(false);
+  const [toolsOpen,   setToolsOpen]   = useState(false);
+  const [dailyOpen,   setDailyOpen]   = useState(false);
+  const [moduleTitle, setModuleTitle] = useState('');
+
+  useEffect(() => {
+    const handler = (e) => setModuleTitle(e.detail || '');
+    window.addEventListener('module-title-change', handler);
+    return () => window.removeEventListener('module-title-change', handler);
+  }, []);
   const bellRef  = useRef(null);
   const toolsRef = useRef(null);
   const dailyRef = useRef(null);
@@ -728,8 +735,14 @@ export default function Header({ onOpenMobile }) {
       </button>
 
 
-      {/* Spacer */}
-      <div className="flex-1" />
+      {/* Spacer / module title */}
+      <div className="flex-1 flex items-center">
+        {moduleTitle && (
+          <span style={{ fontSize: 22, fontWeight: 600, color: 'white', lineHeight: 1.2 }}>
+            {moduleTitle}
+          </span>
+        )}
+      </div>
 
       <div className="flex items-center gap-2">
 

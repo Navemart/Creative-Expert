@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import Sidebar from './Sidebar.jsx';
@@ -18,8 +18,14 @@ export default function Layout() {
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const location = useLocation();
-  const isFullHeight  = FULL_HEIGHT_ROUTES.includes(location.pathname);
-  const isWide        = WIDE_CONTENT_ROUTES.some(r => location.pathname.startsWith(r));
+  const mainRef = useRef(null);
+  const isFullHeight    = FULL_HEIGHT_ROUTES.includes(location.pathname);
+  const isTrainingRoute = location.pathname.startsWith('/training/');
+  const isWide          = WIDE_CONTENT_ROUTES.some(r => location.pathname.startsWith(r));
+
+  useEffect(() => {
+    mainRef.current?.scrollTo({ top: 0, behavior: 'instant' });
+  }, [location.pathname]);
 
   return (
     <div className="flex h-full w-full bg-slate-50">
@@ -33,7 +39,7 @@ export default function Layout() {
 
       <div className="flex min-w-0 flex-1 flex-col">
         <Header onOpenMobile={() => setMobileOpen(true)} />
-        <main className={isFullHeight ? 'flex-1 overflow-hidden flex flex-col' : isWide ? 'flex-1 overflow-y-auto px-3 py-4 sm:px-4' : 'flex-1 overflow-y-auto px-3 py-4 sm:px-5 sm:py-6 lg:px-8'}>
+        <main ref={mainRef} className={isFullHeight ? 'flex-1 overflow-hidden flex flex-col' : isTrainingRoute ? 'flex-1 overflow-y-auto' : isWide ? 'flex-1 overflow-y-auto px-3 py-4 sm:px-4' : 'flex-1 overflow-y-auto px-3 py-4 sm:px-5 sm:py-6 lg:px-8'}>
           <AnimatePresence mode="wait" initial={false}>
             <motion.div
               key={location.pathname}

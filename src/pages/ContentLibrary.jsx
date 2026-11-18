@@ -4,7 +4,7 @@ import { useIsAdmin } from '../hooks/useIsAdmin.js';
 import { useDialog } from '../components/Dialog.jsx';
 import { supabase } from '../lib/supabase.js';
 import { useUser } from '@clerk/clerk-react';
-import { Camera, X, Move, Pencil, Check, Link, Loader } from 'lucide-react';
+import { Camera, X, Move, Pencil, Check, Link, Loader, Plus, ChevronUp, ChevronDown, Trash2 } from 'lucide-react';
 
 // ── Compress image file → JPEG Blob ───────────────────────────
 function compressImageToBlob(file, maxWidth = 1400, quality = 0.82) {
@@ -25,7 +25,7 @@ function compressImageToBlob(file, maxWidth = 1400, quality = 0.82) {
   });
 }
 
-// ── Level definitions ─────────────────────────────────────────
+// ── Level visual templates (for existing levels) ──────────────
 const LEVELS = [
   {
     key: 'level-0', badge: '0', name: 'ברוכים הבאים', dot: '⚪',
@@ -37,7 +37,7 @@ const LEVELS = [
       { e: '☁️', top: '5%',  left: '28%',  size: 22, opacity: 0.65 },
       { e: '🟫', top: '35%', right: '20%', size: 30 },
       { e: '❓', top: '35%', right: '32%', size: 30 },
-    ], url: '#',
+    ],
   },
   {
     key: 'level-1', badge: '1', name: 'החזון', dot: '🔴',
@@ -48,7 +48,7 @@ const LEVELS = [
       { e: '❓', top: '32%', right: '16%', size: 30 },
       { e: '🟫', top: '32%', right: '28%', size: 30 },
       { e: '❓', top: '22%', right: '12%', size: 26 },
-    ], url: '#',
+    ],
   },
   {
     key: 'level-2', badge: '2', name: 'המודל', dot: '🟠',
@@ -61,7 +61,7 @@ const LEVELS = [
       { e: '❓', top: '48%', right: '28%', size: 28 },
       { e: '❓', top: '48%', right: '16%', size: 28 },
       { e: '🟫', top: '65%', right: '10%', size: 30 },
-    ], url: '#',
+    ],
   },
   {
     key: 'level-3', badge: '3', name: 'לספק', dot: '🟡',
@@ -75,12 +75,12 @@ const LEVELS = [
       { e: '🟫', top: '38%', right: '10%', size: 26 },
       { e: '⭐', top: '52%', right: '18%', size: 28 },
       { e: '🍄', top: '56%', left: '32%',  size: 24 },
-    ], url: '#',
+    ],
   },
   {
     key: 'sprint', badge: null, name: 'ספרינט 10K', dot: '💰',
     description: 'הפורמולה לכסף בחשבון',
-    bg: '#d8dce0', type: 'character', character: '💰', charSize: 80, url: '#',
+    bg: '#d8dce0', type: 'character', character: '💰', charSize: 80,
   },
   {
     key: 'level-4', badge: '4', name: 'לבלוט', dot: '🟢',
@@ -94,7 +94,7 @@ const LEVELS = [
       { e: '🍄', top: '52%', left: '36%',  size: 26 },
       { e: '❓', top: '56%', left: '20%',  size: 26 },
       { e: '❓', top: '56%', left: '34%',  size: 26 },
-    ], url: '#',
+    ],
   },
   {
     key: 'level-5', badge: '5', name: 'להוביל', dot: '🔵',
@@ -108,7 +108,7 @@ const LEVELS = [
       { e: '🍄', top: '46%', right: '16%', size: 28 },
       { e: '❓', top: '54%', right: '30%', size: 26 },
       { e: '🟫', top: '54%', right: '16%', size: 26 },
-    ], url: '#',
+    ],
   },
   {
     key: 'level-6', badge: '6', name: 'לשלוט', dot: '🟣',
@@ -121,25 +121,27 @@ const LEVELS = [
       { e: '❓', top: '32%', left: '32%',  size: 28 },
       { e: '❓', top: '32%', left: '44%',  size: 28 },
       { e: '🏗️', top: '14%', right: '6%',  size: 52 },
-    ], url: '#',
+    ],
   },
   {
     key: 'level-7', badge: '7', name: 'AI & Systems', dot: '🤖',
     description: 'אוטומציה ומערכות לצמיחה',
-    bg: '#d8dce0', type: 'character', character: '🤖', charSize: 76, url: '#',
+    bg: '#d8dce0', type: 'character', character: '🤖', charSize: 76,
   },
 ];
+
+const LEVELS_MAP = Object.fromEntries(LEVELS.map(l => [l.key, l]));
 
 // ── Ground strip ──────────────────────────────────────────────
 function GroundStrip({ grass, dirt }) {
   return (
-    <div className="absolute bottom-0 left-0 right-0" style={{ height: 28 }}>
-      <div className="flex" style={{ height: 10, background: grass, borderTop: '2px solid rgba(0,0,0,0.15)' }}>
+    <div className="absolute bottom-0 left-0 right-0" style={{ height: '9.3cqw' }}>
+      <div className="flex" style={{ height: '3.3cqw', background: grass, borderTop: '2px solid rgba(0,0,0,0.15)' }}>
         {Array.from({ length: 20 }).map((_, i) => (
           <div key={i} style={{ flex: 1, borderRight: '1px solid rgba(0,0,0,0.08)' }} />
         ))}
       </div>
-      <div className="flex" style={{ height: 18, background: dirt, borderTop: '2px solid rgba(0,0,0,0.2)' }}>
+      <div className="flex" style={{ height: '6cqw', background: dirt, borderTop: '2px solid rgba(0,0,0,0.2)' }}>
         {Array.from({ length: 10 }).map((_, i) => (
           <div key={i} style={{ flex: 1, borderRight: '2px solid rgba(0,0,0,0.12)', borderBottom: '1px solid rgba(0,0,0,0.08)' }} />
         ))}
@@ -149,13 +151,13 @@ function GroundStrip({ grass, dirt }) {
 }
 
 // ── LevelCard ─────────────────────────────────────────────────
-function LevelCard({ level, isAdmin, data, onSaveText, onUploadImage, onRemoveImage, onSaveImagePos, lessonCount, completedCount }) {
+function LevelCard({ level, isAdmin, data, onSaveText, onUploadImage, onRemoveImage, onSaveImagePos, lessonCount, completedCount, locked, onMoveUp, onMoveDown, onDelete, moreMenuOpen, onMoreMenu }) {
   const navigate   = useNavigate();
   const fileRef    = useRef(null);
   const imgAreaRef = useRef(null);
   const dragRef    = useRef(null);
+  const moreBtnRef = useRef(null);
 
-  // Image position — local for smooth drag, synced from server
   const [imgPos,   setImgPos]   = useState({ x: Number(data?.image_pos_x ?? 50), y: Number(data?.image_pos_y ?? 50) });
   const posRef = useRef(imgPos);
   useEffect(() => {
@@ -169,17 +171,14 @@ function LevelCard({ level, isAdmin, data, onSaveText, onUploadImage, onRemoveIm
   const [repoMode,  setRepoMode]  = useState(false);
   const [dragging,  setDragging]  = useState(false);
   const [uploading, setUploading] = useState(false);
-
-  // Edit mode
   const [editMode,  setEditMode]  = useState(false);
   const [draftName, setDraftName] = useState('');
   const [draftDesc, setDraftDesc] = useState('');
   const [draftUrl,  setDraftUrl]  = useState('');
 
-  // Derived display values
   const displayName = data?.name        || level.name;
   const displayDesc = data?.description || level.description;
-  const displayUrl  = data?.url         || (level.url !== '#' ? level.url : '');
+  const displayUrl  = data?.url         || '';
   const customImg   = data?.image_url   || null;
 
   function startEdit(e) {
@@ -200,7 +199,6 @@ function LevelCard({ level, isAdmin, data, onSaveText, onUploadImage, onRemoveIm
     setEditMode(false);
   }
 
-  // ── Image drag/reposition ──────────────────────────────────
   const onMouseDown = useCallback(e => {
     if (!repoMode) return;
     e.preventDefault();
@@ -235,7 +233,6 @@ function LevelCard({ level, isAdmin, data, onSaveText, onUploadImage, onRemoveIm
     };
   }, [repoMode, onMouseMove, onMouseUp]);
 
-  // ── File upload ────────────────────────────────────────────
   async function handleFileChange(e) {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -251,17 +248,31 @@ function LevelCard({ level, isAdmin, data, onSaveText, onUploadImage, onRemoveIm
     await onRemoveImage(level.key);
   }
 
+  function handleMoreBtn(e) {
+    e.preventDefault(); e.stopPropagation();
+    const rect = moreBtnRef.current?.getBoundingClientRect();
+    onMoreMenu(level.key, rect);
+  }
+
   const pct = lessonCount > 0 ? Math.round((completedCount / lessonCount) * 100) : 0;
 
   return (
     <div className="group relative rounded-2xl overflow-hidden flex flex-col"
-      onClick={() => !repoMode && !editMode && navigate(`/training/${level.key}`)}
-      style={{ width: '100%', aspectRatio: '4 / 3', boxShadow: '0 4px 24px rgba(0,0,0,0.35)', border: '1px solid rgba(255,255,255,0.08)', cursor: repoMode || editMode ? 'default' : 'pointer' }}>
+      onClick={() => !repoMode && !editMode && !locked && navigate(`/training/${level.key}`)}
+      style={{ width: '100%', boxShadow: '0 4px 24px rgba(0,0,0,0.35)', border: locked ? '1px solid rgba(255,255,255,0.05)' : '1px solid rgba(255,255,255,0.08)', cursor: locked ? 'default' : (repoMode || editMode ? 'default' : 'pointer'), opacity: locked ? 0.5 : 1 }}>
 
       {/* ── Illustration area ── */}
-      <div ref={imgAreaRef} className="relative overflow-hidden flex-1"
-        style={{ background: level.bg, cursor: repoMode ? (dragging ? 'grabbing' : 'grab') : 'pointer' }}
+      <div ref={imgAreaRef} className="relative overflow-hidden"
+        style={{ background: level.bg, cursor: repoMode ? (dragging ? 'grabbing' : 'grab') : 'pointer', aspectRatio: '4 / 3', containerType: 'inline-size' }}
         onMouseDown={onMouseDown}>
+
+        {locked && (
+          <div className="absolute inset-0 flex flex-col items-center justify-center z-20"
+            style={{ background: 'rgba(0,0,0,0.55)', gap: 6 }}>
+            <span style={{ fontSize: 28 }}>🔒</span>
+            <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.5)', textAlign: 'center', padding: '0 12px', lineHeight: 1.4 }}>השלם POSI של השלב הקודם לפתיחה</span>
+          </div>
+        )}
 
         {uploading && (
           <div className="absolute inset-0 flex items-center justify-center z-10"
@@ -280,11 +291,11 @@ function LevelCard({ level, isAdmin, data, onSaveText, onUploadImage, onRemoveIm
             {[{ top: '14%', left: '60%' }, { top: '22%', left: '65%' }, { top: '8%', left: '80%' }, { top: '40%', left: '12%' }]
               .map((pos, i) => (
                 <span key={i} className="absolute text-white font-bold pointer-events-none select-none"
-                  style={{ ...pos, fontSize: i % 2 === 0 ? 10 : 7, opacity: 0.55 }}>+</span>
+                  style={{ ...pos, fontSize: i % 2 === 0 ? '3.3cqw' : '2.3cqw', opacity: 0.55 }}>+</span>
               ))}
-            {level.scene.map((el, i) => {
+            {level.scene?.map((el, i) => {
               const style = {
-                position: 'absolute', fontSize: el.size, top: el.top,
+                position: 'absolute', fontSize: `${(el.size / 300 * 100).toFixed(1)}cqw`, top: el.top,
                 opacity: el.opacity ?? 1,
                 ...(el.left  ? { left:  el.left  } : {}),
                 ...(el.right ? { right: el.right } : {}),
@@ -301,21 +312,19 @@ function LevelCard({ level, isAdmin, data, onSaveText, onUploadImage, onRemoveIm
         ) : (
           <div className="w-full h-full flex items-center justify-center">
             <span className="select-none group-hover:scale-110 transition-transform duration-300"
-              style={{ fontSize: level.charSize, lineHeight: 1, filter: 'drop-shadow(0 4px 12px rgba(0,0,0,0.2))' }}>
-              {level.character}
+              style={{ fontSize: `${((level.charSize || 64) / 300 * 100).toFixed(1)}cqw`, lineHeight: 1, filter: 'drop-shadow(0 4px 12px rgba(0,0,0,0.2))' }}>
+              {level.character || '📚'}
             </span>
           </div>
         )}
 
-        {/* Level badge */}
-        {level.badge !== null && (
+        {level.badge !== null && level.badge !== undefined && (
           <div className="absolute top-3 right-3 flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold"
             style={{ background: 'rgba(0,0,0,0.30)', backdropFilter: 'blur(6px)', color: 'white', border: '1px solid rgba(255,255,255,0.2)' }}>
             Level {level.badge}
           </div>
         )}
 
-        {/* Reposition hint */}
         {repoMode && (
           <div className="absolute inset-0 flex items-center justify-center pointer-events-none"
             style={{ background: 'rgba(0,0,0,0.18)' }}>
@@ -326,7 +335,6 @@ function LevelCard({ level, isAdmin, data, onSaveText, onUploadImage, onRemoveIm
           </div>
         )}
 
-        {/* Admin controls */}
         {isAdmin && (repoMode ? (
           <button onClick={e => { e.stopPropagation(); setRepoMode(false); }}
             className="absolute bottom-2 left-2 flex items-center gap-1 rounded-lg px-3 py-1 text-xs font-bold transition hover:opacity-90"
@@ -363,7 +371,7 @@ function LevelCard({ level, isAdmin, data, onSaveText, onUploadImage, onRemoveIm
 
       {/* ── Text area ── */}
       <div className="relative flex-none"
-        style={{ height: 130, background: 'rgb(var(--bg-surface))', overflowY: editMode ? 'auto' : 'hidden' }}>
+        style={{ background: 'rgb(var(--bg-surface))', overflowY: editMode ? 'auto' : 'hidden' }}>
 
         {editMode ? (
           <div className="px-3 pt-2 pb-3 space-y-1.5" onClick={e => e.stopPropagation()}>
@@ -395,21 +403,17 @@ function LevelCard({ level, isAdmin, data, onSaveText, onUploadImage, onRemoveIm
         ) : (
           <>
             <div className="px-4 pt-2.5 pb-3">
-              {/* Level label */}
-              {level.badge !== null && (
+              {level.badge !== null && level.badge !== undefined && (
                 <span className="text-[11px] font-medium block mb-0.5" style={{ color: 'rgba(255,255,255,0.35)' }}>
                   Level {level.badge}
                 </span>
               )}
-              {/* Module name */}
               <div className="flex items-center gap-2">
                 <span className="text-xl font-bold text-white leading-tight">{displayName}</span>
-                <span className="text-lg leading-none">{level.dot}</span>
+                {level.dot && <span className="text-lg leading-none">{level.dot}</span>}
               </div>
-              {/* Description */}
               <p className="text-xs mt-1 leading-snug" style={{ color: 'rgba(255,255,255,0.4)' }}>{displayDesc}</p>
 
-              {/* Progress row */}
               <div className="mt-3">
                 <div className="flex items-center justify-between mb-1.5">
                   <span className="text-xs" style={{ color: 'rgba(255,255,255,0.35)' }}>
@@ -429,14 +433,100 @@ function LevelCard({ level, isAdmin, data, onSaveText, onUploadImage, onRemoveIm
             </div>
 
             {isAdmin && (
-              <button onClick={startEdit}
-                className="absolute bottom-3 left-3 flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold opacity-0 group-hover:opacity-100 transition-opacity hover:opacity-90"
-                style={{ background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.12)', color: 'rgba(255,255,255,0.6)' }}>
-                <Pencil size={11} /> ערוך
-              </button>
+              <div className="absolute bottom-3 left-3 flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity"
+                onClick={e => e.stopPropagation()}>
+                <button onClick={startEdit}
+                  className="flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold hover:opacity-90"
+                  style={{ background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.12)', color: 'rgba(255,255,255,0.6)' }}>
+                  <Pencil size={11} /> ערוך
+                </button>
+                <button ref={moreBtnRef} onClick={handleMoreBtn}
+                  className="flex items-center justify-center rounded-lg px-2 py-1 text-xs font-semibold hover:opacity-90"
+                  style={{ background: moreMenuOpen ? 'rgba(255,255,255,0.12)' : 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.12)', color: 'rgba(255,255,255,0.6)' }}>
+                  ⋯
+                </button>
+              </div>
             )}
           </>
         )}
+      </div>
+    </div>
+  );
+}
+
+// ── Add level card ────────────────────────────────────────────
+function AddLevelCard({ onClick }) {
+  return (
+    <button
+      onClick={onClick}
+      className="group relative rounded-2xl flex flex-col items-center justify-center transition-all hover:border-white/20"
+      style={{ width: '100%', aspectRatio: '4 / 3', border: '2px dashed rgba(255,255,255,0.12)', background: 'rgba(255,255,255,0.02)', cursor: 'pointer' }}>
+      <div className="flex flex-col items-center gap-3 transition-transform group-hover:scale-105">
+        <div className="w-12 h-12 rounded-2xl flex items-center justify-center"
+          style={{ background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.12)' }}>
+          <Plus size={22} style={{ color: 'rgba(255,255,255,0.4)' }} />
+        </div>
+        <div className="text-center">
+          <div className="text-sm font-bold" style={{ color: 'rgba(255,255,255,0.5)' }}>הוסף שלב חדש</div>
+          <div className="text-xs mt-0.5" style={{ color: 'rgba(255,255,255,0.3)' }}>יצירת שלב נוסף במסלול</div>
+        </div>
+      </div>
+    </button>
+  );
+}
+
+// ── Add level modal ───────────────────────────────────────────
+function AddLevelModal({ onClose, onSave }) {
+  const [name, setName]   = useState('');
+  const [desc, setDesc]   = useState('');
+  const [saving, setSaving] = useState(false);
+
+  async function handleSave() {
+    if (!name.trim()) return;
+    setSaving(true);
+    await onSave({ name: name.trim(), description: desc.trim() });
+    setSaving(false);
+    onClose();
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4"
+      style={{ background: 'rgba(0,0,0,0.65)' }}
+      onClick={e => e.target === e.currentTarget && onClose()}>
+      <div className="w-full max-w-md rounded-2xl p-6 space-y-4" dir="rtl"
+        style={{ background: 'rgb(var(--bg-surface))', border: '1px solid rgba(255,255,255,0.12)' }}>
+        <div className="flex items-center justify-between">
+          <h2 className="text-lg font-bold text-white">הוסף שלב חדש</h2>
+          <button onClick={onClose} style={{ color: 'rgba(255,255,255,0.4)', fontSize: 18, lineHeight: 1 }}>✕</button>
+        </div>
+        <div>
+          <label className="text-xs block mb-1" style={{ color: 'rgba(255,255,255,0.4)' }}>שם השלב *</label>
+          <input autoFocus value={name} onChange={e => setName(e.target.value)}
+            onKeyDown={e => e.key === 'Enter' && handleSave()}
+            placeholder="לדוגמה: השלב המתקדם"
+            className="w-full rounded-lg px-3 py-2 text-sm text-white outline-none"
+            style={{ background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(255,255,255,0.15)' }} dir="rtl" />
+        </div>
+        <div>
+          <label className="text-xs block mb-1" style={{ color: 'rgba(255,255,255,0.4)' }}>תיאור קצר</label>
+          <input value={desc} onChange={e => setDesc(e.target.value)}
+            onKeyDown={e => e.key === 'Enter' && handleSave()}
+            placeholder="תיאור קצר של השלב"
+            className="w-full rounded-lg px-3 py-2 text-sm outline-none"
+            style={{ background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(255,255,255,0.1)', color: 'rgba(255,255,255,0.75)' }} dir="rtl" />
+        </div>
+        <p className="text-xs" style={{ color: 'rgba(255,255,255,0.3)' }}>
+          השלב יהיה נעול לתלמידים כברירת מחדל. תוכל להוסיף תמונה ולהגדיר POSI אחרי היצירה.
+        </p>
+        <div className="flex gap-2 pt-1">
+          <button onClick={handleSave} disabled={!name.trim() || saving}
+            className="flex items-center gap-1.5 rounded-xl px-4 py-2 text-sm font-semibold disabled:opacity-40"
+            style={{ background: 'rgb(var(--accent))', color: 'rgb(var(--accent-foreground))' }}>
+            {saving ? <Loader size={13} className="animate-spin" /> : <Plus size={13} />} צור שלב
+          </button>
+          <button onClick={onClose} className="rounded-xl px-4 py-2 text-sm"
+            style={{ color: 'rgba(255,255,255,0.4)' }}>ביטול</button>
+        </div>
       </div>
     </div>
   );
@@ -448,21 +538,36 @@ export default function ContentLibrary() {
   const dialog  = useDialog();
   const { user } = useUser();
   const [serverData,       setServerData]       = useState({});
+  const [dbModules,        setDbModules]        = useState([]);
   const [lessonCounts,     setLessonCounts]     = useState({});
   const [completionCounts, setCompletionCounts] = useState({});
   const [loading,          setLoading]          = useState(true);
+  const [accessModules,    setAccessModules]    = useState(null);
+  const [showAddModal,     setShowAddModal]     = useState(false);
+  // { key, x, y } = fixed-position ⋯ menu
+  const [moreMenu, setMoreMenu] = useState(null);
 
   useEffect(() => { loadData(); }, [user?.id]);
+
+  // Close ⋯ menu on outside click
+  useEffect(() => {
+    if (!moreMenu) return;
+    const handler = () => setMoreMenu(null);
+    window.addEventListener('click', handler);
+    return () => window.removeEventListener('click', handler);
+  }, [moreMenu]);
 
   async function loadData() {
     const userId = user?.id;
 
     const [
       { data: clData },
+      { data: modules },
       { data: lessons },
       { data: completions },
     ] = await Promise.all([
       supabase.from('content_library').select('*'),
+      supabase.from('training_modules').select('key, title, sort_order').order('sort_order'),
       supabase.from('training_lessons').select('id, module_key'),
       userId
         ? supabase.from('lesson_completions').select('lesson_id').eq('user_id', userId)
@@ -474,6 +579,8 @@ export default function ContentLibrary() {
       clData.forEach(row => { map[row.key] = row; });
       setServerData(map);
     }
+
+    if (modules) setDbModules(modules);
 
     if (lessons) {
       const counts = {};
@@ -493,6 +600,16 @@ export default function ContentLibrary() {
     }
 
     setLoading(false);
+
+    if (userId) {
+      try {
+        const accRes = await fetch('/api/posi/my/access', { headers: { 'x-user-id': userId } });
+        if (accRes.ok) {
+          const accData = await accRes.json();
+          setAccessModules(accData.legacy ? null : (accData.modules || []));
+        }
+      } catch (_) {}
+    }
   }
 
   // ── Admin callbacks ────────────────────────────────────────
@@ -508,30 +625,22 @@ export default function ContentLibrary() {
     try {
       const blob = await compressImageToBlob(file);
       const path = `${key}.jpg`;
-
       const { error: upErr } = await supabase.storage
         .from('content-library')
         .upload(path, blob, { upsert: true, contentType: 'image/jpeg' });
-
       if (upErr) {
-        console.error('Storage upload error:', upErr);
-        await dialog.alert(`שגיאה בהעלאת תמונה: ${upErr.message}\n\nוודא שהרצת את ה-SQL של הרשאות Storage ב-Supabase.`);
+        await dialog.alert(`שגיאה בהעלאת תמונה: ${upErr.message}`);
         return;
       }
-
       const { data: { publicUrl } } = supabase.storage.from('content-library').getPublicUrl(path);
       const imageUrl = `${publicUrl}?v=${Date.now()}`;
-
-      const { error: dbErr } = await supabase.from('content_library').upsert(
+      await supabase.from('content_library').upsert(
         { key, image_url: imageUrl, image_pos_x: 50, image_pos_y: 50, updated_at: new Date().toISOString() },
         { onConflict: 'key' }
       );
-      if (dbErr) { console.error('DB upsert error:', dbErr); return; }
-
       setServerData(prev => ({ ...prev, [key]: { ...prev[key], key, image_url: imageUrl, image_pos_x: 50, image_pos_y: 50 } }));
     } catch (err) {
-      console.error('uploadImage failed:', err);
-      await dialog.alert(`שגיאה לא צפויה: ${err.message}`);
+      await dialog.alert(`שגיאה: ${err.message}`);
     }
   }
 
@@ -552,6 +661,51 @@ export default function ContentLibrary() {
     setServerData(prev => ({ ...prev, [key]: { ...prev[key], image_pos_x: x, image_pos_y: y } }));
   }
 
+  async function reorderModule(key, dir) {
+    const idx = dbModules.findIndex(m => m.key === key);
+    const swapIdx = idx + dir;
+    if (swapIdx < 0 || swapIdx >= dbModules.length) return;
+    const a = dbModules[idx];
+    const b = dbModules[swapIdx];
+    await Promise.all([
+      supabase.from('training_modules').update({ sort_order: b.sort_order }).eq('key', a.key),
+      supabase.from('training_modules').update({ sort_order: a.sort_order }).eq('key', b.key),
+    ]);
+    await loadData();
+  }
+
+  async function deleteModule(key) {
+    const { count } = await supabase
+      .from('training_lessons').select('*', { count: 'exact', head: true }).eq('module_key', key);
+    const name = serverData[key]?.name || LEVELS_MAP[key]?.name || key;
+    const confirmed = await dialog.confirm(
+      `למחוק את השלב "${name}"?\n\n${count || 0} שיעורים יימחקו לצמיתות.\n\nפעולה זו אינה הפיכה.`
+    );
+    if (!confirmed) return;
+    await supabase.from('training_lessons').delete().eq('module_key', key);
+    await supabase.from('training_modules').delete().eq('key', key);
+    await supabase.from('content_library').delete().eq('key', key);
+    await loadData();
+  }
+
+  async function addModule({ name, description }) {
+    const maxOrder = dbModules.length > 0 ? Math.max(...dbModules.map(m => m.sort_order || 0)) : 0;
+    const key = `module-${Date.now()}`;
+    await supabase.from('training_modules').insert({ key, title: name, sort_order: maxOrder + 1 });
+    await supabase.from('content_library').upsert({ key, name, description, updated_at: new Date().toISOString() }, { onConflict: 'key' });
+    await loadData();
+  }
+
+  // Build ordered display list from DB modules, using LEVELS as visual templates
+  const orderedLevels = dbModules.length > 0
+    ? dbModules.map(m => LEVELS_MAP[m.key] || {
+        key: m.key, badge: null,
+        name: serverData[m.key]?.name || m.title || m.key,
+        description: serverData[m.key]?.description || '',
+        bg: '#2a3040', type: 'character', character: '📚', charSize: 64, dot: null,
+      })
+    : LEVELS;
+
   return (
     <div className="w-full space-y-6" dir="rtl">
       <div>
@@ -567,7 +721,7 @@ export default function ContentLibrary() {
         </div>
       ) : (
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 w-full" dir="ltr">
-          {LEVELS.map(level => (
+          {orderedLevels.map((level, idx) => (
             <LevelCard
               key={level.key}
               level={level}
@@ -579,10 +733,52 @@ export default function ContentLibrary() {
               onSaveImagePos={saveImagePos}
               lessonCount={lessonCounts[level.key] || 0}
               completedCount={completionCounts[level.key] || 0}
+              locked={accessModules !== null && !isAdmin && !accessModules.includes(level.key)}
+              onMoveUp={isAdmin && idx > 0 ? () => reorderModule(level.key, -1) : null}
+              onMoveDown={isAdmin && idx < orderedLevels.length - 1 ? () => reorderModule(level.key, 1) : null}
+              onDelete={isAdmin ? () => deleteModule(level.key) : null}
+              moreMenuOpen={moreMenu?.key === level.key}
+              onMoreMenu={(key, rect) => setMoreMenu(rect ? { key, x: rect.left, y: rect.bottom + 4 } : null)}
             />
           ))}
+          {isAdmin && <AddLevelCard onClick={() => setShowAddModal(true)} />}
         </div>
       )}
+
+      {/* Fixed-position ⋯ dropdown — renders outside overflow-hidden cards */}
+      {moreMenu && (
+        <div
+          className="fixed z-50 rounded-xl shadow-xl py-1"
+          style={{ top: moreMenu.y, left: moreMenu.x, background: 'rgb(var(--bg-chrome))', border: '1px solid rgba(255,255,255,0.12)', minWidth: 170 }}
+          onClick={e => e.stopPropagation()}>
+          {orderedLevels.findIndex(l => l.key === moreMenu.key) > 0 && (
+            <MoreMenuBtn icon={<ChevronUp size={12} />} label="הזז למעלה" onClick={() => { reorderModule(moreMenu.key, -1); setMoreMenu(null); }} />
+          )}
+          {orderedLevels.findIndex(l => l.key === moreMenu.key) < orderedLevels.length - 1 && (
+            <MoreMenuBtn icon={<ChevronDown size={12} />} label="הזז למטה" onClick={() => { reorderModule(moreMenu.key, 1); setMoreMenu(null); }} />
+          )}
+          <div style={{ height: 1, background: 'rgba(255,255,255,0.08)', margin: '4px 0' }} />
+          <MoreMenuBtn icon={<Trash2 size={12} />} label="מחק שלב" danger onClick={() => { deleteModule(moreMenu.key); setMoreMenu(null); }} />
+        </div>
+      )}
+
+      {showAddModal && (
+        <AddLevelModal
+          onClose={() => setShowAddModal(false)}
+          onSave={addModule}
+        />
+      )}
     </div>
+  );
+}
+
+function MoreMenuBtn({ icon, label, danger, onClick }) {
+  return (
+    <button onClick={onClick}
+      className="w-full flex items-center gap-2 px-3 py-1.5 text-sm text-right transition-colors hover:bg-white/5"
+      style={{ color: danger ? '#f87171' : 'rgba(255,255,255,0.75)' }}>
+      <span className="flex-none">{icon}</span>
+      {label}
+    </button>
   );
 }
