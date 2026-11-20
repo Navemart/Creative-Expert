@@ -4,16 +4,29 @@ import { useUser } from '@clerk/clerk-react';
 import { useIsAdmin } from '../hooks/useIsAdmin.js';
 import { supabase } from '../lib/supabase.js';
 import {
-  ChevronRight, ExternalLink, Pencil, Check, X,
+  ChevronRight, ExternalLink, Pencil, Check, X, Plus,
   Loader, CheckCircle2, Play, Circle, Download, FileText, StickyNote,
   AlignLeft, AlignCenter, AlignRight, ImagePlus, List, ListOrdered, Save,
-  File, Link as LinkIcon, Clock,
+  File, Link as LinkIcon, Clock, Globe, Paperclip, ChevronDown,
 } from 'lucide-react';
 
-function extractLoomId(url) {
+function extractVideoEmbed(url) {
   if (!url) return null;
-  const m = url.match(/loom\.com\/(?:share|embed)\/([a-f0-9]+)/i);
-  return m ? m[1] : null;
+  // Loom
+  const loom = url.match(/loom\.com\/(?:share|embed)\/([a-f0-9]+)/i);
+  if (loom) return `https://www.loom.com/embed/${loom[1]}?hide_owner=true&hide_share=true`;
+  // YouTube
+  const yt1 = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([A-Za-z0-9_-]{11})/);
+  if (yt1) return `https://www.youtube.com/embed/${yt1[1]}`;
+  // YouTube shorts
+  const yt2 = url.match(/youtube\.com\/shorts\/([A-Za-z0-9_-]{11})/);
+  if (yt2) return `https://www.youtube.com/embed/${yt2[1]}`;
+  // Vimeo
+  const vim = url.match(/vimeo\.com\/(\d+)/);
+  if (vim) return `https://player.vimeo.com/video/${vim[1]}`;
+  // Already an embed URL or unknown — return as-is
+  if (/^https?:\/\//.test(url)) return url;
+  return null;
 }
 
 function renderContent(str) {
@@ -34,10 +47,22 @@ function stripNum(title) {
 
 const QUICK_EMOJIS = ['✅','⭐','💡','🔥','📌','📝','🎯','💎','🚀','👉','⚡','✨','📋','🔑','💪','🎁','📚','🛠️','🧲','🙋'];
 
-function getFileIcon(kind) {
-  if (kind === 'link') return <LinkIcon size={13} style={{ color: 'rgb(var(--accent))' }} />;
-  if (kind === 'pdf')  return <FileText size={13} style={{ color: 'rgb(var(--accent))' }} />;
-  return <File size={13} style={{ color: 'rgb(var(--accent))' }} />;
+function getFileIcon(kind, size = 14) {
+  if (kind === 'link') return <Globe size={size} />;
+  if (kind === 'pdf')  return <FileText size={size} />;
+  return <Paperclip size={size} />;
+}
+
+function getKindStyle(kind) {
+  if (kind === 'link') return { bg: 'rgba(99,102,241,0.15)', color: '#a5b4fc' };   // סגול
+  if (kind === 'pdf')  return { bg: 'rgba(239,68,68,0.15)',  color: '#fca5a5' };   // אדום
+  return                      { bg: 'rgba(34,197,94,0.12)',  color: '#86efac' };   // ירוק
+}
+
+function getKindLabel(kind) {
+  if (kind === 'link') return 'קישור';
+  if (kind === 'pdf')  return 'PDF';
+  return 'קובץ';
 }
 
 function RichToolbar({ editorRef, activeImgWrapperRef, onSave, saving }) {
@@ -224,42 +249,229 @@ function NotesPanel({ lessonId, userId }) {
 }
 
 /* ── Resources tab ── */
-function ResourcesPanel({ lesson, resources, isAdmin, onEditRequest }) {
-  const items = [
-    ...(resources || []),
-    ...(lesson.resource_url ? [{
-      id: '_legacy',
-      label: lesson.resource_label || lesson.resource_url,
-      file_url: lesson.resource_url,
-      kind: 'file',
-    }] : []),
-  ];
+function ResourcesPanel({ lesson, resources, isAdmin, lessonId, onResourcesChange }) {
+  const ADMIN_ID = import.meta.env.VITE_ADMIN_USER_ID;
+
+  const [items, setItems]           = useState([]);
+  const [linkDraft, setLinkDraft]   = useState({ label: '', url: '' });
+  const [addingLink, setAddingLink] = useState(false);
+  const [showLinkForm, setShowLinkForm] = useState(false);
+  const [uploading, setUploading]   = useState(false);
+  const [dragOver, setDragOver]     = useState(false);
+  const [showAdd, setShowAdd]       = useState(false);
+  const [editingId, setEditingId]   = useState(null);
+  const [editLabel, setEditLabel]   = useState('');
+  const fileInputRef                = useRef(null);
+
+  useEffect(() => {
+    const legacy = lesson.resource_url ? [{
+      id: '_legacy', label: lesson.resource_label || lesson.resource_url,
+      file_url: lesson.resource_url, kind: 'file',
+    }] : [];
+    setItems([...(resources || []), ...legacy]);
+  }, [resources, lesson.resource_url, lesson.resource_label]);
+
+  async function uploadFile(file) {
+    if (!file) return;
+    setUploading(true);
+    // Optimistic placeholder
+    const tempId = '_tmp_' + Date.now();
+    setItems(prev => [...prev, { id: tempId, label: file.name, file_url: '', kind: file.type === 'application/pdf' ? 'pdf' : 'file', uploading: true }]);
+    const form = new FormData();
+    form.append('file', file);
+    const res = await fetch('/api/lesson-resources/upload', {
+      method: 'POST', headers: { 'x-admin-id': ADMIN_ID || '' }, body: form,
+    });
+    if (!res.ok) {
+      setItems(prev => prev.filter(r => r.id !== tempId));
+      alert('שגיאה בהעלאת קובץ');
+      setUploading(false);
+      return;
+    }
+    const { url, name } = await res.json();
+    const kind = file.type === 'application/pdf' ? 'pdf' : 'file';
+    const saveRes = await fetch(`/api/lesson-resources/${lessonId}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-admin-id': ADMIN_ID || '' },
+      body: JSON.stringify({ label: file.name, file_url: url, kind }),
+    });
+    if (saveRes.ok) {
+      const created = await saveRes.json();
+      setItems(prev => prev.map(r => r.id === tempId ? created : r));
+      onResourcesChange?.(prev => [...(prev || []).filter(r => r.id !== tempId), created]);
+    } else {
+      setItems(prev => prev.filter(r => r.id !== tempId));
+    }
+    setUploading(false);
+  }
+
+  async function addLink() {
+    if (!linkDraft.label || !linkDraft.url) return;
+    setAddingLink(true);
+    const res = await fetch(`/api/lesson-resources/${lessonId}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-admin-id': ADMIN_ID || '' },
+      body: JSON.stringify({ label: linkDraft.label, file_url: linkDraft.url, kind: 'link' }),
+    });
+    if (res.ok) {
+      const created = await res.json();
+      setItems(prev => [...prev, created]);
+      onResourcesChange?.(prev => [...(prev || []), created]);
+      setLinkDraft({ label: '', url: '' });
+      setShowLinkForm(false);
+    }
+    setAddingLink(false);
+  }
+
+  async function deleteItem(id) {
+    if (id === '_legacy') return;
+    await fetch(`/api/lesson-resources/${id}`, { method: 'DELETE', headers: { 'x-admin-id': ADMIN_ID || '' } });
+    setItems(prev => prev.filter(r => r.id !== id));
+    onResourcesChange?.(prev => (prev || []).filter(r => r.id !== id));
+  }
+
+  async function saveLabel(id) {
+    if (!editLabel.trim()) { setEditingId(null); return; }
+    await fetch(`/api/lesson-resources/${id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', 'x-admin-id': ADMIN_ID || '' },
+      body: JSON.stringify({ label: editLabel.trim() }),
+    });
+    setItems(prev => prev.map(r => r.id === id ? { ...r, label: editLabel.trim() } : r));
+    onResourcesChange?.(prev => (prev || []).map(r => r.id === id ? { ...r, label: editLabel.trim() } : r));
+    setEditingId(null);
+  }
+
+  const visibleItems = items.filter(r => r.file_url || r.uploading);
 
   return (
-    <div className="p-4 flex flex-col gap-2">
+    <div className="p-4 flex flex-col gap-3">
+
+      {/* Resource list */}
+      {visibleItems.length === 0 && !isAdmin ? (
+        <p className="text-sm py-3 text-center" style={{ color: 'rgba(255,255,255,0.22)' }}>אין משאבים מצורפים</p>
+      ) : visibleItems.map(r => {
+        const ks = getKindStyle(r.kind);
+        const isEditing = editingId === r.id;
+        return (
+          <div key={r.id} className="group flex items-center gap-3 p-3 rounded-xl transition-all"
+            style={{ background: 'rgb(var(--bg-elevated))', border: `1px solid ${isEditing ? 'rgba(255,255,255,0.2)' : 'rgba(255,255,255,0.08)'}` }}>
+            <div className="w-8 h-8 rounded-lg flex items-center justify-center flex-none"
+              style={{ background: ks.bg, color: ks.color }}>
+              {r.uploading ? <Loader size={14} className="animate-spin" style={{ color: ks.color }} /> : getFileIcon(r.kind, 14)}
+            </div>
+            <div className="flex-1 min-w-0">
+              {isEditing ? (
+                <input
+                  value={editLabel}
+                  onChange={e => setEditLabel(e.target.value)}
+                  onKeyDown={e => { if (e.key === 'Enter') saveLabel(r.id); if (e.key === 'Escape') setEditingId(null); }}
+                  onBlur={() => saveLabel(r.id)}
+                  autoFocus
+                  dir="rtl"
+                  className="w-full text-sm text-white bg-transparent outline-none border-b"
+                  style={{ borderColor: 'rgba(255,255,255,0.3)', paddingBottom: 1 }}
+                />
+              ) : (
+                <p className="text-sm text-white truncate leading-snug">{r.label}</p>
+              )}
+              {r.uploading && (
+                <div className="mt-1 h-1 rounded-full overflow-hidden" style={{ background: 'rgba(255,255,255,0.1)' }}>
+                  <div className="h-full rounded-full animate-pulse" style={{ width: '60%', background: ks.color }} />
+                </div>
+              )}
+            </div>
+            {!r.uploading && (
+              <>
+                <a href={r.file_url} target="_blank" rel="noopener noreferrer"
+                  className="opacity-0 group-hover:opacity-100 transition-opacity"
+                  style={{ color: 'rgba(255,255,255,0.35)' }}>
+                  <Download size={14} />
+                </a>
+                {isAdmin && r.id !== '_legacy' && !isEditing && (
+                  <button onClick={() => { setEditingId(r.id); setEditLabel(r.label); }}
+                    className="opacity-0 group-hover:opacity-100 transition-opacity"
+                    style={{ color: 'rgba(255,255,255,0.3)' }}>
+                    <Pencil size={13} />
+                  </button>
+                )}
+                {isAdmin && r.id !== '_legacy' && !isEditing && (
+                  <button onClick={() => deleteItem(r.id)}
+                    className="opacity-0 group-hover:opacity-100 transition-opacity text-red-400 hover:text-red-300">
+                    <X size={14} />
+                  </button>
+                )}
+              </>
+            )}
+          </div>
+        );
+      })}
+
+      {/* Admin toggle button */}
       {isAdmin && (
-        <button onClick={onEditRequest}
-          className="flex items-center gap-1.5 text-xs rounded-lg px-2.5 py-1.5 self-end transition-all hover:opacity-80 mb-1"
-          style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.08)', color: 'rgba(255,255,255,0.35)' }}>
-          <Pencil size={11} /> ערוך משאבים
+        <button onClick={() => { setShowAdd(v => !v); setShowLinkForm(false); }}
+          className="flex items-center gap-2 self-start rounded-lg px-3 py-1.5 text-xs transition-all hover:opacity-80"
+          style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', color: 'rgba(255,255,255,0.4)' }}>
+          <Plus size={12} style={{ transform: showAdd ? 'rotate(45deg)' : 'none', transition: 'transform 0.15s' }} />
+          {showAdd ? 'סגור' : 'הוסף משאב'}
         </button>
       )}
-      {items.length === 0 ? (
-        <p className="text-sm py-4 text-center" style={{ color: 'rgba(255,255,255,0.22)' }}>
-          אין משאבים מצורפים לשיעור הזה
-        </p>
-      ) : items.map(r => (
-        <a key={r.id} href={r.file_url} target="_blank" rel="noopener noreferrer"
-          className="flex items-center gap-3 p-3 rounded-xl transition-opacity hover:opacity-80"
-          style={{ background: 'rgb(var(--bg-elevated))', border: '1px solid rgba(255,255,255,0.08)', minHeight: 50 }}>
-          <div className="w-8 h-8 rounded-lg flex items-center justify-center flex-none"
-            style={{ background: 'rgba(var(--accent),0.12)' }}>
-            {getFileIcon(r.kind)}
+
+      {/* Admin add controls — collapsible */}
+      {isAdmin && showAdd && (
+        <div className="flex flex-col gap-2 rounded-xl p-3" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)' }}>
+
+          {/* Drop zone */}
+          <div
+            onDragOver={e => { e.preventDefault(); setDragOver(true); }}
+            onDragLeave={() => setDragOver(false)}
+            onDrop={e => { e.preventDefault(); setDragOver(false); const f = e.dataTransfer.files[0]; if (f) uploadFile(f); }}
+            onClick={() => fileInputRef.current?.click()}
+            className="flex flex-col items-center justify-center gap-2 rounded-xl cursor-pointer transition-all py-5"
+            style={{
+              border: `2px dashed ${dragOver ? 'rgb(var(--accent))' : 'rgba(255,255,255,0.12)'}`,
+              background: dragOver ? 'rgba(var(--accent),0.06)' : 'transparent',
+              color: dragOver ? 'rgb(var(--accent))' : 'rgba(255,255,255,0.3)',
+            }}>
+            {uploading
+              ? <><Loader size={18} className="animate-spin" /><span className="text-xs">מעלה...</span></>
+              : <><Plus size={18} /><span className="text-xs">גרור קובץ PDF או קובץ אחר</span></>
+            }
+            <input ref={fileInputRef} type="file" className="hidden" disabled={uploading}
+              onChange={e => { if (e.target.files?.[0]) uploadFile(e.target.files[0]); e.target.value = ''; }} />
           </div>
-          <span className="flex-1 text-sm text-white truncate leading-snug">{r.label || r.file_url}</span>
-          <Download size={13} style={{ color: 'rgba(255,255,255,0.3)', flexShrink: 0 }} />
-        </a>
-      ))}
+
+          {/* Add link */}
+          {showLinkForm ? (
+            <div className="flex flex-col gap-2">
+              <input value={linkDraft.label} onChange={e => setLinkDraft(d => ({ ...d, label: e.target.value }))}
+                placeholder="שם הקישור" dir="rtl" autoFocus
+                className="rounded-lg px-3 py-2 text-sm text-white outline-none"
+                style={{ background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(255,255,255,0.12)' }} />
+              <input value={linkDraft.url} onChange={e => setLinkDraft(d => ({ ...d, url: e.target.value }))}
+                placeholder="https://..." dir="ltr"
+                onKeyDown={e => e.key === 'Enter' && addLink()}
+                className="rounded-lg px-3 py-2 text-sm text-white outline-none"
+                style={{ background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(255,255,255,0.12)' }} />
+              <div className="flex gap-2">
+                <button onClick={addLink} disabled={addingLink || !linkDraft.label || !linkDraft.url}
+                  className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold disabled:opacity-40"
+                  style={{ background: 'rgba(99,102,241,0.2)', border: '1px solid rgba(99,102,241,0.4)', color: '#a5b4fc' }}>
+                  {addingLink ? <Loader size={12} className="animate-spin" /> : <Check size={12} />} הוסף
+                </button>
+                <button onClick={() => setShowLinkForm(false)} className="rounded-lg px-3 py-1.5 text-sm"
+                  style={{ color: 'rgba(255,255,255,0.35)' }}>ביטול</button>
+              </div>
+            </div>
+          ) : (
+            <button onClick={() => setShowLinkForm(true)}
+              className="flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm transition-all hover:opacity-80"
+              style={{ background: 'rgba(99,102,241,0.08)', border: '1px solid rgba(99,102,241,0.2)', color: '#a5b4fc' }}>
+              <Globe size={14} /> הוסף קישור
+            </button>
+          )}
+        </div>
+      )}
     </div>
   );
 }
@@ -294,9 +506,13 @@ export default function TrainingLesson() {
   const [loading,    setLoading]    = useState(true);
   const [resources,  setResources]  = useState([]);
 
-  const [resEditing, setResEditing] = useState(false);
-  const [resDraft,   setResDraft]   = useState({ loom_url: '', resource_url: '', resource_label: '', duration_text: '' });
+  const [resEditing,   setResEditing]   = useState(false);
+  const [resDraft,     setResDraft]     = useState({ loom_url: '', resource_url: '', resource_label: '', duration_text: '' });
+  const [ytFetching,   setYtFetching]   = useState(false);
   const [resSaving,  setResSaving]  = useState(false);
+  const [newRes,       setNewRes]     = useState({ label: '', file_url: '', kind: 'link' });
+  const [addingRes,    setAddingRes]  = useState(false);
+  const [uploadingRes, setUploadingRes] = useState(false);
 
   const [contentEditing, setContentEditing] = useState(false);
   const [contentSaving,  setContentSaving]  = useState(false);
@@ -319,6 +535,23 @@ export default function TrainingLesson() {
       titleInputRef.current.select();
     }
   }, [titleEditing]);
+
+  async function fetchYtDuration(url) {
+    if (!url) return;
+    const isYt = /youtube\.com|youtu\.be/.test(url);
+    if (!isYt) return;
+    setYtFetching(true);
+    try {
+      const r = await fetch(`/api/lesson-resources/yt-duration?url=${encodeURIComponent(url)}`, {
+        headers: { 'x-admin-id': import.meta.env.VITE_ADMIN_USER_ID || '' },
+      });
+      if (r.ok) {
+        const { duration } = await r.json();
+        if (duration) setResDraft(d => ({ ...d, duration_text: duration }));
+      }
+    } catch (_) { /* שגיאת רשת — נתעלם */ }
+    finally { setYtFetching(false); }
+  }
 
   const [tab, setTab] = useState('resources');
 
@@ -414,6 +647,63 @@ export default function TrainingLesson() {
     setResSaving(false);
   }
 
+  async function uploadResourceFile(file) {
+    setUploadingRes(true);
+    const form = new FormData();
+    form.append('file', file);
+    const res = await fetch('/api/lesson-resources/upload', {
+      method: 'POST',
+      headers: { 'x-admin-id': ADMIN_ID || '' },
+      body: form,
+    });
+    setUploadingRes(false);
+    if (!res.ok) { alert('שגיאה בהעלאת קובץ'); return; }
+    const { url, name } = await res.json();
+    // שמור אוטומטית כמשאב מיד אחרי העלאה
+    const label = newRes.label || name;
+    const kind  = newRes.kind || 'file';
+    setAddingRes(true);
+    const saveRes = await fetch(`/api/lesson-resources/${lessonId}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-admin-id': ADMIN_ID || '' },
+      body: JSON.stringify({ label, file_url: url, kind }),
+    });
+    setAddingRes(false);
+    if (saveRes.ok) {
+      const created = await saveRes.json();
+      setResources(prev => [...prev, created]);
+      setNewRes({ label: '', file_url: '', kind: newRes.kind });
+    } else {
+      alert('שגיאה בשמירת המשאב');
+    }
+  }
+
+  async function addResource() {
+    if (!newRes.label || !newRes.file_url) return;
+    setAddingRes(true);
+    const res = await fetch(`/api/lesson-resources/${lessonId}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-admin-id': ADMIN_ID || '' },
+      body: JSON.stringify(newRes),
+    });
+    if (res.ok) {
+      const created = await res.json();
+      setResources(prev => [...prev, created]);
+      setNewRes({ label: '', file_url: '', kind: 'link' });
+    } else {
+      alert('שגיאה בהוספת משאב');
+    }
+    setAddingRes(false);
+  }
+
+  async function deleteResource(id) {
+    const res = await fetch(`/api/lesson-resources/${id}`, {
+      method: 'DELETE',
+      headers: { 'x-admin-id': ADMIN_ID || '' },
+    });
+    if (res.ok) setResources(prev => prev.filter(r => r.id !== id));
+  }
+
   async function saveContent() {
     if (!editorRef.current) return;
     const html = editorRef.current.innerHTML;
@@ -438,7 +728,7 @@ export default function TrainingLesson() {
     <div className="text-center py-20" style={{ color: 'rgba(255,255,255,0.4)' }}>שיעור לא נמצא</div>
   );
 
-  const loomId      = extractLoomId(lesson.loom_url);
+  const videoEmbed  = extractVideoEmbed(lesson.loom_url);
   const currentIdx  = allLessons.findIndex(l => l.id === lessonId);
 
   return (
@@ -491,6 +781,13 @@ export default function TrainingLesson() {
         </div>
 
         <div className="flex items-center gap-2 flex-none">
+          {isAdmin && (
+            <button onClick={() => { setResDraft({ loom_url: lesson.loom_url || '', resource_url: '', resource_label: '', duration_text: lesson.duration_text || '' }); setResEditing(v => !v); }}
+              className="flex items-center gap-1.5 rounded-xl px-3 py-2.5 text-sm transition-all hover:opacity-80"
+              style={{ background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.1)', color: 'rgba(255,255,255,0.45)' }}>
+              <Pencil size={13} /> ערוך סרטון
+            </button>
+          )}
           {/* Complete button */}
           <button onClick={toggleComplete} disabled={toggling}
             className="flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-all disabled:opacity-50"
@@ -512,33 +809,37 @@ export default function TrainingLesson() {
 
       {/* ── Resource/Loom edit panel ── */}
       {resEditing && (
-        <div className="rounded-xl p-4 space-y-3 mb-3"
+        <div className="rounded-xl p-4 mb-3 space-y-3"
           style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.1)' }}>
-          {[
-            { key: 'loom_url',       label: 'Loom URL',         placeholder: 'https://www.loom.com/share/...', ltr: true },
-            { key: 'duration_text',  label: 'משך הסרטון',       placeholder: '06:31', ltr: true },
-            { key: 'resource_url',   label: 'קישור משאב',       placeholder: 'https://...', ltr: true },
-            { key: 'resource_label', label: 'שם הקובץ / משאב',  placeholder: 'מצגת השיעור', ltr: false },
-          ].map(({ key, label, placeholder, ltr }) => (
-            <div key={key}>
-              <label className="text-xs mb-1 block" style={{ color: 'rgba(255,255,255,0.4)' }}>{label}</label>
-              <input value={resDraft[key]} onChange={e => setResDraft(d => ({ ...d, [key]: e.target.value }))}
-                placeholder={placeholder} dir={ltr ? 'ltr' : 'rtl'}
-                className="w-full rounded-lg px-3 py-2 text-sm text-white outline-none"
-                style={{ background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(255,255,255,0.12)' }} />
-            </div>
-          ))}
-          <div className="flex gap-2">
+          <p className="text-xs font-semibold" style={{ color: 'rgba(255,255,255,0.35)' }}>סרטון</p>
+          <div>
+            <label className="text-xs mb-1 block" style={{ color: 'rgba(255,255,255,0.4)' }}>קישור סרטון</label>
+            <input value={resDraft.loom_url}
+              onChange={e => setResDraft(d => ({ ...d, loom_url: e.target.value }))}
+              onBlur={e => fetchYtDuration(e.target.value)}
+              placeholder="YouTube / Loom / Vimeo..." dir="ltr"
+              className="w-full rounded-lg px-3 py-2 text-sm text-white outline-none"
+              style={{ background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(255,255,255,0.12)' }} />
+          </div>
+          <div>
+            <label className="text-xs mb-1 flex items-center gap-1.5" style={{ color: 'rgba(255,255,255,0.4)' }}>
+              משך הסרטון
+              {ytFetching && <Loader size={11} className="animate-spin" style={{ color: '#a5b4fc' }} />}
+            </label>
+            <input value={resDraft.duration_text}
+              onChange={e => setResDraft(d => ({ ...d, duration_text: e.target.value }))}
+              placeholder="06:31" dir="ltr"
+              className="w-full rounded-lg px-3 py-2 text-sm text-white outline-none"
+              style={{ background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(255,255,255,0.12)' }} />
+          </div>
+          <div className="flex gap-2 pt-1">
             <button onClick={saveResEdit} disabled={resSaving}
-              className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold disabled:opacity-50"
+              className="flex items-center gap-1.5 rounded-lg px-4 py-2 text-sm font-semibold disabled:opacity-50"
               style={{ background: 'rgba(34,197,94,0.2)', border: '1px solid rgba(34,197,94,0.4)', color: '#86efac' }}>
               {resSaving ? <Loader size={13} className="animate-spin" /> : <Check size={13} />} שמור
             </button>
-            <button onClick={() => setResEditing(false)}
-              className="rounded-lg px-3 py-1.5 text-sm"
-              style={{ color: 'rgba(255,255,255,0.4)' }}>
-              ביטול
-            </button>
+            <button onClick={() => setResEditing(false)} className="rounded-lg px-3 py-2 text-sm"
+              style={{ color: 'rgba(255,255,255,0.4)' }}>סגור</button>
           </div>
         </div>
       )}
@@ -557,9 +858,9 @@ export default function TrainingLesson() {
 
           {/* 16:9 video */}
           <div className="relative w-full rounded-t-xl overflow-hidden" style={{ paddingBottom: '56.25%' }}>
-            {loomId ? (
+            {videoEmbed ? (
               <iframe
-                src={`https://www.loom.com/embed/${loomId}?hide_owner=true&hide_share=true`}
+                src={videoEmbed}
                 className="absolute inset-0 w-full h-full"
                 frameBorder="0" allowFullScreen title={lesson.title}
               />
@@ -659,10 +960,8 @@ export default function TrainingLesson() {
                 lesson={lesson}
                 resources={resources}
                 isAdmin={isAdmin}
-                onEditRequest={() => {
-                  setResDraft({ loom_url: lesson.loom_url || '', resource_url: lesson.resource_url || '', resource_label: lesson.resource_label || '', duration_text: lesson.duration_text || '' });
-                  setResEditing(true);
-                }}
+                lessonId={lessonId}
+                onResourcesChange={setResources}
               />
             )}
             {tab === 'notes' && (
