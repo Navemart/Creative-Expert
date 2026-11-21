@@ -6,7 +6,7 @@ import { supabase } from '../lib/supabase.js';
 import { ChevronRight, ChevronDown, CheckCircle2, Loader, Plus, Pencil, Trash2, ChevronUp, GripVertical, Copy, MoveRight, Unlink, Shield, ChevronLeft, Clock, AlertTriangle } from 'lucide-react';
 import {
   DndContext, DragOverlay, PointerSensor, useSensor, useSensors,
-  closestCenter, defaultDropAnimationSideEffects,
+  closestCenter, closestCorners, defaultDropAnimationSideEffects, useDroppable,
 } from '@dnd-kit/core';
 import {
   SortableContext, useSortable, verticalListSortingStrategy,
@@ -46,7 +46,8 @@ export default function TrainingModule() {
   const [done,       setDone]       = useState(new Set());
   const [loading,    setLoading]    = useState(true);
   const [nextModule, setNextModule] = useState(null);
-  const [editModal,  setEditModal]  = useState(null);
+  const [editModal,       setEditModal]       = useState(null);
+  const [emptySections,   setEmptySections]   = useState([]); // קטגוריות ריקות (לפני שגוררים לתוכן)
   const [posiSubmission, setPosiSubmission] = useState(null);
   const [posiQuest,      setPosiQuest]      = useState(null);
 
@@ -157,9 +158,10 @@ export default function TrainingModule() {
   }
 
   // ── Drag-and-drop: optimistic update + persist ──
-  const handleDragEnd = useCallback(async ({ activeId, overId, activeSection, overSection, newLessons }) => {
-    // newLessons is the already-reordered list computed by SectionList
+  const handleDragEnd = useCallback(async ({ newLessons }) => {
     setLessons(newLessons);
+    // קטגוריות ריקות שקיבלו שיעור — הוסר מ-emptySections
+    setEmptySections(prev => prev.filter(sec => !newLessons.some(l => l.section_title === sec)));
     await Promise.all(newLessons.map((l, i) =>
       supabase.from('training_lessons')
         .update({ sort_order: i + 1, section_title: l.section_title ?? null })
@@ -228,13 +230,9 @@ export default function TrainingModule() {
     await reloadLessons();
   }
 
-  async function addSection(name) {
-    const maxOrder = lessons.length ? Math.max(...lessons.map(l => l.sort_order)) : 0;
-    const { data } = await supabase.from('training_lessons')
-      .insert({ module_key: moduleKey, title: 'שיעור חדש', section_title: name, sort_order: maxOrder + 1 })
-      .select().single();
-    await reloadLessons();
-    if (data) setEditModal({ lesson: data });
+  function addSection(name) {
+    // פותח קטגוריה ריקה — ללא שיעור. השיעורים יגיעו בגרירה
+    setEmptySections(prev => prev.includes(name) ? prev : [...prev, name]);
   }
 
   if (loading) return (
@@ -329,6 +327,8 @@ export default function TrainingModule() {
           onDeleteSection={deleteSection}
           onAddSection={addSection}
           onDragEnd={handleDragEnd}
+          emptySections={emptySections}
+          onRemoveEmptySection={name => setEmptySections(prev => prev.filter(s => s !== name))}
         />
 
         {/* ── POSI bar ── */}
@@ -455,11 +455,14 @@ function groupBySections(lessons) {
   return order;
 }
 
-function SectionList({ lessons, done, moduleKey, onToggle, isAdmin, onEdit, onDelete, onDuplicate, onMove, onRemove, onTitleSave, onAddLesson, onRenameSection, onMoveSection, onDeleteSection, onAddSection, onDragEnd }) {
+function SectionList({ lessons, done, moduleKey, onToggle, isAdmin, onEdit, onDelete, onDuplicate, onMove, onRemove, onTitleSave, onAddLesson, onRenameSection, onMoveSection, onDeleteSection, onAddSection, onDragEnd, emptySections = [], onRemoveEmptySection }) {
   const [localLessons, setLocalLessons] = useState(lessons);
   useEffect(() => { setLocalLessons(lessons); }, [lessons]);
 
-  const groups = groupBySections(localLessons);
+  const realGroups  = groupBySections(localLessons);
+  // קטגוריות ריקות — מוצגות רק אם אין להן שיעורים אמיתיים
+  const extraEmpty  = emptySections.filter(name => !realGroups.some(g => g.section === name));
+  const groups      = [...realGroups, ...extraEmpty.map(name => ({ section: name, items: [], startIndex: localLessons.length }))];
   const namedGroups = groups.filter(g => g.section);
 
   const [open, setOpen] = useState(() => {
@@ -511,13 +514,20 @@ function SectionList({ lessons, done, moduleKey, onToggle, isAdmin, onEdit, onDe
       const activeIdx = prev.findIndex(l => l.id === active.id);
       if (activeIdx === -1) return prev;
 
-      // Determine target section: if over is a section droppable, use that; else use the target lesson's section
-      const overLesson = prev.find(l => l.id === over.id);
-      let targetSection = overLesson ? overLesson.section_title : (over.id.startsWith('section::') ? (over.id.slice(9) || null) : prev[activeIdx].section_title);
+      // over יכול להיות: שיעור אחר, או droppable של קטגוריה ריקה (id: 'dropzone::NAME')
+      const isDropzone  = typeof over.id === 'string' && over.id.startsWith('dropzone::');
+      const overLesson  = isDropzone ? null : prev.find(l => l.id === over.id);
+      const targetSection = isDropzone
+        ? (over.id.slice(10) || null)
+        : overLesson
+          ? overLesson.section_title
+          : prev[activeIdx].section_title;
 
       const updated = prev.map((l, i) => i === activeIdx ? { ...l, section_title: targetSection } : l);
 
-      // Find where to insert relative to 'over'
+      if (isDropzone) return updated; // פשוט מחליף קטגוריה, ללא שינוי מיקום
+
+      // סידור מחדש בתוך קבוצה
       const newActive = updated.findIndex(l => l.id === active.id);
       const overIdx   = updated.findIndex(l => l.id === over.id);
       if (overIdx === -1 || newActive === overIdx) return updated;
@@ -531,9 +541,9 @@ function SectionList({ lessons, done, moduleKey, onToggle, isAdmin, onEdit, onDe
 
   async function handleDragEnd({ active, over }) {
     setActiveLesson(null);
-    if (!over) { setLocalLessons(lessons); return; } // cancelled
+    if (!over) { setLocalLessons(lessons); return; }
     setSavingDrag(true);
-    await onDragEnd({ activeId: active.id, overId: over.id, newLessons: localLessons });
+    await onDragEnd({ newLessons: localLessons });
     setSavingDrag(false);
   }
 
@@ -545,7 +555,7 @@ function SectionList({ lessons, done, moduleKey, onToggle, isAdmin, onEdit, onDe
   return (
     <DndContext
       sensors={sensors}
-      collisionDetection={closestCenter}
+      collisionDetection={closestCorners}
       onDragStart={handleDragStart}
       onDragOver={handleDragOver}
       onDragEnd={handleDragEnd}
@@ -621,7 +631,12 @@ function SectionList({ lessons, done, moduleKey, onToggle, isAdmin, onEdit, onDe
                             <AdminMenuItem icon={<ChevronDown size={12} />} label="הזז למטה" onClick={() => { setSectionMenu(null); onMoveSection(section, 1); }} />
                           )}
                           <div style={{ height: 1, background: 'rgba(255,255,255,0.08)', margin: '4px 0' }} />
-                          <AdminMenuItem icon={<Trash2 size={12} />} label="מחק פרק" danger onClick={() => { setSectionMenu(null); onDeleteSection(section); }} />
+                          <AdminMenuItem icon={<Trash2 size={12} />} label="מחק פרק" danger onClick={() => {
+                          setSectionMenu(null);
+                          // קטגוריה ריקה — מוסרת מ-state מקומי בלבד
+                          if (items.length === 0) { onRemoveEmptySection?.(section); }
+                          else { onDeleteSection(section); }
+                        }} />
                         </div>
                       )}
                     </div>
@@ -653,6 +668,10 @@ function SectionList({ lessons, done, moduleKey, onToggle, isAdmin, onEdit, onDe
                       />
                     ))}
                   </SortableContext>
+                  {/* אזור drop לקטגוריה ריקה */}
+                  {items.length === 0 && isAdmin && (
+                    <EmptySectionDropZone sectionName={section} isOver={!!activeLesson} />
+                  )}
                   {isAdmin && (
                     <button
                       onClick={e => { e.stopPropagation(); onAddLesson(section); }}
@@ -713,6 +732,24 @@ function SectionList({ lessons, done, moduleKey, onToggle, isAdmin, onEdit, onDe
         ) : null}
       </DragOverlay>
     </DndContext>
+  );
+}
+
+/* אזור drop לקטגוריה ריקה */
+function EmptySectionDropZone({ sectionName }) {
+  const { setNodeRef, isOver } = useDroppable({ id: `dropzone::${sectionName ?? ''}` });
+  return (
+    <div ref={setNodeRef} style={{
+      minHeight: 56, borderRadius: 8, margin: '4px 0',
+      border: `1.5px dashed ${isOver ? 'rgba(255,255,255,0.35)' : 'rgba(255,255,255,0.1)'}`,
+      background: isOver ? 'rgba(255,255,255,0.04)' : 'transparent',
+      display: 'flex', alignItems: 'center', justifyContent: 'center',
+      transition: 'all 0.15s',
+    }}>
+      <span style={{ fontSize: 13, color: isOver ? 'rgba(255,255,255,0.5)' : 'rgba(255,255,255,0.2)' }}>
+        {isOver ? 'שחרר כאן' : 'גרור שיעורים לכאן'}
+      </span>
+    </div>
   );
 }
 
