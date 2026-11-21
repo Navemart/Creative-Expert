@@ -562,9 +562,9 @@ function SectionList({ lessons, done, moduleKey, onToggle, isAdmin, onEdit, onDe
       onDragCancel={handleDragCancel}
     >
       <div>
-        {groupBySections(localLessons).map(({ section, items, startIndex }, groupIdx) => {
+        {groups.map(({ section, items, startIndex }, groupIdx) => {
           const key = section || '__none__';
-          const isOpen = open[key];
+          const isOpen = key in open ? open[key] : true; // קטגוריה חדשה — פתוחה כברירת מחדל
           const completedCount = items.filter(l => done.has(l.id)).length;
           const namedIdx = namedGroups.findIndex(g => g.section === section);
           const showSectionHeader = !!section;
