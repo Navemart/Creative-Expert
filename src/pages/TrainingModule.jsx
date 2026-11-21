@@ -160,14 +160,22 @@ export default function TrainingModule() {
   // ── Drag-and-drop: optimistic update + persist ──
   const handleDragEnd = useCallback(async ({ newLessons }) => {
     setLessons(newLessons);
-    // קטגוריות ריקות שקיבלו שיעור — הוסר מ-emptySections
-    setEmptySections(prev => prev.filter(sec => !newLessons.some(l => l.section_title === sec)));
+    // קטגוריות שהתרוקנו לאחר גרירה — שמור אותן כריקות כדי שלא ייעלמו
+    setEmptySections(prev => {
+      const filled = new Set(newLessons.map(l => l.section_title).filter(Boolean));
+      // הסר קטגוריות ריקות שקיבלו שיעור
+      const stillEmpty = prev.filter(s => !filled.has(s));
+      // הוסף קטגוריות שהיו לפני ועכשיו ריקות (הסרת שיעור אחרון)
+      const prevFilled = new Set(lessons.map(l => l.section_title).filter(Boolean));
+      const nowEmpty   = [...prevFilled].filter(s => !filled.has(s));
+      return [...new Set([...stillEmpty, ...nowEmpty])];
+    });
     await Promise.all(newLessons.map((l, i) =>
       supabase.from('training_lessons')
         .update({ sort_order: i + 1, section_title: l.section_title ?? null })
         .eq('id', l.id)
     ));
-  }, []);
+  }, [lessons]);
 
   async function addLesson(sectionTitle) {
     // הוסף שיעור זמני בסוף, ואז ממספר מחדש לפי סדר הקבוצות
@@ -561,6 +569,8 @@ function SectionList({ lessons, done, moduleKey, onToggle, isAdmin, onEdit, onDe
       onDragEnd={handleDragEnd}
       onDragCancel={handleDragCancel}
     >
+      {/* SortableContext אחד לכל השיעורים — מאפשר גרירה חלקה בין פרקים */}
+      <SortableContext items={localLessons.map(l => l.id)} strategy={verticalListSortingStrategy}>
       <div>
         {groups.map(({ section, items, startIndex }, groupIdx) => {
           const key = section || '__none__';
@@ -647,27 +657,25 @@ function SectionList({ lessons, done, moduleKey, onToggle, isAdmin, onEdit, onDe
               {/* ── Lessons ── */}
               <div style={{ display: 'grid', gridTemplateRows: isOpen ? '1fr' : '0fr', transition: 'grid-template-rows 0.28s ease', overflow: isOpen ? 'visible' : 'hidden' }}>
                 <div style={{ minHeight: 0 }}>
-                  <SortableContext items={items.map(l => l.id)} strategy={verticalListSortingStrategy}>
-                    {items.map((lesson, j) => (
-                      <LessonRow
-                        key={lesson.id}
-                        lesson={lesson}
-                        index={startIndex + j}
-                        moduleKey={moduleKey}
-                        completed={done.has(lesson.id)}
-                        onToggle={onToggle}
-                        isAdmin={isAdmin}
-                        isDragging={activeLesson?.id === lesson.id}
-                        onEdit={onEdit}
-                        onDelete={onDelete}
-                        onDuplicate={onDuplicate}
-                        onMoveUp={j > 0 ? () => onMove(lesson.id, -1) : null}
-                        onMoveDown={j < items.length - 1 ? () => onMove(lesson.id, 1) : null}
-                        onRemove={lesson.section_title ? () => onRemove(lesson.id) : null}
-                        onTitleSave={onTitleSave}
-                      />
-                    ))}
-                  </SortableContext>
+                  {items.map((lesson, j) => (
+                    <LessonRow
+                      key={lesson.id}
+                      lesson={lesson}
+                      index={startIndex + j}
+                      moduleKey={moduleKey}
+                      completed={done.has(lesson.id)}
+                      onToggle={onToggle}
+                      isAdmin={isAdmin}
+                      isDragging={activeLesson?.id === lesson.id}
+                      onEdit={onEdit}
+                      onDelete={onDelete}
+                      onDuplicate={onDuplicate}
+                      onMoveUp={j > 0 ? () => onMove(lesson.id, -1) : null}
+                      onMoveDown={j < items.length - 1 ? () => onMove(lesson.id, 1) : null}
+                      onRemove={lesson.section_title ? () => onRemove(lesson.id) : null}
+                      onTitleSave={onTitleSave}
+                    />
+                  ))}
                   {/* אזור drop לקטגוריה ריקה */}
                   {items.length === 0 && isAdmin && (
                     <EmptySectionDropZone sectionName={section} isOver={!!activeLesson} />
@@ -720,6 +728,7 @@ function SectionList({ lessons, done, moduleKey, onToggle, isAdmin, onEdit, onDe
           </div>
         )}
       </div>
+      </SortableContext>
 
       {/* Drag overlay — ghost card shown while dragging */}
       <DragOverlay dropAnimation={{ sideEffects: defaultDropAnimationSideEffects({ styles: { active: { opacity: '0.4' } } }) }}>
@@ -761,12 +770,13 @@ function LessonRow({ lesson, index, moduleKey, completed, onToggle, isAdmin, isD
   const [titleDraft,   setTitleDraft]   = useState(lesson.title);
   const titleInputRef  = useRef(null);
 
-  const { attributes, listeners, setNodeRef, transform, transition, isSorting } = useSortable({ id: lesson.id, disabled: !isAdmin });
+  const { attributes, listeners, setNodeRef, transform, transition } = useSortable({ id: lesson.id, disabled: !isAdmin || editingTitle });
 
   const style = {
     transform: CSS.Transform.toString(transform),
     transition,
-    opacity: isDragging ? 0.3 : 1,
+    opacity: isDragging ? 0.25 : 1,
+    cursor: isAdmin && !editingTitle ? (isDragging ? 'grabbing' : 'grab') : (editingTitle ? 'default' : 'pointer'),
   };
 
   useEffect(() => {
@@ -788,14 +798,15 @@ function LessonRow({ lesson, index, moduleKey, completed, onToggle, isAdmin, isD
   return (
     <div
       ref={setNodeRef}
-      style={{ ...style, minHeight: 52, padding: '0 38px 0 18px', cursor: editingTitle ? 'default' : 'pointer', borderRadius: 8, gap: 14 }}
-      className="w-full flex items-center group transition-all duration-150 hover:bg-white/[0.04]"
-      onClick={() => { if (!editingTitle) navigate(`/training/${moduleKey}/${lesson.id}`); }}>
+      {...(isAdmin && !editingTitle ? { ...attributes, ...listeners } : {})}
+      style={{ ...style, minHeight: 52, padding: '0 38px 0 18px', borderRadius: 8, gap: 14, touchAction: 'none' }}
+      className="w-full flex items-center group transition-colors duration-150 hover:bg-white/[0.04]"
+      onClick={e => { if (!isDragging && !editingTitle) navigate(`/training/${moduleKey}/${lesson.id}`); }}>
 
       {/* Completion toggle */}
       <button className="flex-none flex items-center justify-center transition-all"
         style={{ flexShrink: 0 }}
-        onClick={e => onToggle(lesson.id, e)}
+        onClick={e => { e.stopPropagation(); onToggle(lesson.id, e); }}
         aria-label={completed ? 'בטל השלמה' : 'סמן כהושלם'}>
         {completed
           ? <CheckCircle2 size={21} style={{ color: '#4ade80', strokeWidth: 2 }} />
@@ -803,13 +814,11 @@ function LessonRow({ lesson, index, moduleKey, completed, onToggle, isAdmin, isD
         }
       </button>
 
-      {/* Drag handle (admin only) */}
+      {/* Grip icon — visual cue only (admin) */}
       {isAdmin && (
         <span
-          {...attributes} {...listeners}
-          onClick={e => e.stopPropagation()}
-          className="flex-none opacity-0 group-hover:opacity-100 transition-opacity cursor-grab active:cursor-grabbing"
-          style={{ color: 'rgba(255,255,255,0.3)', flexShrink: 0, touchAction: 'none' }}>
+          className="flex-none opacity-0 group-hover:opacity-100 transition-opacity"
+          style={{ color: 'rgba(255,255,255,0.3)', flexShrink: 0 }}>
           <GripVertical size={15} />
         </span>
       )}
