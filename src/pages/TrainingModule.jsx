@@ -1,9 +1,17 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useUser } from '@clerk/clerk-react';
 import { useIsAdmin } from '../hooks/useIsAdmin.js';
 import { supabase } from '../lib/supabase.js';
 import { ChevronRight, ChevronDown, CheckCircle2, Loader, Plus, Pencil, Trash2, ChevronUp, GripVertical, Copy, MoveRight, Unlink, Shield, ChevronLeft, Clock, AlertTriangle } from 'lucide-react';
+import {
+  DndContext, DragOverlay, PointerSensor, useSensor, useSensors,
+  closestCenter, defaultDropAnimationSideEffects,
+} from '@dnd-kit/core';
+import {
+  SortableContext, useSortable, verticalListSortingStrategy,
+} from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
 
 const ADMIN_ID = import.meta.env.VITE_ADMIN_USER_ID;
 
@@ -123,14 +131,23 @@ export default function TrainingModule() {
   }
 
   async function moveLesson(id, dir) {
-    const list = [...lessons];
-    const idx  = list.findIndex(l => l.id === id);
-    const swap = idx + dir;
-    if (swap < 0 || swap >= list.length) return;
-    const aOrd = list[idx].sort_order;
-    const bOrd = list[swap].sort_order;
-    await supabase.from('training_lessons').update({ sort_order: bOrd }).eq('id', id);
-    await supabase.from('training_lessons').update({ sort_order: aOrd }).eq('id', list[swap].id);
+    const lesson = lessons.find(l => l.id === id);
+    if (!lesson) return;
+    // קבץ לפי פרק, בצע הזזה בתוך הפרק, ואז ממספר מחדש הכל גלובלית
+    const groups = groupBySections(lessons);
+    const groupIdx = groups.findIndex(g => g.items.some(l => l.id === id));
+    if (groupIdx === -1) return;
+    const items = [...groups[groupIdx].items];
+    const itemIdx = items.findIndex(l => l.id === id);
+    const swapIdx = itemIdx + dir;
+    if (swapIdx < 0 || swapIdx >= items.length) return;
+    [items[itemIdx], items[swapIdx]] = [items[swapIdx], items[itemIdx]];
+    groups[groupIdx] = { ...groups[groupIdx], items };
+    // ממספר מחדש את כל השיעורים לפי סדר הקבוצות
+    const flat = groups.flatMap(g => g.items);
+    await Promise.all(flat.map((l, i) =>
+      supabase.from('training_lessons').update({ sort_order: i + 1 }).eq('id', l.id)
+    ));
     await reloadLessons();
   }
 
@@ -139,14 +156,44 @@ export default function TrainingModule() {
     await reloadLessons();
   }
 
+  // ── Drag-and-drop: optimistic update + persist ──
+  const handleDragEnd = useCallback(async ({ activeId, overId, activeSection, overSection, newLessons }) => {
+    // newLessons is the already-reordered list computed by SectionList
+    setLessons(newLessons);
+    await Promise.all(newLessons.map((l, i) =>
+      supabase.from('training_lessons')
+        .update({ sort_order: i + 1, section_title: l.section_title ?? null })
+        .eq('id', l.id)
+    ));
+  }, []);
+
   async function addLesson(sectionTitle) {
-    const sectionLessons = lessons.filter(l => (l.section_title || null) === sectionTitle);
-    const maxOrder = sectionLessons.length ? Math.max(...sectionLessons.map(l => l.sort_order)) : 0;
+    // הוסף שיעור זמני בסוף, ואז ממספר מחדש לפי סדר הקבוצות
+    const groups = groupBySections(lessons);
+    const groupIdx = groups.findIndex(g => (g.section || null) === (sectionTitle || null));
+    const globalMax = lessons.length ? Math.max(...lessons.map(l => l.sort_order)) : 0;
     const { data } = await supabase.from('training_lessons')
-      .insert({ module_key: moduleKey, title: 'שיעור חדש', section_title: sectionTitle, sort_order: maxOrder + 1 })
+      .insert({ module_key: moduleKey, title: 'שיעור חדש', section_title: sectionTitle, sort_order: globalMax + 1 })
       .select().single();
+    if (!data) return;
+    // טען מחדש ואז ממספר כדי שהשיעור החדש יישב בסוף הפרק הנכון
+    const { data: fresh } = await supabase.from('training_lessons').select('*').eq('module_key', moduleKey).order('sort_order');
+    const freshLessons = fresh || [];
+    const freshGroups = groupBySections(freshLessons);
+    const flat = freshGroups.flatMap(g => g.items);
+    // הזז את השיעור החדש לסוף הקבוצה שלו
+    const newLessonIdx = flat.findIndex(l => l.id === data.id);
+    const targetGroupIdx = freshGroups.findIndex(g => (g.section || null) === (sectionTitle || null));
+    if (newLessonIdx !== -1 && targetGroupIdx !== -1) {
+      const removed = flat.splice(newLessonIdx, 1)[0];
+      const insertAt = freshGroups.slice(0, targetGroupIdx + 1).reduce((s, g) => s + g.items.length, 0) - 1;
+      flat.splice(Math.max(0, insertAt), 0, removed);
+    }
+    await Promise.all(flat.map((l, i) =>
+      supabase.from('training_lessons').update({ sort_order: i + 1 }).eq('id', l.id)
+    ));
     await reloadLessons();
-    if (data) setEditModal({ lesson: data });
+    setEditModal({ lesson: data });
   }
 
   async function renameSection(oldName, newName) {
@@ -281,6 +328,7 @@ export default function TrainingModule() {
           onMoveSection={moveSection}
           onDeleteSection={deleteSection}
           onAddSection={addSection}
+          onDragEnd={handleDragEnd}
         />
 
         {/* ── POSI bar ── */}
@@ -391,23 +439,27 @@ function LessonEditModal({ lesson, moduleKey, sections, onClose, onSaved }) {
 }
 
 function groupBySections(lessons) {
-  const groups = [];
-  let current = null;
+  const map = new Map();
+  const order = [];
   let globalIdx = 0;
   for (const lesson of lessons) {
     const sec = lesson.section_title || null;
-    if (!current || current.section !== sec) {
-      current = { section: sec, items: [], startIndex: globalIdx };
-      groups.push(current);
+    if (!map.has(sec)) {
+      const group = { section: sec, items: [], startIndex: globalIdx };
+      map.set(sec, group);
+      order.push(group);
     }
-    current.items.push(lesson);
+    map.get(sec).items.push(lesson);
     globalIdx++;
   }
-  return groups;
+  return order;
 }
 
-function SectionList({ lessons, done, moduleKey, onToggle, isAdmin, onEdit, onDelete, onDuplicate, onMove, onRemove, onTitleSave, onAddLesson, onRenameSection, onMoveSection, onDeleteSection, onAddSection }) {
-  const groups = groupBySections(lessons);
+function SectionList({ lessons, done, moduleKey, onToggle, isAdmin, onEdit, onDelete, onDuplicate, onMove, onRemove, onTitleSave, onAddLesson, onRenameSection, onMoveSection, onDeleteSection, onAddSection, onDragEnd }) {
+  const [localLessons, setLocalLessons] = useState(lessons);
+  useEffect(() => { setLocalLessons(lessons); }, [lessons]);
+
+  const groups = groupBySections(localLessons);
   const namedGroups = groups.filter(g => g.section);
 
   const [open, setOpen] = useState(() => {
@@ -420,6 +472,8 @@ function SectionList({ lessons, done, moduleKey, onToggle, isAdmin, onEdit, onDe
   const [renameDraft,      setRenameDraft]      = useState('');
   const [addingSection,    setAddingSection]    = useState(false);
   const [newSectionName,   setNewSectionName]   = useState('');
+  const [activeLesson,     setActiveLesson]     = useState(null); // lesson being dragged
+  const [savingDrag,       setSavingDrag]       = useState(false);
   const renameRef = useRef(null);
   const addRef    = useRef(null);
 
@@ -444,169 +498,239 @@ function SectionList({ lessons, done, moduleKey, onToggle, isAdmin, onEdit, onDe
     if (name) await onAddSection(name);
   }
 
+  // ── DnD sensors ──
+  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }));
+
+  function handleDragStart({ active }) {
+    setActiveLesson(localLessons.find(l => l.id === active.id) ?? null);
+  }
+
+  function handleDragOver({ active, over }) {
+    if (!over || active.id === over.id) return;
+    setLocalLessons(prev => {
+      const activeIdx = prev.findIndex(l => l.id === active.id);
+      if (activeIdx === -1) return prev;
+
+      // Determine target section: if over is a section droppable, use that; else use the target lesson's section
+      const overLesson = prev.find(l => l.id === over.id);
+      let targetSection = overLesson ? overLesson.section_title : (over.id.startsWith('section::') ? (over.id.slice(9) || null) : prev[activeIdx].section_title);
+
+      const updated = prev.map((l, i) => i === activeIdx ? { ...l, section_title: targetSection } : l);
+
+      // Find where to insert relative to 'over'
+      const newActive = updated.findIndex(l => l.id === active.id);
+      const overIdx   = updated.findIndex(l => l.id === over.id);
+      if (overIdx === -1 || newActive === overIdx) return updated;
+
+      const result = [...updated];
+      const [item] = result.splice(newActive, 1);
+      result.splice(overIdx, 0, item);
+      return result;
+    });
+  }
+
+  async function handleDragEnd({ active, over }) {
+    setActiveLesson(null);
+    if (!over) { setLocalLessons(lessons); return; } // cancelled
+    setSavingDrag(true);
+    await onDragEnd({ activeId: active.id, overId: over.id, newLessons: localLessons });
+    setSavingDrag(false);
+  }
+
+  function handleDragCancel() {
+    setActiveLesson(null);
+    setLocalLessons(lessons);
+  }
+
   return (
-    <div>
-      {groups.map(({ section, items, startIndex }, groupIdx) => {
-        const key = section || '__none__';
-        const isOpen = open[key];
-        const completedCount = items.filter(l => done.has(l.id)).length;
-        const namedIdx = namedGroups.findIndex(g => g.section === section);
-        const showSectionHeader = !!section;
-        const topMargin = groupIdx > 0 && showSectionHeader ? 28 : groupIdx > 0 ? 0 : 0;
+    <DndContext
+      sensors={sensors}
+      collisionDetection={closestCenter}
+      onDragStart={handleDragStart}
+      onDragOver={handleDragOver}
+      onDragEnd={handleDragEnd}
+      onDragCancel={handleDragCancel}
+    >
+      <div>
+        {groupBySections(localLessons).map(({ section, items, startIndex }, groupIdx) => {
+          const key = section || '__none__';
+          const isOpen = open[key];
+          const completedCount = items.filter(l => done.has(l.id)).length;
+          const namedIdx = namedGroups.findIndex(g => g.section === section);
+          const showSectionHeader = !!section;
+          const topMargin = groupIdx > 0 && showSectionHeader ? 28 : 0;
 
-        return (
-          <div key={key} style={{ marginTop: topMargin }}>
+          return (
+            <div key={key} style={{ marginTop: topMargin }}>
 
-            {/* ── Section header ── */}
-            {showSectionHeader && (
-              <div
-                className="w-full flex items-center gap-3 select-none group/sec"
-                style={{ cursor: 'pointer', position: 'relative', minHeight: 42, padding: '0 2px' }}
-                onClick={() => { if (renamingSection !== section && !sectionMenu) toggle(key); }}>
+              {/* ── Section header ── */}
+              {showSectionHeader && (
+                <div
+                  className="w-full flex items-center gap-3 select-none group/sec"
+                  style={{ cursor: 'pointer', position: 'relative', minHeight: 42, padding: '0 2px' }}
+                  onClick={() => { if (renamingSection !== section && !sectionMenu) toggle(key); }}>
 
-                {/* Chevron (right side in RTL) */}
-                <ChevronDown size={16} className="flex-none transition-transform duration-200"
-                  style={{ color: 'rgba(255,255,255,0.4)', transform: isOpen ? 'rotate(0deg)' : 'rotate(-90deg)', flexShrink: 0 }} />
+                  <ChevronDown size={16} className="flex-none transition-transform duration-200"
+                    style={{ color: 'rgba(255,255,255,0.4)', transform: isOpen ? 'rotate(0deg)' : 'rotate(-90deg)', flexShrink: 0 }} />
 
-                {/* Yellow accent bar */}
-                <div className="flex-none" style={{ width: 4, height: 23, background: 'rgb(var(--accent))', borderRadius: 4, flexShrink: 0 }} />
+                  <div className="flex-none" style={{ width: 4, height: 23, background: 'rgb(var(--accent))', borderRadius: 4, flexShrink: 0 }} />
 
-                {/* Section title — inline rename or display */}
-                {renamingSection === section ? (
-                  <input
-                    ref={renameRef}
-                    value={renameDraft}
-                    onChange={e => setRenameDraft(e.target.value)}
-                    onKeyDown={e => {
-                      if (e.key === 'Enter') { e.preventDefault(); commitRename(); }
-                      if (e.key === 'Escape') setRenamingSection(null);
-                    }}
-                    onBlur={commitRename}
-                    onClick={e => e.stopPropagation()}
-                    dir="rtl"
-                    className="flex-1 bg-transparent outline-none font-semibold text-right"
-                    style={{ fontSize: 18, color: 'rgba(255,255,255,0.88)', borderBottom: '1px solid rgb(var(--accent))', paddingBottom: 1 }}
-                  />
-                ) : (
-                  <span className="flex-1 text-right font-semibold"
-                    style={{ fontSize: 18, color: 'rgba(255,255,255,0.88)', lineHeight: 1.4 }}>
-                    {section}
+                  {renamingSection === section ? (
+                    <input
+                      ref={renameRef}
+                      value={renameDraft}
+                      onChange={e => setRenameDraft(e.target.value)}
+                      onKeyDown={e => {
+                        if (e.key === 'Enter') { e.preventDefault(); commitRename(); }
+                        if (e.key === 'Escape') setRenamingSection(null);
+                      }}
+                      onBlur={commitRename}
+                      onClick={e => e.stopPropagation()}
+                      dir="rtl"
+                      className="flex-1 bg-transparent outline-none font-semibold text-right"
+                      style={{ fontSize: 18, color: 'rgba(255,255,255,0.88)', borderBottom: '1px solid rgb(var(--accent))', paddingBottom: 1 }}
+                    />
+                  ) : (
+                    <span className="flex-1 text-right font-semibold"
+                      style={{ fontSize: 18, color: 'rgba(255,255,255,0.88)', lineHeight: 1.4 }}>
+                      {section}
+                    </span>
+                  )}
+
+                  <span className="flex-none" style={{ fontSize: 15, color: 'rgba(255,255,255,0.3)' }}>
+                    {completedCount} מתוך {items.length} הושלמו
                   </span>
-                )}
 
-                {/* Completion count (far left) */}
-                <span className="flex-none" style={{ fontSize: 15, color: 'rgba(255,255,255,0.3)' }}>
-                  {completedCount} מתוך {items.length} הושלמו
-                </span>
+                  {isAdmin && (
+                    <div className={`flex-none transition-opacity ${sectionMenu === section ? 'opacity-100' : 'opacity-0 group-hover/sec:opacity-100'}`}
+                      onClick={e => e.stopPropagation()}>
+                      <button
+                        onClick={e => { e.stopPropagation(); setSectionMenu(sectionMenu === section ? null : section); }}
+                        className="w-6 h-6 rounded flex items-center justify-center text-xs hover:bg-white/10"
+                        style={{ color: 'rgba(255,255,255,0.4)' }}>
+                        ⋯
+                      </button>
+                      {sectionMenu === section && (
+                        <div className="absolute left-0 top-full z-30 rounded-xl shadow-xl py-1"
+                          style={{ background: 'rgb(var(--bg-chrome))', border: '1px solid rgba(255,255,255,0.12)', minWidth: 160 }}>
+                          <AdminMenuItem icon={<Pencil size={12} />} label="שנה שם" onClick={() => { setSectionMenu(null); setRenameDraft(section); setRenamingSection(section); }} />
+                          {namedIdx > 0 && (
+                            <AdminMenuItem icon={<ChevronUp size={12} />} label="הזז למעלה" onClick={() => { setSectionMenu(null); onMoveSection(section, -1); }} />
+                          )}
+                          {namedIdx < namedGroups.length - 1 && (
+                            <AdminMenuItem icon={<ChevronDown size={12} />} label="הזז למטה" onClick={() => { setSectionMenu(null); onMoveSection(section, 1); }} />
+                          )}
+                          <div style={{ height: 1, background: 'rgba(255,255,255,0.08)', margin: '4px 0' }} />
+                          <AdminMenuItem icon={<Trash2 size={12} />} label="מחק פרק" danger onClick={() => { setSectionMenu(null); onDeleteSection(section); }} />
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
 
-                {/* Admin section ⋯ */}
-                {isAdmin && (
-                  <div className={`flex-none transition-opacity ${sectionMenu === section ? 'opacity-100' : 'opacity-0 group-hover/sec:opacity-100'}`}
-                    onClick={e => e.stopPropagation()}>
+              {/* ── Lessons ── */}
+              <div style={{ display: 'grid', gridTemplateRows: isOpen ? '1fr' : '0fr', transition: 'grid-template-rows 0.28s ease', overflow: isOpen ? 'visible' : 'hidden' }}>
+                <div style={{ minHeight: 0 }}>
+                  <SortableContext items={items.map(l => l.id)} strategy={verticalListSortingStrategy}>
+                    {items.map((lesson, j) => (
+                      <LessonRow
+                        key={lesson.id}
+                        lesson={lesson}
+                        index={startIndex + j}
+                        moduleKey={moduleKey}
+                        completed={done.has(lesson.id)}
+                        onToggle={onToggle}
+                        isAdmin={isAdmin}
+                        isDragging={activeLesson?.id === lesson.id}
+                        onEdit={onEdit}
+                        onDelete={onDelete}
+                        onDuplicate={onDuplicate}
+                        onMoveUp={j > 0 ? () => onMove(lesson.id, -1) : null}
+                        onMoveDown={j < items.length - 1 ? () => onMove(lesson.id, 1) : null}
+                        onRemove={lesson.section_title ? () => onRemove(lesson.id) : null}
+                        onTitleSave={onTitleSave}
+                      />
+                    ))}
+                  </SortableContext>
+                  {isAdmin && (
                     <button
-                      onClick={e => { e.stopPropagation(); setSectionMenu(sectionMenu === section ? null : section); }}
-                      className="w-6 h-6 rounded flex items-center justify-center text-xs hover:bg-white/10"
-                      style={{ color: 'rgba(255,255,255,0.4)' }}>
-                      ⋯
+                      onClick={e => { e.stopPropagation(); onAddLesson(section); }}
+                      className="w-full flex items-center gap-2 py-2 text-sm transition-opacity hover:opacity-70"
+                      style={{ color: 'rgba(255,255,255,0.3)', paddingRight: 38 }}>
+                      <Plus size={13} /> הוסף שיעור לפרק זה
                     </button>
-                    {sectionMenu === section && (
-                      <div className="absolute left-0 top-full z-30 rounded-xl shadow-xl py-1"
-                        style={{ background: 'rgb(var(--bg-chrome))', border: '1px solid rgba(255,255,255,0.12)', minWidth: 160 }}>
-                        <AdminMenuItem icon={<Pencil size={12} />} label="שנה שם" onClick={() => { setSectionMenu(null); setRenameDraft(section); setRenamingSection(section); }} />
-                        {namedIdx > 0 && (
-                          <AdminMenuItem icon={<ChevronUp size={12} />} label="הזז למעלה" onClick={() => { setSectionMenu(null); onMoveSection(section, -1); }} />
-                        )}
-                        {namedIdx < namedGroups.length - 1 && (
-                          <AdminMenuItem icon={<ChevronDown size={12} />} label="הזז למטה" onClick={() => { setSectionMenu(null); onMoveSection(section, 1); }} />
-                        )}
-                        <div style={{ height: 1, background: 'rgba(255,255,255,0.08)', margin: '4px 0' }} />
-                        <AdminMenuItem icon={<Trash2 size={12} />} label="מחק פרק" danger onClick={() => { setSectionMenu(null); onDeleteSection(section); }} />
-                      </div>
-                    )}
-                  </div>
-                )}
+                  )}
+                </div>
               </div>
+            </div>
+          );
+        })}
+
+        {/* Add section */}
+        {isAdmin && (
+          <div className="mt-6">
+            {addingSection ? (
+              <div className="flex items-center gap-3 py-2"
+                style={{ borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
+                <div className="flex-none" style={{ width: 4, height: 23, background: 'rgb(var(--accent))', borderRadius: 4 }} />
+                <input
+                  ref={addRef}
+                  value={newSectionName}
+                  onChange={e => setNewSectionName(e.target.value)}
+                  onKeyDown={e => {
+                    if (e.key === 'Enter') { e.preventDefault(); commitAddSection(); }
+                    if (e.key === 'Escape') { setAddingSection(false); setNewSectionName(''); }
+                  }}
+                  onBlur={commitAddSection}
+                  placeholder="שם הפרק החדש..."
+                  dir="rtl"
+                  className="flex-1 bg-transparent outline-none font-semibold text-right"
+                  style={{ fontSize: 18, color: 'rgba(255,255,255,0.75)' }}
+                />
+                <span className="text-xs" style={{ color: 'rgba(255,255,255,0.3)' }}>Enter לשמור · Esc לביטול</span>
+              </div>
+            ) : (
+              <button
+                onClick={() => setAddingSection(true)}
+                className="flex items-center gap-2 py-2 px-3 text-sm rounded-lg transition-opacity hover:opacity-70"
+                style={{ color: 'rgba(255,255,255,0.3)', border: '1px dashed rgba(255,255,255,0.1)', width: '100%' }}>
+                <Plus size={13} /> הוסף קטגוריה / פרק חדש
+              </button>
             )}
-
-            {/* ── Lessons ── */}
-            <div style={{ display: 'grid', gridTemplateRows: isOpen ? '1fr' : '0fr', transition: 'grid-template-rows 0.28s ease', overflow: isOpen ? 'visible' : 'hidden' }}>
-              <div style={{ minHeight: 0 }}>
-                {items.map((lesson, j) => (
-                  <LessonRow
-                    key={lesson.id}
-                    lesson={lesson}
-                    index={startIndex + j}
-                    moduleKey={moduleKey}
-                    completed={done.has(lesson.id)}
-                    onToggle={onToggle}
-                    isAdmin={isAdmin}
-                    onEdit={onEdit}
-                    onDelete={onDelete}
-                    onDuplicate={onDuplicate}
-                    onMoveUp={j > 0 ? () => onMove(lesson.id, -1) : null}
-                    onMoveDown={j < items.length - 1 ? () => onMove(lesson.id, 1) : null}
-                    onRemove={lesson.section_title ? () => onRemove(lesson.id) : null}
-                    onTitleSave={onTitleSave}
-                  />
-                ))}
-                {isAdmin && (
-                  <button
-                    onClick={e => { e.stopPropagation(); onAddLesson(section); }}
-                    className="w-full flex items-center gap-2 py-2 text-sm transition-opacity hover:opacity-70"
-                    style={{ color: 'rgba(255,255,255,0.3)', paddingRight: 38 }}>
-                    <Plus size={13} /> הוסף שיעור לפרק זה
-                  </button>
-                )}
-              </div>
-            </div>
           </div>
-        );
-      })}
+        )}
+      </div>
 
-      {/* Add section */}
-      {isAdmin && (
-        <div className="mt-6">
-          {addingSection ? (
-            <div className="flex items-center gap-3 py-2"
-              style={{ borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
-              <div className="flex-none" style={{ width: 4, height: 23, background: 'rgb(var(--accent))', borderRadius: 4 }} />
-              <input
-                ref={addRef}
-                value={newSectionName}
-                onChange={e => setNewSectionName(e.target.value)}
-                onKeyDown={e => {
-                  if (e.key === 'Enter') { e.preventDefault(); commitAddSection(); }
-                  if (e.key === 'Escape') { setAddingSection(false); setNewSectionName(''); }
-                }}
-                onBlur={commitAddSection}
-                placeholder="שם הפרק החדש..."
-                dir="rtl"
-                className="flex-1 bg-transparent outline-none font-semibold text-right"
-                style={{ fontSize: 18, color: 'rgba(255,255,255,0.75)' }}
-              />
-              <span className="text-xs" style={{ color: 'rgba(255,255,255,0.3)' }}>Enter לשמור · Esc לביטול</span>
-            </div>
-          ) : (
-            <button
-              onClick={() => setAddingSection(true)}
-              className="flex items-center gap-2 py-2 px-3 text-sm rounded-lg transition-opacity hover:opacity-70"
-              style={{ color: 'rgba(255,255,255,0.3)', border: '1px dashed rgba(255,255,255,0.1)', width: '100%' }}>
-              <Plus size={13} /> הוסף קטגוריה / פרק חדש
-            </button>
-          )}
-        </div>
-      )}
-    </div>
+      {/* Drag overlay — ghost card shown while dragging */}
+      <DragOverlay dropAnimation={{ sideEffects: defaultDropAnimationSideEffects({ styles: { active: { opacity: '0.4' } } }) }}>
+        {activeLesson ? (
+          <div className="flex items-center gap-3 rounded-lg px-4"
+            style={{ minHeight: 52, background: 'rgb(var(--bg-surface))', border: '1px solid rgba(255,255,255,0.18)', boxShadow: '0 8px 32px rgba(0,0,0,0.5)', opacity: 0.95 }}>
+            <GripVertical size={15} style={{ color: 'rgba(255,255,255,0.5)', flexShrink: 0 }} />
+            <span style={{ fontSize: 16, color: 'rgba(255,255,255,0.88)' }}>{stripLeadingNumber(activeLesson.title)}</span>
+          </div>
+        ) : null}
+      </DragOverlay>
+    </DndContext>
   );
 }
 
-function LessonRow({ lesson, index, moduleKey, completed, onToggle, isAdmin, onEdit, onDelete, onDuplicate, onMoveUp, onMoveDown, onRemove, onTitleSave }) {
+function LessonRow({ lesson, index, moduleKey, completed, onToggle, isAdmin, isDragging, onEdit, onDelete, onDuplicate, onMoveUp, onMoveDown, onRemove, onTitleSave }) {
   const navigate       = useNavigate();
   const duration       = lesson.duration_text || null;
   const [menuOpen,     setMenuOpen]     = useState(false);
   const [editingTitle, setEditingTitle] = useState(false);
   const [titleDraft,   setTitleDraft]   = useState(lesson.title);
   const titleInputRef  = useRef(null);
+
+  const { attributes, listeners, setNodeRef, transform, transition, isSorting } = useSortable({ id: lesson.id, disabled: !isAdmin });
+
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    opacity: isDragging ? 0.3 : 1,
+  };
 
   useEffect(() => {
     if (editingTitle && titleInputRef.current) {
@@ -626,11 +750,12 @@ function LessonRow({ lesson, index, moduleKey, completed, onToggle, isAdmin, onE
 
   return (
     <div
+      ref={setNodeRef}
+      style={{ ...style, minHeight: 52, padding: '0 38px 0 18px', cursor: editingTitle ? 'default' : 'pointer', borderRadius: 8, gap: 14 }}
       className="w-full flex items-center group transition-all duration-150 hover:bg-white/[0.04]"
-      style={{ minHeight: 52, padding: '0 38px 0 18px', cursor: editingTitle ? 'default' : 'pointer', borderRadius: 8, gap: 14 }}
       onClick={() => { if (!editingTitle) navigate(`/training/${moduleKey}/${lesson.id}`); }}>
 
-      {/* Completion toggle (right side in RTL) */}
+      {/* Completion toggle */}
       <button className="flex-none flex items-center justify-center transition-all"
         style={{ flexShrink: 0 }}
         onClick={e => onToggle(lesson.id, e)}
@@ -640,6 +765,17 @@ function LessonRow({ lesson, index, moduleKey, completed, onToggle, isAdmin, onE
           : <div style={{ width: 21, height: 21, borderRadius: '50%', border: '2px solid rgba(255,255,255,0.25)' }} />
         }
       </button>
+
+      {/* Drag handle (admin only) */}
+      {isAdmin && (
+        <span
+          {...attributes} {...listeners}
+          onClick={e => e.stopPropagation()}
+          className="flex-none opacity-0 group-hover:opacity-100 transition-opacity cursor-grab active:cursor-grabbing"
+          style={{ color: 'rgba(255,255,255,0.3)', flexShrink: 0, touchAction: 'none' }}>
+          <GripVertical size={15} />
+        </span>
+      )}
 
       {/* Title */}
       {editingTitle ? (
@@ -664,14 +800,14 @@ function LessonRow({ lesson, index, moduleKey, completed, onToggle, isAdmin, onE
         </span>
       )}
 
-      {/* Duration (far left) */}
+      {/* Duration */}
       {duration && !editingTitle && (
         <span className="flex-none" style={{ fontSize: 14, color: 'rgba(255,255,255,0.3)', fontVariantNumeric: 'tabular-nums', flexShrink: 0 }}>
           {duration}
         </span>
       )}
 
-      {/* Admin actions */}
+      {/* Admin menu */}
       {isAdmin && (
         <div className="flex-none opacity-0 group-hover:opacity-100 transition-opacity relative" onClick={e => e.stopPropagation()}>
           <button onClick={() => setMenuOpen(o => !o)}
