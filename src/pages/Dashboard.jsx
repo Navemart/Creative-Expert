@@ -956,9 +956,7 @@ export default function Dashboard() {
   const [nextTask,         setNextTask]         = useState(undefined);
   const [upcomingMeetings, setUpcomingMeetings] = useState(null);
   const [roadmapAllData,   setRoadmapAllData]   = useState(null);
-  const [diagnosisStatus,  setDiagnosisStatus]  = useState(null);
   const [adminRankOverride, setAdminRankOverride] = useState(null);
-  const [diagnosisContent, setDiagnosisContent] = useState(null);
   const [newsItems,        setNewsItems]        = useState([]);
 
   const navigate = useNavigate();
@@ -1029,8 +1027,6 @@ export default function Dashboard() {
     const [
       userResults,
       roadmapResults,
-      dxResult,
-      dcResult,
     ] = await Promise.allSettled([
       // ── User data ──────────────────────────────────────────────
       Promise.all([
@@ -1045,10 +1041,6 @@ export default function Dashboard() {
         supabase.from('roadmap_tasks').select('id, week_id, title, link, sort_order').order('sort_order'),
         supabase.from('roadmap_completions').select('task_id').eq('user_id', userId),
       ]),
-      // ── Diagnosis status ───────────────────────────────────────
-      supabase.from('diagnosis_results').select('status').eq('user_id', userId).maybeSingle(),
-      // ── Diagnosis content ──────────────────────────────────────
-      supabase.from('diagnosis_content').select('data').eq('id', 'default').maybeSingle(),
     ]);
 
     // ── עדכון כל ה-state בבת אחת ──────────────────────────────────
@@ -1104,12 +1096,6 @@ export default function Dashboard() {
       console.error('[fetchAll/roadmap]', roadmapResults.reason);
       setRoadmapAllData({ phases: [], weeks: [], tasks: [], completedIds: new Set() });
     }
-
-    const dxData = dxResult.status === 'fulfilled' ? dxResult.value?.data : null;
-    setDiagnosisStatus(dxData?.status || null);
-
-    const dcData = dcResult.status === 'fulfilled' ? dcResult.value?.data : null;
-    if (dcData?.data?.stages) setDiagnosisContent(dcData.data.stages);
   }
 
   // Open monthly form when navigated from Analytics with ?openMonthly=YYYY-MM or ?openMonthly=1
@@ -1833,120 +1819,6 @@ export default function Dashboard() {
       </div>
 
 
-      {/* ── 5. שלבי הפלייוויל — מוסתר בינתיים (בנייה) ── */}
-      {false && (() => {
-        // Merge hardcoded defaults with dynamic content from diagnosis_content table
-        const mergedStages = FLYWHEEL_STAGES.map(s => {
-          const db = diagnosisContent?.[s.key] || {};
-          return {
-            ...s,
-            label:        db.title        || s.label,
-            subtitle:     db.subtitle     || s.subtitle,
-            requirements: db.requirements || s.requirements,
-            tags:         db.tags         || s.tags,
-          };
-        });
-        const currentIdx   = mergedStages.findIndex(s => s.key === diagnosisStatus);
-        const currentStage = mergedStages[currentIdx] ?? null;
-        return (
-          <div className="space-y-4">
-
-            {/* Header — outside the cards */}
-            <div>
-              <p className="text-[11px] uppercase tracking-widest font-semibold mb-2" style={{ color: 'rgba(255,255,255,0.3)' }}>
-                סטטוס הפלייוויל שלך
-              </p>
-              <div className="flex items-center gap-2.5 flex-wrap">
-                <h2 className="text-2xl font-bold text-white">הרמה שלך</h2>
-                {currentStage && (
-                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full" style={{ background: currentStage.color + '25', color: currentStage.color }}>
-                    <span className="h-1.5 w-1.5 rounded-full flex-none" style={{ background: currentStage.color }} />
-                    {currentStage.label} · שלב {currentIdx + 1} מתוך 4
-                  </span>
-                )}
-              </div>
-              <p className="text-sm mt-1" style={{ color: 'rgba(255,255,255,0.42)' }}>
-                {currentStage ? currentStage.subtitle : 'בצע אבחון עסקי כדי לראות את השלב שלך.'}
-              </p>
-            </div>
-
-            {/* Stepper */}
-            <div className="flex items-center" style={{ paddingRight: 2, paddingLeft: 2 }}>
-              {mergedStages.map((stage, i) => {
-                const isPast = currentIdx > i;
-                const isCur  = currentIdx === i;
-                return (
-                  <div key={stage.key} className="flex items-center" style={{ flex: i < FLYWHEEL_STAGES.length - 1 ? '1' : 'none' }}>
-                    <div className="flex-none h-3.5 w-3.5 rounded-full" style={{
-                      background: isCur ? currentStage?.color : (isPast ? '#22c55e' : 'rgba(255,255,255,0.1)'),
-                      boxShadow: isCur ? `0 0 0 3px ${currentStage?.color}33` : 'none',
-                    }} />
-                    {i < FLYWHEEL_STAGES.length - 1 && (
-                      <div className="flex-1 h-px" style={{ background: isPast ? 'rgba(34,197,94,0.3)' : 'rgba(255,255,255,0.07)' }} />
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-
-            {/* 4 individual cards */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              {mergedStages.map(stage => {
-                const isCurrent = diagnosisStatus === stage.key;
-                return (
-                  <div key={stage.key} className="rounded-xl p-4 flex flex-col gap-3" style={{
-                    background: 'rgb(var(--bg-surface))',
-                    border: `1px solid ${isCurrent ? stage.color + '60' : 'rgba(255,255,255,0.07)'}`,
-                    boxShadow: isCurrent ? `0 0 0 1px ${stage.color}25` : 'none',
-                  }}>
-
-                    {/* Card header: stage name + requirement dots */}
-                    <div className="flex items-center justify-between gap-1">
-                      <p className="text-sm font-bold text-white">{stage.label}</p>
-                      <div className="flex items-center gap-1 flex-none">
-                        {stage.requirements.map((req, ri) => (
-                          <span key={ri} className="h-2 w-2 rounded-full" style={{ background: req.ok ? '#22c55e' : '#ef4444' }} />
-                        ))}
-                      </div>
-                    </div>
-
-                    {/* Requirements list */}
-                    <div className="flex flex-col gap-1.5">
-                      {stage.requirements.map(req => (
-                        <div key={req.label} className="flex items-center gap-2">
-                          <span className="h-1.5 w-1.5 rounded-full flex-none" style={{ background: req.ok ? '#22c55e' : '#ef4444' }} />
-                          <span className="text-xs leading-none" style={{ color: req.ok ? 'rgba(255,255,255,0.7)' : 'rgba(255,255,255,0.38)' }}>
-                            {req.label}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-
-                    {/* Focus section */}
-                    <div className="mt-auto pt-1">
-                      <p className="text-[11px] uppercase tracking-widest font-semibold mb-1.5" style={{ color: 'rgba(255,255,255,0.22)' }}>פוקוס</p>
-                      <div className="flex flex-wrap gap-1">
-                        {stage.tags.map(tag => (
-                          <span key={tag} className="text-[11px] font-medium" style={{
-                            ...(isCurrent
-                              ? { background: stage.color + '28', color: stage.color, padding: '2px 8px', borderRadius: 4 }
-                              : { color: 'rgba(255,255,255,0.55)', padding: '2px 8px', borderRadius: 4, border: '1px solid rgba(255,255,255,0.15)' }
-                            ),
-                          }}>
-                            {tag}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-
-                  </div>
-                );
-              })}
-            </div>
-
-          </div>
-        );
-      })()}
 
       {/* ── 6. פגישות קרובות (ימין) | מפת דרכים (שמאל) ── */}
       <div className="flex gap-5 max-sm:flex-col">

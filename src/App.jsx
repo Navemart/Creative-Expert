@@ -15,7 +15,6 @@ const Settings = lazy(() => import('./pages/Settings.jsx'));
 const AdminStudents = lazy(() => import('./pages/AdminStudents.jsx'));
 const PricingCalculator = lazy(() => import('./pages/PricingCalculator.jsx'));
 const Roadmap = lazy(() => import('./pages/Roadmap.jsx'));
-const Diagnosis = lazy(() => import('./pages/Diagnosis.jsx'));
 const ContentLibrary = lazy(() => import('./pages/ContentLibrary.jsx'));
 const Clients = lazy(() => import('./pages/Clients.jsx'));
 const Transcriptions = lazy(() => import('./pages/Transcriptions.jsx'));
@@ -97,7 +96,6 @@ export default function App() {
             <Route path="content"         element={<Content />} />
             <Route path="recordings"      element={<ZoomRecordings />} />
             <Route path="roadmap"         element={<Roadmap />} />
-            <Route path="diagnosis"       element={<Diagnosis />} />
             <Route path="content-library" element={<ContentLibrary />} />
             <Route path="training/:moduleKey" element={<TrainingModule />} />
             <Route path="training/:moduleKey/posi" element={<POSIQuestionnaire />} />

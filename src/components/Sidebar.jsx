@@ -16,7 +16,6 @@ import {
   Mic2,
   Video,
   Library,
-  Target,
   X,
   ListTodo,
   ScanSearch,
@@ -40,12 +39,11 @@ const NAV_ITEMS = [
   { to: '/pipeline', label: 'לידים ומכירות', icon: Filter },
   { to: '/content', label: 'תוכן', icon: FileText },
   { to: '/clients', label: 'לקוחות ופרויקטים', icon: Briefcase },
-  { to: '/recordings', label: 'פגישות', icon: Video },
+  { to: '/recordings', label: 'פגישות והקלטות', icon: Video },
 ];
 
 const ENGINE_ITEMS = [
   { to: '/roadmap',         label: 'מפת דרכים',    icon: MapIcon },
-  { to: '/diagnosis',       label: 'אבחון עסקי',   icon: Target },
   { to: '/content-library', label: 'ספריית תכנים', icon: Library, soon: true },
 ];
 
@@ -271,10 +269,9 @@ export default function Sidebar({ collapsed, onToggleCollapse, mobileOpen, onClo
           <SectionLabel collapsed={collapsed}>המנוע</SectionLabel>
           <ul className="space-y-0.5">
             <NavItemExpandable item={SELF_AUDIT_ITEMS} collapsed={collapsed} onCloseMobile={onCloseMobile} />
-            {ENGINE_ITEMS.map(item => {
-              if (item.to === '/diagnosis' && import.meta.env.PROD) return null;
-              return <NavItem key={item.to} {...item} collapsed={collapsed} onCloseMobile={onCloseMobile} />;
-            })}
+            {ENGINE_ITEMS.map(item => (
+              <NavItem key={item.to} {...item} collapsed={collapsed} onCloseMobile={onCloseMobile} />
+            ))}
           </ul>
 
           {/* כלים */}
