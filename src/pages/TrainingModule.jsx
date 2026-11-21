@@ -5,8 +5,8 @@ import { useIsAdmin } from '../hooks/useIsAdmin.js';
 import { supabase } from '../lib/supabase.js';
 import { ChevronRight, ChevronDown, CheckCircle2, Loader, Plus, Pencil, Trash2, ChevronUp, GripVertical, Copy, MoveRight, Unlink, Shield, ChevronLeft, Clock, AlertTriangle } from 'lucide-react';
 import {
-  DndContext, DragOverlay, PointerSensor, useSensor, useSensors,
-  closestCenter, closestCorners, defaultDropAnimationSideEffects, useDroppable,
+  DndContext, PointerSensor, useSensor, useSensors,
+  closestCorners, useDroppable,
 } from '@dnd-kit/core';
 import {
   SortableContext, useSortable, verticalListSortingStrategy,
@@ -483,7 +483,7 @@ function SectionList({ lessons, done, moduleKey, onToggle, isAdmin, onEdit, onDe
   const [renameDraft,      setRenameDraft]      = useState('');
   const [addingSection,    setAddingSection]    = useState(false);
   const [newSectionName,   setNewSectionName]   = useState('');
-  const [activeLesson,     setActiveLesson]     = useState(null); // lesson being dragged
+  const [activeLessonId,   setActiveLessonId]   = useState(null); // id של שיעור בגרירה
   const [savingDrag,       setSavingDrag]       = useState(false);
   const renameRef = useRef(null);
   const addRef    = useRef(null);
@@ -513,7 +513,7 @@ function SectionList({ lessons, done, moduleKey, onToggle, isAdmin, onEdit, onDe
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }));
 
   function handleDragStart({ active }) {
-    setActiveLesson(localLessons.find(l => l.id === active.id) ?? null);
+    setActiveLessonId(active.id);
   }
 
   function handleDragOver({ active, over }) {
@@ -548,7 +548,7 @@ function SectionList({ lessons, done, moduleKey, onToggle, isAdmin, onEdit, onDe
   }
 
   async function handleDragEnd({ active, over }) {
-    setActiveLesson(null);
+    setActiveLessonId(null);
     if (!over) { setLocalLessons(lessons); return; }
     setSavingDrag(true);
     await onDragEnd({ newLessons: localLessons });
@@ -556,7 +556,7 @@ function SectionList({ lessons, done, moduleKey, onToggle, isAdmin, onEdit, onDe
   }
 
   function handleDragCancel() {
-    setActiveLesson(null);
+    setActiveLessonId(null);
     setLocalLessons(lessons);
   }
 
@@ -666,7 +666,7 @@ function SectionList({ lessons, done, moduleKey, onToggle, isAdmin, onEdit, onDe
                       completed={done.has(lesson.id)}
                       onToggle={onToggle}
                       isAdmin={isAdmin}
-                      isDragging={activeLesson?.id === lesson.id}
+                      isDragging={activeLessonId === lesson.id}
                       onEdit={onEdit}
                       onDelete={onDelete}
                       onDuplicate={onDuplicate}
@@ -678,7 +678,7 @@ function SectionList({ lessons, done, moduleKey, onToggle, isAdmin, onEdit, onDe
                   ))}
                   {/* אזור drop לקטגוריה ריקה */}
                   {items.length === 0 && isAdmin && (
-                    <EmptySectionDropZone sectionName={section} isOver={!!activeLesson} />
+                    <EmptySectionDropZone sectionName={section} />
                   )}
                   {isAdmin && (
                     <button
@@ -730,16 +730,6 @@ function SectionList({ lessons, done, moduleKey, onToggle, isAdmin, onEdit, onDe
       </div>
       </SortableContext>
 
-      {/* Drag overlay — ghost card shown while dragging */}
-      <DragOverlay dropAnimation={{ sideEffects: defaultDropAnimationSideEffects({ styles: { active: { opacity: '0.4' } } }) }}>
-        {activeLesson ? (
-          <div className="flex items-center gap-3 rounded-lg px-4"
-            style={{ minHeight: 52, background: 'rgb(var(--bg-surface))', border: '1px solid rgba(255,255,255,0.18)', boxShadow: '0 8px 32px rgba(0,0,0,0.5)', opacity: 0.95 }}>
-            <GripVertical size={15} style={{ color: 'rgba(255,255,255,0.5)', flexShrink: 0 }} />
-            <span style={{ fontSize: 16, color: 'rgba(255,255,255,0.88)' }}>{stripLeadingNumber(activeLesson.title)}</span>
-          </div>
-        ) : null}
-      </DragOverlay>
     </DndContext>
   );
 }
