@@ -16,10 +16,17 @@ import { createRemoteJWKSet, jwtVerify } from 'jose';
 
 const router = express.Router();
 
+// Derive JWKS URL from VITE_CLERK_PUBLISHABLE_KEY (format: pk_test_<base64domain>)
+function clerkJwksUrl() {
+  const pk = process.env.VITE_CLERK_PUBLISHABLE_KEY ?? '';
+  const encoded = pk.split('_')[2];
+  if (!encoded) throw new Error('VITE_CLERK_PUBLISHABLE_KEY missing or malformed');
+  const domain = Buffer.from(encoded, 'base64').toString().replace(/\$$/, '');
+  return new URL(`https://${domain}/.well-known/jwks.json`);
+}
+
 // Clerk JWKS — fetched once and cached by jose automatically
-const CLERK_JWKS = createRemoteJWKSet(
-  new URL('https://api.clerk.com/v1/jwks'),
-);
+const CLERK_JWKS = createRemoteJWKSet(clerkJwksUrl());
 
 // ── helpers ────────────────────────────────────────────────────
 
