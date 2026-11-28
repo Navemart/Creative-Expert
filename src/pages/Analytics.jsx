@@ -100,11 +100,11 @@ function StageHeader({ title, sub }) {
 const RANGES = [{ k:'3m', l:'3M' }, { k:'6m', l:'6M' }, { k:'12m', l:'12M' }];
 function RangePicker({ value, onChange }) {
   return (
-    <div className="flex gap-0.5 rounded-lg p-0.5" style={{ background:'rgba(255,255,255,0.05)', border:'1px solid rgba(255,255,255,0.08)' }}>
+    <div className="flex gap-0.5 p-0.5" style={{ borderRadius:'var(--radius)', background:'rgba(255,255,255,0.05)', border:'1px solid rgba(255,255,255,0.08)' }}>
       {RANGES.map(r => (
         <button key={r.k} onClick={() => onChange(r.k)}
-          className="rounded-md px-3 py-1 text-xs font-bold transition-all"
-          style={{ background: value===r.k ? 'rgba(255,255,255,0.12)' : 'transparent', color: value===r.k ? 'white' : 'rgba(255,255,255,0.32)' }}>
+          className="px-3 py-1 text-xs font-bold transition-all"
+          style={{ borderRadius:'var(--radius)', background: value===r.k ? 'rgba(255,255,255,0.12)' : 'transparent', color: value===r.k ? 'white' : 'rgba(255,255,255,0.32)' }}>
           {r.l}
         </button>
       ))}
@@ -115,7 +115,7 @@ function RangePicker({ value, onChange }) {
 // ── Section card ────────────────────────────────────────────────
 function Section({ title, sub, right, children, noPad }) {
   return (
-    <div className="rounded" style={{ background:'rgb(var(--bg-surface))', border:'1px solid rgba(255,255,255,0.07)' }}>
+    <div style={{ borderRadius:'var(--radius)', background:'rgb(var(--bg-surface))', border:'1px solid rgba(255,255,255,0.07)' }}>
       <div className={`flex items-center justify-between ${noPad ? 'px-5 pt-5' : 'px-5 pt-5'}`}>
         <div>
           <h2 className="text-base font-bold text-white">{title}</h2>
@@ -131,7 +131,7 @@ function Section({ title, sub, right, children, noPad }) {
 // ── Metric card (secondary KPI) ─────────────────────────────────
 function MetricCard({ label, value, sub, color }) {
   return (
-    <div className="rounded p-4 text-center" style={{ background:'rgba(255,255,255,0.04)', border:'1px solid rgba(255,255,255,0.07)' }}>
+    <div className="p-4 text-center" style={{ borderRadius:'var(--radius)', background:'rgba(255,255,255,0.04)', border:'1px solid rgba(255,255,255,0.07)' }}>
       <p className="text-[11px] uppercase tracking-widest mb-2" style={{ color:'rgba(255,255,255,0.28)' }}>{label}</p>
       <p className="text-2xl font-black leading-none" style={{ color: color || 'white' }}>{value}</p>
       {sub && <p className="text-[11px] mt-1.5" style={{ color:'rgba(255,255,255,0.28)' }}>{sub}</p>}
@@ -142,8 +142,8 @@ function MetricCard({ label, value, sub, color }) {
 // ── Coming soon state ────────────────────────────────────────────
 function ComingSoonState({ title, message }) {
   return (
-    <div className="rounded p-16 flex flex-col items-center gap-4 text-center" style={{ background:'rgb(var(--bg-surface))', border:'1px solid rgba(255,255,255,0.07)' }}>
-      <div className="w-14 h-14 rounded flex items-center justify-center" style={{ background:'rgba(253,211,36,0.08)', border:'1px solid rgba(253,211,36,0.15)' }}>
+    <div className="p-16 flex flex-col items-center gap-4 text-center" style={{ borderRadius:'var(--radius)', background:'rgb(var(--bg-surface))', border:'1px solid rgba(255,255,255,0.07)' }}>
+      <div className="w-14 h-14 flex items-center justify-center" style={{ borderRadius:'var(--radius)', background:'rgba(253,211,36,0.08)', border:'1px solid rgba(253,211,36,0.15)' }}>
         <Sparkles size={24} style={{ color:'rgba(253,211,36,0.6)' }} />
       </div>
       <div>
@@ -235,15 +235,15 @@ function StageMetricsDropdown({ stageKey, active, setActive, open, setOpen, refP
     <div className="relative" ref={refProp}>
       <button
         onClick={() => setOpen(v => !v)}
-        className="flex items-center gap-1.5 rounded px-3.5 py-2 text-sm font-semibold transition-all"
-        style={{ background:'rgba(255,255,255,0.07)', border:'1px solid rgba(255,255,255,0.12)', color:'white' }}
+        className="flex items-center gap-1.5 px-3.5 py-2 text-sm font-semibold transition-all"
+        style={{ borderRadius:'var(--radius)', background:'rgba(255,255,255,0.07)', border:'1px solid rgba(255,255,255,0.12)', color:'white' }}
       >
         מדדים {active.length}
         <ChevronDown size={13} style={{ color:'rgba(255,255,255,0.4)', transform: open ? 'rotate(180deg)' : 'none', transition:'transform 0.15s' }} />
       </button>
       {open && (
-        <div className="absolute top-full right-0 mt-1.5 rounded shadow-2xl z-50 py-1.5 min-w-[200px]"
-          style={{ background:'rgba(10,12,26,0.98)', border:'1px solid rgba(255,255,255,0.12)', direction:'rtl' }}>
+        <div className="absolute top-full right-0 mt-1.5 shadow-2xl z-50 py-1.5 min-w-[200px]"
+          style={{ borderRadius:'var(--radius)', background:'rgba(10,12,26,0.98)', border:'1px solid rgba(255,255,255,0.12)', direction:'rtl' }}>
           {metrics.map(m => {
             const isActive = active.includes(m.key);
             return (
@@ -597,7 +597,7 @@ export default function Analytics() {
   if (!months.length) return (
     <div className="w-full space-y-6">
       <h1 className="text-3xl font-bold text-white">נתונים עסקיים</h1>
-      <div className="rounded p-16 flex flex-col items-center gap-4" style={{ background:'rgb(var(--bg-surface))', border:'1px solid rgba(255,255,255,0.08)' }}>
+      <div className="p-16 flex flex-col items-center gap-4" style={{ borderRadius:'var(--radius)', background:'rgb(var(--bg-surface))', border:'1px solid rgba(255,255,255,0.08)' }}>
         <BarChart3 size={40} style={{ color:'rgba(255,255,255,0.1)' }} />
         <p className="text-base font-semibold text-white">אין עדיין נתונים</p>
         <p className="text-xs text-center leading-relaxed" style={{ color:'rgba(255,255,255,0.32)' }}>מלא דוח חודשי בדשבורד כדי לראות את הנתונים שלך כאן</p>
@@ -608,7 +608,7 @@ export default function Analytics() {
 
   const border = '1px solid rgba(255,255,255,0.07)';
   const TIP = {
-    contentStyle: { background:'rgba(8,9,22,0.97)', border:'1px solid rgba(255,255,255,0.12)', borderRadius:8, color:'white', fontSize:'0.75rem', direction:'rtl' },
+    contentStyle: { background:'rgba(8,9,22,0.97)', border:'1px solid rgba(255,255,255,0.12)', borderRadius:'var(--radius)', color:'white', fontSize:'0.75rem', direction:'rtl' },
     cursor: { stroke:'rgba(255,255,255,0.07)', strokeWidth:1 },
   };
   const XAXIS_PROPS = { dataKey:'month', tick:{ fill:'rgba(255,255,255,0.28)', fontSize:'0.6875rem' }, axisLine:false, tickLine:false };
@@ -632,8 +632,8 @@ export default function Analytics() {
               <select
                 value={selectedHeaderMonth}
                 onChange={e => setSelectedHeaderMonth(e.target.value)}
-                className="appearance-none rounded px-4 py-2.5 text-sm font-semibold text-white outline-none cursor-pointer"
-                style={{ background:'rgba(255,255,255,0.06)', border:'1px solid rgba(255,255,255,0.1)', direction:'rtl', minWidth:140, paddingLeft:28 }}
+                className="appearance-none px-4 py-2.5 text-sm font-semibold text-white outline-none cursor-pointer"
+                style={{ borderRadius:'var(--radius)', background:'rgba(255,255,255,0.06)', border:'1px solid rgba(255,255,255,0.1)', direction:'rtl', minWidth:140, paddingLeft:28 }}
               >
                 {availableMonthOptions.map(key => {
                   const [y, m] = key.split('-').map(Number);
@@ -663,7 +663,7 @@ export default function Analytics() {
         <div className="space-y-4">
 
           {/* ① MAIN CHART CARD */}
-          <div className="rounded overflow-hidden" style={{ background:'rgb(var(--bg-surface))', border }}>
+          <div className="overflow-hidden" style={{ borderRadius:'var(--radius)', background:'rgb(var(--bg-surface))', border }}>
 
             {/* Toolbar */}
             <div className="flex items-center justify-between px-5 gap-3 flex-wrap sm:flex-nowrap" style={{ borderBottom:'1px solid rgba(255,255,255,0.08)', minHeight:60 }}>
@@ -681,8 +681,8 @@ export default function Analytics() {
                     <ChevronDown size={13} style={{ color:'rgba(255,255,255,0.4)', transform: metricsOpen ? 'rotate(180deg)' : 'none', transition:'transform 0.15s' }} />
                   </button>
                   {metricsOpen && (
-                    <div className="absolute top-full right-0 mt-1.5 rounded shadow-2xl z-50 py-1.5 min-w-[210px]"
-                      style={{ background:'rgba(10,12,26,0.98)', border:'1px solid rgba(255,255,255,0.12)', direction:'rtl' }}>
+                    <div className="absolute top-full right-0 mt-1.5 shadow-2xl z-50 py-1.5 min-w-[210px]"
+                      style={{ borderRadius:'var(--radius)', background:'rgba(10,12,26,0.98)', border:'1px solid rgba(255,255,255,0.12)', direction:'rtl' }}>
                       {METRICS.map(m => {
                         const active = activeMetrics.includes(m.key);
                         return (
@@ -705,8 +705,8 @@ export default function Analytics() {
                 {/* Date range */}
                 <div className="flex items-center gap-1.5">
                   <select value={chartStartMonth} onChange={e => setChartStartMonth(e.target.value)}
-                    className="appearance-none rounded-lg px-2.5 py-2 text-xs font-semibold text-white outline-none cursor-pointer"
-                    style={{ background:'rgba(255,255,255,0.06)', border:'1px solid rgba(255,255,255,0.1)', direction:'rtl' }}>
+                    className="appearance-none px-2.5 py-2 text-xs font-semibold text-white outline-none cursor-pointer"
+                    style={{ borderRadius:'var(--radius)', background:'rgba(255,255,255,0.06)', border:'1px solid rgba(255,255,255,0.1)', direction:'rtl' }}>
                     {reportingRangeKeys.map(k => {
                       const [ky, km] = k.split('-').map(Number);
                       return <option key={k} value={k}>{MONTH_HE[km - 1]} {ky}</option>;
@@ -714,8 +714,8 @@ export default function Analytics() {
                   </select>
                   <span className="text-xs" style={{ color:'rgba(255,255,255,0.28)' }}>עד</span>
                   <select value={chartEndMonth} onChange={e => setChartEndMonth(e.target.value)}
-                    className="appearance-none rounded-lg px-2.5 py-2 text-xs font-semibold text-white outline-none cursor-pointer"
-                    style={{ background:'rgba(255,255,255,0.06)', border:'1px solid rgba(255,255,255,0.1)', direction:'rtl' }}>
+                    className="appearance-none px-2.5 py-2 text-xs font-semibold text-white outline-none cursor-pointer"
+                    style={{ borderRadius:'var(--radius)', background:'rgba(255,255,255,0.06)', border:'1px solid rgba(255,255,255,0.1)', direction:'rtl' }}>
                     {reportingRangeKeys.map(k => {
                       const [ky, km] = k.split('-').map(Number);
                       return <option key={k} value={k}>{MONTH_HE[km - 1]} {ky}</option>;
@@ -725,7 +725,7 @@ export default function Analytics() {
               </div>
 
               {/* Line / Bar toggle */}
-              <div className="flex rounded overflow-hidden flex-none" style={{ border:'1px solid rgba(255,255,255,0.1)' }}>
+              <div className="flex overflow-hidden flex-none" style={{ borderRadius:'var(--radius)', border:'1px solid rgba(255,255,255,0.1)' }}>
                 {[{ k:'line', l:'קו' }, { k:'bar', l:'עמודות' }].map((t, ti) => (
                   <button key={t.k} onClick={() => setChartType(t.k)}
                     className="px-5 py-2 text-sm font-bold transition-all"
@@ -805,7 +805,7 @@ export default function Analytics() {
           </div>
 
           {/* ② MONTHLY HISTORY TABLE */}
-          <div className="rounded overflow-hidden" style={{ background:'rgb(var(--bg-surface))', border }}>
+          <div className="overflow-hidden" style={{ borderRadius:'var(--radius)', background:'rgb(var(--bg-surface))', border }}>
             <div className="flex items-center justify-between px-5 py-4" style={{ borderBottom:'1px solid rgba(255,255,255,0.06)' }}>
               <div>
                 <h2 className="text-base font-bold text-white">היסטוריית דיווחים</h2>
@@ -870,7 +870,7 @@ export default function Analytics() {
             {(() => {
               const businessProfit = curNet - desiredSalary;
               return (
-                <div className="rounded p-5 flex flex-col gap-4" style={{ background:'rgb(var(--bg-surface))', border }}>
+                <div className="p-5 flex flex-col gap-4" style={{ borderRadius:'var(--radius)', background:'rgb(var(--bg-surface))', border }}>
                   <div>
                     <h2 className="text-base font-bold text-white">בריאות פיננסית</h2>
                     <p className="text-[11px] mt-0.5" style={{ color:'rgba(255,255,255,0.25)' }}>נתוני <span style={{ color:'rgba(255,255,255,0.45)', fontWeight:600 }}>{fmtMonth(latest?.month)}</span> — החודש האחרון במערכת</p>
@@ -881,7 +881,7 @@ export default function Analytics() {
                       { l:'הוצאות',   v:fmtILS(curExp),     c:'rgba(255,255,255,0.55)' },
                       { l:'רווח נטו', v:fmtFull(curNet),    c: curNet>=0?'var(--st-good)':'var(--st-bad)' },
                     ].map(({ l, v, c }) => (
-                      <div key={l} className="rounded px-3 py-2.5 text-center" style={{ background:'rgba(255,255,255,0.04)', border:'1px solid rgba(255,255,255,0.06)' }}>
+                      <div key={l} className="px-3 py-2.5 text-center" style={{ borderRadius:'var(--radius)', background:'rgba(255,255,255,0.04)', border:'1px solid rgba(255,255,255,0.06)' }}>
                         <p className="text-[11px] mb-1" style={{ color:'rgba(255,255,255,0.3)' }}>{l}</p>
                         <p className="text-base font-black leading-none" style={{ color:c }}>{v}</p>
                       </div>
@@ -908,14 +908,15 @@ export default function Analytics() {
                           <input ref={salaryRef} type="number" min="0" value={salaryDraft}
                             onChange={e => setSalaryDraft(e.target.value)}
                             onKeyDown={e => { if(e.key==='Enter') saveSalary(); if(e.key==='Escape') setEditingSalary(false); }}
-                            className="rounded-md px-2 py-1 text-xs font-bold text-white outline-none w-20"
-                            style={{ background:'rgba(255,255,255,0.07)', border:'1px solid rgba(253,211,36,0.4)' }} />
+                            className="px-2 py-1 text-xs font-bold text-white outline-none w-20"
+                            style={{ borderRadius:'var(--radius)', background:'rgba(255,255,255,0.07)', border:'1px solid rgba(253,211,36,0.4)' }} />
                           <button onClick={saveSalary}><Check size={12} style={{ color:'var(--yellow)' }} /></button>
                           <button onClick={() => setEditingSalary(false)}><X size={12} style={{ color:'rgba(255,255,255,0.3)' }} /></button>
                         </div>
                       ) : (
                         <button onClick={() => { setSalaryDraft(desiredSalary>0?String(desiredSalary):''); setEditingSalary(true); setTimeout(()=>salaryRef.current?.select(),50); }}
-                          className="flex items-center gap-1 text-xs rounded-md px-2 py-0.5 transition hover:bg-white/08"
+                          className="flex items-center gap-1 text-xs px-2 py-0.5 transition hover:bg-white/[0.08]"
+                          style={{ borderRadius:'var(--radius)' }}
                           style={{ border:'1px solid rgba(255,255,255,0.1)', color: desiredSalary>0?'var(--yellow)':'rgba(255,255,255,0.35)' }}>
                           <Pencil size={9} />
                           {desiredSalary > 0 ? fmtILS(desiredSalary) : 'הגדר'}
@@ -934,7 +935,8 @@ export default function Analytics() {
             })()}
 
             {/* Outstanding payments */}
-            <div className="rounded overflow-hidden" style={{
+            <div className="overflow-hidden" style={{
+              borderRadius:'var(--radius)',
               background: totalOutstanding > 0 ? 'rgba(239,79,64,0.04)' : 'rgb(var(--bg-surface))',
               border: `1px solid ${totalOutstanding > 0 ? 'rgba(239,79,64,0.15)' : 'rgba(255,255,255,0.07)'}`,
             }}>
@@ -992,7 +994,7 @@ export default function Analytics() {
           />
 
           {/* Main chart: חשיפה + עוקבים */}
-          <div className="rounded overflow-hidden" style={{ background:'rgb(var(--bg-surface))', border }}>
+          <div className="overflow-hidden" style={{ borderRadius:'var(--radius)', background:'rgb(var(--bg-surface))', border }}>
             <div className="flex items-center gap-3 px-5 py-4" style={{ borderBottom:'1px solid rgba(255,255,255,0.06)' }}>
               <div className="flex-1">
                 <div className="flex items-center gap-3">
@@ -1066,7 +1068,7 @@ export default function Analytics() {
           </div>
 
           {/* Secondary: פוסטים שפורסמו */}
-          <div className="rounded overflow-hidden" style={{ background:'rgb(var(--bg-surface))', border }}>
+          <div className="overflow-hidden" style={{ borderRadius:'var(--radius)', background:'rgb(var(--bg-surface))', border }}>
             <div className="px-5 py-4" style={{ borderBottom:'1px solid rgba(255,255,255,0.06)' }}>
               <h2 className="text-base font-bold text-white">פוסטים שפורסמו</h2>
               <p className="text-[11px] mt-0.5" style={{ color:'rgba(255,255,255,0.28)' }}>כמה תוכן יצרת — הקשר להגדלת החשיפה</p>
@@ -1107,7 +1109,7 @@ export default function Analytics() {
           />
 
           {/* Main chart: מדדי מכירות לאורך זמן */}
-          <div className="rounded overflow-hidden" style={{ background:'rgb(var(--bg-surface))', border }}>
+          <div className="overflow-hidden" style={{ borderRadius:'var(--radius)', background:'rgb(var(--bg-surface))', border }}>
             <div className="flex items-center gap-3 px-5 py-4" style={{ borderBottom:'1px solid rgba(255,255,255,0.06)' }}>
               <div className="flex-1">
                 <div className="flex items-center gap-3">
@@ -1195,7 +1197,7 @@ export default function Analytics() {
           />
 
           {/* Main chart: עסקאות חדשות vs הכנסה בפועל */}
-          <div className="rounded overflow-hidden" style={{ background:'rgb(var(--bg-surface))', border }}>
+          <div className="overflow-hidden" style={{ borderRadius:'var(--radius)', background:'rgb(var(--bg-surface))', border }}>
             <div className="flex items-center gap-3 px-5 py-4" style={{ borderBottom:'1px solid rgba(255,255,255,0.06)' }}>
               <div className="flex-1">
                 <div className="flex items-center gap-3">
@@ -1249,7 +1251,7 @@ export default function Analytics() {
           </div>
 
           {/* Secondary: תשלומים פתוחים */}
-          <div className="rounded overflow-hidden" style={{
+          <div className="overflow-hidden" style={{
             background: totalOutstanding > 0 ? 'rgba(239,79,64,0.04)' : 'rgb(var(--bg-surface))',
             border: `1px solid ${totalOutstanding > 0 ? 'rgba(239,79,64,0.15)' : 'rgba(255,255,255,0.07)'}`,
           }}>
