@@ -227,12 +227,7 @@ function Input({ placeholder, value, onChange, type = 'text', min }) {
       min={isNum ? (min ?? '0') : undefined}
       onKeyDown={isNum ? e => { if (e.key === '-' || e.key === 'e') e.preventDefault(); } : undefined}
       onWheel={isNum ? e => e.currentTarget.blur() : undefined}
-      className="w-full rounded-lg px-3 py-2.5 text-sm outline-none"
-      style={{
-        background: 'rgb(var(--bg-elevated))',
-        border: '1px solid rgba(255,255,255,0.1)',
-        color: 'white',
-      }}
+      className="input-ds"
     />
   );
 }
@@ -492,8 +487,7 @@ function SubmitDropdown({ onDeal, onWin, onMonthly }) {
     <div ref={ref} style={{ position: 'relative' }}>
       <button
         onClick={() => setOpen(o => !o)}
-        className="flex items-center gap-2 rounded-lg border px-4 py-2 text-sm font-semibold transition hover:bg-white/10"
-        style={{ borderColor: 'rgba(255,255,255,0.15)', color: 'white' }}
+        className="btn-secondary flex items-center gap-2"
       >
         <Plus size={15} />
         הגש טופס
@@ -1703,7 +1697,7 @@ export default function Dashboard() {
               setEditingSubmission(null); setModal('monthly');
             }}
           />
-          <button onClick={() => setModal('edit')} className="flex items-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-accent-foreground hover:opacity-90 transition"><Edit2 size={15} /> עריכת נתונים</button>
+          <button onClick={() => setModal('edit')} className="btn-yellow flex items-center gap-2"><Edit2 size={15} /> עריכת נתונים</button>
         </div>
       </div>
 
@@ -1785,10 +1779,9 @@ export default function Dashboard() {
                     <span style={{ fontSize: 'var(--t-data)', fontWeight: 900, color: 'white', lineHeight: 1 }}>₪{rangeTotal.toLocaleString()}</span>
                   </div>
                 </div>
-                <div className="flex gap-1 rounded-lg p-1 flex-none" style={{ background: 'rgb(var(--bg-elevated))' }}>
+                <div className="tabs-ds flex-none">
                   {[{ key: 'all', label: 'הכל' }, { key: '1M', label: 'חודש' }, { key: '3M', label: '3M' }, { key: '6M', label: '6M' }].map(({ key, label }) => (
-                    <button key={key} type="button" onClick={() => setChartRange(key)} className="rounded-md px-3 py-1 text-xs font-semibold transition"
-                      style={{ background: chartRange === key ? 'rgba(255,255,255,0.15)' : 'transparent', color: chartRange === key ? 'white' : 'rgba(255,255,255,0.35)' }}>{label}</button>
+                    <button key={key} type="button" onClick={() => setChartRange(key)} className={`tab-item${chartRange === key ? ' active' : ''}`}>{label}</button>
                   ))}
                 </div>
               </div>
@@ -1888,7 +1881,7 @@ export default function Dashboard() {
                 <div className="min-w-0">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs uppercase tracking-widest font-semibold" style={{ color: 'rgba(255,255,255,0.4)' }}>מפת דרכים</span>
-                    <button onClick={() => navigate('/roadmap')} className="flex items-center gap-1 text-xs font-semibold hover:opacity-100 transition flex-none px-3 py-1.5 rounded-lg sm:hidden" style={{ color: 'rgba(255,255,255,0.65)', border: '1px solid rgba(255,255,255,0.15)', background: 'rgba(255,255,255,0.04)' }}>
+                    <button onClick={() => navigate('/roadmap')} className="btn-ghost flex items-center gap-1 sm:hidden" style={{ fontSize: '0.75rem' }}>
                       מעבר <ChevronLeft size={13} />
                     </button>
                   </div>
@@ -1897,7 +1890,7 @@ export default function Dashboard() {
                     {rdPhases.length > 0 && <span className="text-xs whitespace-nowrap" style={{ color: 'rgba(255,255,255,0.3)' }}>חודש {rdCurrentPhaseIndex} מתוך {rdPhases.length}</span>}
                   </div>
                 </div>
-                <button onClick={() => navigate('/roadmap')} className="hidden sm:flex items-center gap-1 text-xs font-semibold hover:opacity-100 transition flex-none mt-1 px-3 py-1.5 rounded-lg" style={{ color: 'rgba(255,255,255,0.65)', border: '1px solid rgba(255,255,255,0.15)', background: 'rgba(255,255,255,0.04)' }}>
+                <button onClick={() => navigate('/roadmap')} className="btn-ghost hidden sm:flex items-center gap-1 mt-1" style={{ fontSize: '0.75rem' }}>
                   מעבר למפת הדרכים <ChevronLeft size={13} />
                 </button>
               </div>
