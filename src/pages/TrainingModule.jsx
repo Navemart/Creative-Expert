@@ -3,7 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { useUser } from '@clerk/clerk-react';
 import { useIsAdmin } from '../hooks/useIsAdmin.js';
 import { supabase } from '../lib/supabase.js';
-import { ChevronRight, ChevronDown, CheckCircle2, Loader, Plus, Pencil, Trash2, ChevronUp, GripVertical, Copy, MoveRight, Unlink, Shield, ChevronLeft, Clock, AlertTriangle } from 'lucide-react';
+import { ChevronRight, ChevronDown, CheckCircle2, Loader, Plus, Pencil, Trash2, ChevronUp, GripVertical, Copy, MoveRight, Unlink, Shield, ChevronLeft, Clock, AlertTriangle, EyeOff, Eye } from 'lucide-react';
 import {
   DndContext, PointerSensor, useSensor, useSensors,
   closestCorners, useDroppable,
@@ -113,6 +113,12 @@ export default function TrainingModule() {
   async function reloadLessons() {
     const { data } = await supabase.from('training_lessons').select('*').eq('module_key', moduleKey).order('sort_order');
     setLessons(data || []);
+  }
+
+  async function toggleDraft(lesson) {
+    const newVal = !lesson.is_draft;
+    await supabase.from('training_lessons').update({ is_draft: newVal }).eq('id', lesson.id);
+    setLessons(prev => prev.map(l => l.id === lesson.id ? { ...l, is_draft: newVal } : l));
   }
 
   async function deleteLesson(id) {
@@ -253,8 +259,11 @@ export default function TrainingModule() {
     <div className="text-center py-20" style={{ color: 'rgba(255,255,255,0.4)' }}>מודול לא נמצא</div>
   );
 
-  const pct      = lessons.length > 0 ? Math.round((done.size / lessons.length) * 100) : 0;
-  const totalSec = lessons.reduce((s, l) => s + parseDurationSeconds(l.duration_text), 0);
+  // תלמידים רואים רק שיעורים מפורסמים; אדמין רואה הכל
+  const displayLessons = isAdmin ? lessons : lessons.filter(l => !l.is_draft);
+
+  const pct      = displayLessons.length > 0 ? Math.round((done.size / displayLessons.length) * 100) : 0;
+  const totalSec = displayLessons.reduce((s, l) => s + parseDurationSeconds(l.duration_text), 0);
   const totalTime = formatTotalTime(totalSec);
 
   const navBtnBase = {
@@ -302,32 +311,33 @@ export default function TrainingModule() {
               {module.title}
             </h1>
             <div className="flex items-center gap-2" style={{ marginTop: 6, fontSize: 16, color: 'rgba(255,255,255,0.4)', fontWeight: 400 }}>
-              <span>{lessons.length} שיעורים</span>
+              <span>{displayLessons.length} שיעורים</span>
               {totalTime && <><span style={{ opacity: 0.5 }}>·</span><span>{totalTime}</span></>}
             </div>
           </div>
           <div style={{ textAlign: 'left', flexShrink: 0 }}>
-            <div style={{ fontSize: 34, fontWeight: 700, lineHeight: 1.2, color: 'rgb(var(--accent))' }}>{pct}%</div>
+            <div style={{ fontSize: 34, fontWeight: 700, lineHeight: 1.2, color: 'var(--yellow)' }}>{pct}%</div>
             <div style={{ marginTop: 6, fontSize: 16, color: 'rgba(255,255,255,0.4)', fontWeight: 400 }}>
-              {done.size} מתוך {lessons.length} הושלמו
+              {done.size} מתוך {displayLessons.length} הושלמו
             </div>
           </div>
         </div>
 
         {/* ── Progress bar ── */}
         <div style={{ height: 9, borderRadius: 999, background: 'rgba(255,255,255,0.08)', marginTop: 28, marginBottom: 44, overflow: 'hidden' }}>
-          <div style={{ height: '100%', borderRadius: 999, background: 'rgb(var(--accent))', width: `${pct}%`, transition: 'width 0.5s ease' }} />
+          <div style={{ height: '100%', borderRadius: 999, background: 'var(--yellow)', width: `${pct}%`, transition: 'width 0.5s ease' }} />
         </div>
 
         {/* ── Sections ── */}
         <SectionList
-          lessons={lessons} done={done} moduleKey={moduleKey} onToggle={toggleDone}
+          lessons={displayLessons} done={done} moduleKey={moduleKey} onToggle={toggleDone}
           isAdmin={isAdmin}
           onEdit={lesson => setEditModal({ lesson })}
           onDelete={deleteLesson}
           onDuplicate={duplicateLesson}
           onMove={moveLesson}
           onRemove={removeFromSection}
+          onToggleDraft={toggleDraft}
           onTitleSave={(id, title) => setLessons(prev => prev.map(l => l.id === id ? { ...l, title } : l))}
           onAddLesson={addLesson}
           onRenameSection={renameSection}
@@ -372,6 +382,7 @@ function LessonEditModal({ lesson, moduleKey, sections, onClose, onSaved }) {
     loom_url:      lesson.loom_url || '',
     duration_text: lesson.duration_text || '',
     transcript:    lesson.transcript || '',
+    is_draft:      lesson.is_draft ?? false,
   });
   const [saving, setSaving] = useState(false);
 
@@ -383,6 +394,7 @@ function LessonEditModal({ lesson, moduleKey, sections, onClose, onSaved }) {
       loom_url:      draft.loom_url || null,
       duration_text: draft.duration_text || null,
       transcript:    draft.transcript || null,
+      is_draft:      draft.is_draft,
     };
     const { error } = await supabase.from('training_lessons').update(patch).eq('id', lesson.id);
     setSaving(false);
@@ -411,7 +423,7 @@ function LessonEditModal({ lesson, moduleKey, sections, onClose, onSaved }) {
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4"
       style={{ background: 'rgba(0,0,0,0.65)' }}
       onClick={e => e.target === e.currentTarget && onClose()}>
-      <div className="w-full max-w-lg rounded-2xl p-6 space-y-4" dir="rtl"
+      <div className="w-full max-w-lg rounded p-6 space-y-4" dir="rtl"
         style={{ background: 'rgb(var(--bg-surface))', border: '1px solid rgba(255,255,255,0.12)', maxHeight: '90vh', overflowY: 'auto' }}>
         <div className="flex items-center justify-between mb-2">
           <h2 className="text-lg font-bold text-white">עריכת שיעור</h2>
@@ -432,13 +444,30 @@ function LessonEditModal({ lesson, moduleKey, sections, onClose, onSaved }) {
         {field('loom_url', 'Loom URL', 'https://www.loom.com/share/...', false, true)}
         {field('duration_text', 'משך הסרטון', '06:31', false, true)}
         {field('transcript', 'תמלול', 'הכנס תמלול כאן...', true)}
+
+        {/* Draft toggle */}
+        <div className="flex items-center gap-3 py-2 px-3 rounded-lg" style={{ background: draft.is_draft ? 'rgba(253,211,36,0.08)' : 'rgba(255,255,255,0.04)', border: `1px solid ${draft.is_draft ? 'rgba(253,211,36,0.25)' : 'rgba(255,255,255,0.08)'}` }}>
+          <EyeOff size={15} style={{ color: draft.is_draft ? 'var(--yellow)' : 'rgba(255,255,255,0.3)', flexShrink: 0 }} />
+          <div className="flex-1">
+            <div className="text-sm font-medium" style={{ color: draft.is_draft ? 'var(--yellow)' : 'rgba(255,255,255,0.75)' }}>
+              {draft.is_draft ? 'טיוטה — גלוי לאדמין בלבד' : 'מפורסם — גלוי לכולם'}
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => setDraft(d => ({ ...d, is_draft: !d.is_draft }))}
+            className="text-xs px-3 py-1 rounded-lg font-semibold"
+            style={{ background: draft.is_draft ? 'rgba(253,211,36,0.2)' : 'rgba(255,255,255,0.1)', color: draft.is_draft ? 'var(--yellow)' : 'rgba(255,255,255,0.6)' }}>
+            {draft.is_draft ? 'פרסם' : 'שמור כטיוטה'}
+          </button>
+        </div>
+
         <div className="flex gap-2 pt-2">
           <button onClick={save} disabled={saving}
-            className="flex items-center gap-1.5 rounded-xl px-4 py-2 text-sm font-semibold disabled:opacity-50"
-            style={{ background: 'rgb(var(--accent))', color: 'rgb(var(--accent-foreground))' }}>
+            className="flex items-center gap-1.5 rounded px-4 py-2 text-sm font-semibold disabled:opacity-50 btn-primary">
             {saving ? <Loader size={13} className="animate-spin" /> : <></>} שמור שינויים
           </button>
-          <button onClick={onClose} className="rounded-xl px-4 py-2 text-sm"
+          <button onClick={onClose} className="rounded px-4 py-2 text-sm"
             style={{ color: 'rgba(255,255,255,0.4)' }}>ביטול</button>
         </div>
       </div>
@@ -463,7 +492,7 @@ function groupBySections(lessons) {
   return order;
 }
 
-function SectionList({ lessons, done, moduleKey, onToggle, isAdmin, onEdit, onDelete, onDuplicate, onMove, onRemove, onTitleSave, onAddLesson, onRenameSection, onMoveSection, onDeleteSection, onAddSection, onDragEnd, emptySections = [], onRemoveEmptySection }) {
+function SectionList({ lessons, done, moduleKey, onToggle, isAdmin, onEdit, onDelete, onDuplicate, onMove, onRemove, onToggleDraft, onTitleSave, onAddLesson, onRenameSection, onMoveSection, onDeleteSection, onAddSection, onDragEnd, emptySections = [], onRemoveEmptySection }) {
   const [localLessons, setLocalLessons] = useState(lessons);
   useEffect(() => { setLocalLessons(lessons); }, [lessons]);
 
@@ -593,7 +622,7 @@ function SectionList({ lessons, done, moduleKey, onToggle, isAdmin, onEdit, onDe
                   <ChevronDown size={16} className="flex-none transition-transform duration-200"
                     style={{ color: 'rgba(255,255,255,0.4)', transform: isOpen ? 'rotate(0deg)' : 'rotate(-90deg)', flexShrink: 0 }} />
 
-                  <div className="flex-none" style={{ width: 4, height: 23, background: 'rgb(var(--accent))', borderRadius: 4, flexShrink: 0 }} />
+                  <div className="flex-none" style={{ width: 4, height: 23, background: 'var(--yellow)', borderRadius: 4, flexShrink: 0 }} />
 
                   {renamingSection === section ? (
                     <input
@@ -608,7 +637,7 @@ function SectionList({ lessons, done, moduleKey, onToggle, isAdmin, onEdit, onDe
                       onClick={e => e.stopPropagation()}
                       dir="rtl"
                       className="flex-1 bg-transparent outline-none font-semibold text-right"
-                      style={{ fontSize: 18, color: 'rgba(255,255,255,0.88)', borderBottom: '1px solid rgb(var(--accent))', paddingBottom: 1 }}
+                      style={{ fontSize: 18, color: 'rgba(255,255,255,0.88)', borderBottom: '1px solid var(--yellow)', paddingBottom: 1 }}
                     />
                   ) : (
                     <span className="flex-1 text-right font-semibold"
@@ -631,7 +660,7 @@ function SectionList({ lessons, done, moduleKey, onToggle, isAdmin, onEdit, onDe
                         ⋯
                       </button>
                       {sectionMenu === section && (
-                        <div className="absolute left-0 top-full z-30 rounded-xl shadow-xl py-1"
+                        <div className="absolute left-0 top-full z-30 rounded shadow-xl py-1"
                           style={{ background: 'rgb(var(--bg-chrome))', border: '1px solid rgba(255,255,255,0.12)', minWidth: 160 }}>
                           <AdminMenuItem icon={<Pencil size={12} />} label="שנה שם" onClick={() => { setSectionMenu(null); setRenameDraft(section); setRenamingSection(section); }} />
                           {namedIdx > 0 && (
@@ -673,6 +702,7 @@ function SectionList({ lessons, done, moduleKey, onToggle, isAdmin, onEdit, onDe
                       onMoveUp={j > 0 ? () => onMove(lesson.id, -1) : null}
                       onMoveDown={j < items.length - 1 ? () => onMove(lesson.id, 1) : null}
                       onRemove={lesson.section_title ? () => onRemove(lesson.id) : null}
+                      onToggleDraft={() => onToggleDraft(lesson)}
                       onTitleSave={onTitleSave}
                     />
                   ))}
@@ -700,7 +730,7 @@ function SectionList({ lessons, done, moduleKey, onToggle, isAdmin, onEdit, onDe
             {addingSection ? (
               <div className="flex items-center gap-3 py-2"
                 style={{ borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
-                <div className="flex-none" style={{ width: 4, height: 23, background: 'rgb(var(--accent))', borderRadius: 4 }} />
+                <div className="flex-none" style={{ width: 4, height: 23, background: 'var(--yellow)', borderRadius: 4 }} />
                 <input
                   ref={addRef}
                   value={newSectionName}
@@ -752,7 +782,7 @@ function EmptySectionDropZone({ sectionName }) {
   );
 }
 
-function LessonRow({ lesson, index, moduleKey, completed, onToggle, isAdmin, isDragging, onEdit, onDelete, onDuplicate, onMoveUp, onMoveDown, onRemove, onTitleSave }) {
+function LessonRow({ lesson, index, moduleKey, completed, onToggle, isAdmin, isDragging, onEdit, onDelete, onDuplicate, onMoveUp, onMoveDown, onRemove, onToggleDraft, onTitleSave }) {
   const navigate       = useNavigate();
   const duration       = lesson.duration_text || null;
   const [menuOpen,     setMenuOpen]     = useState(false);
@@ -799,7 +829,7 @@ function LessonRow({ lesson, index, moduleKey, completed, onToggle, isAdmin, isD
         onClick={e => { e.stopPropagation(); onToggle(lesson.id, e); }}
         aria-label={completed ? 'בטל השלמה' : 'סמן כהושלם'}>
         {completed
-          ? <CheckCircle2 size={21} style={{ color: '#4ade80', strokeWidth: 2 }} />
+          ? <CheckCircle2 size={21} style={{ color: 'var(--st-good)', strokeWidth: 2 }} />
           : <div style={{ width: 21, height: 21, borderRadius: '50%', border: '2px solid rgba(255,255,255,0.25)' }} />
         }
       </button>
@@ -827,12 +857,17 @@ function LessonRow({ lesson, index, moduleKey, completed, onToggle, isAdmin, isD
           onClick={e => e.stopPropagation()}
           dir="rtl"
           className="flex-1 bg-transparent outline-none"
-          style={{ fontSize: 16, fontWeight: 400, color: 'rgba(255,255,255,0.88)', borderBottom: '1px solid rgb(var(--accent))', paddingBottom: 1 }}
+          style={{ fontSize: 16, fontWeight: 400, color: 'rgba(255,255,255,0.88)', borderBottom: '1px solid var(--yellow)', paddingBottom: 1 }}
         />
       ) : (
-        <span className="flex-1 leading-snug"
-          style={{ fontSize: 16, fontWeight: 400, color: completed ? 'rgba(255,255,255,0.4)' : 'rgba(255,255,255,0.88)' }}>
+        <span className="flex-1 leading-snug flex items-center gap-2"
+          style={{ fontSize: 16, fontWeight: 400, color: completed ? 'rgba(255,255,255,0.4)' : (lesson.is_draft ? 'rgba(255,255,255,0.5)' : 'rgba(255,255,255,0.88)') }}>
           {stripLeadingNumber(lesson.title)}
+          {isAdmin && lesson.is_draft && (
+            <span style={{ fontSize: 11, fontWeight: 700, padding: '1px 7px', borderRadius: 8, background: 'rgba(253,211,36,0.15)', color: 'var(--yellow)', border: '1px solid rgba(253,211,36,0.3)', flexShrink: 0 }}>
+              טיוטה
+            </span>
+          )}
         </span>
       )}
 
@@ -852,13 +887,19 @@ function LessonRow({ lesson, index, moduleKey, completed, onToggle, isAdmin, isD
             ⋯
           </button>
           {menuOpen && (
-            <div className="absolute left-0 top-full z-30 rounded-xl shadow-xl py-1"
+            <div className="absolute left-0 top-full z-30 rounded shadow-xl py-1"
               style={{ background: 'rgb(var(--bg-chrome))', border: '1px solid rgba(255,255,255,0.12)', minWidth: 160 }}>
               <AdminMenuItem icon={<Pencil size={12} />} label="ערוך כותרת" onClick={() => { setMenuOpen(false); setTitleDraft(lesson.title); setEditingTitle(true); }} />
               <AdminMenuItem icon={<Pencil size={12} />} label="ערוך שיעור" onClick={() => { setMenuOpen(false); onEdit(lesson); }} />
               <AdminMenuItem icon={<Copy size={12} />} label="שכפל" onClick={() => { setMenuOpen(false); onDuplicate(lesson); }} />
               {onMoveUp   && <AdminMenuItem icon={<ChevronUp size={12} />}   label="העבר למעלה" onClick={() => { setMenuOpen(false); onMoveUp(); }} />}
               {onMoveDown && <AdminMenuItem icon={<ChevronDown size={12} />} label="העבר למטה"  onClick={() => { setMenuOpen(false); onMoveDown(); }} />}
+              <div style={{ height: 1, background: 'rgba(255,255,255,0.08)', margin: '4px 0' }} />
+              <AdminMenuItem
+                icon={lesson.is_draft ? <Eye size={12} /> : <EyeOff size={12} />}
+                label={lesson.is_draft ? 'פרסם שיעור' : 'שמור כטיוטה'}
+                onClick={() => { setMenuOpen(false); onToggleDraft(); }}
+              />
               {onRemove && (
                 <>
                   <div style={{ height: 1, background: 'rgba(255,255,255,0.08)', margin: '4px 0' }} />
@@ -879,7 +920,7 @@ function AdminMenuItem({ icon, label, danger, onClick }) {
   return (
     <button onClick={onClick}
       className="w-full flex items-center gap-2 px-3 py-1.5 text-sm text-right transition-colors hover:bg-white/5"
-      style={{ color: danger ? '#f87171' : 'rgba(255,255,255,0.75)' }}>
+      style={{ color: danger ? 'var(--st-bad)' : 'rgba(255,255,255,0.75)' }}>
       <span className="flex-none">{icon}</span>
       {label}
     </button>
@@ -890,11 +931,11 @@ function AdminMenuItem({ icon, label, danger, onClick }) {
 const POSI_SUB_TEXT = 'מלאו את הטופס הזה ברגע שאתם מוכנים לעבור לשלב הבא';
 
 const POSI_STATES = {
-  null:      { icon: Shield,        color: '#F5C118', bg: 'rgba(245,193,24,0.08)',   border: 'rgba(245,193,24,0.25)',   statusLabel: null },
-  draft:     { icon: Shield,        color: '#F5C118', bg: 'rgba(245,193,24,0.08)',   border: 'rgba(245,193,24,0.25)',   statusLabel: 'יש טיוטה שמורה' },
+  null:      { icon: Shield,        color: 'var(--yellow)', bg: 'rgba(253,211,36,0.08)',   border: 'rgba(253,211,36,0.25)',   statusLabel: null },
+  draft:     { icon: Shield,        color: 'var(--yellow)', bg: 'rgba(253,211,36,0.08)',   border: 'rgba(253,211,36,0.25)',   statusLabel: 'יש טיוטה שמורה' },
   submitted: { icon: Clock,         color: '#60a5fa', bg: 'rgba(96,165,250,0.08)',  border: 'rgba(96,165,250,0.25)',  statusLabel: 'ממתין לאישור' },
-  approved:  { icon: CheckCircle2,  color: '#4ade80', bg: 'rgba(74,222,128,0.08)',  border: 'rgba(74,222,128,0.25)',  statusLabel: 'אושר ✓' },
-  rejected:  { icon: AlertTriangle, color: '#f87171', bg: 'rgba(248,113,113,0.08)', border: 'rgba(248,113,113,0.25)', statusLabel: 'הוחזר לתיקון' },
+  approved:  { icon: CheckCircle2,  color: 'var(--st-good)', bg: 'rgba(74,222,128,0.08)',  border: 'rgba(74,222,128,0.25)',  statusLabel: 'אושר ✓' },
+  rejected:  { icon: AlertTriangle, color: 'var(--st-bad)', bg: 'rgba(239,79,64,0.08)', border: 'rgba(239,79,64,0.25)', statusLabel: 'הוחזר לתיקון' },
 };
 
 function POSIBar({ submission, isAdmin, onClick }) {
@@ -907,7 +948,7 @@ function POSIBar({ submission, isAdmin, onClick }) {
       style={{
         marginTop: 24, width: '100%', boxSizing: 'border-box',
         display: 'flex', alignItems: 'center', gap: 16,
-        padding: '18px 24px', borderRadius: 12, cursor: 'pointer',
+        padding: '18px 24px', borderRadius: 8, cursor: 'pointer',
         background: cfg.bg, border: `1px solid ${cfg.border}`,
         textAlign: 'right', direction: 'rtl',
       }}>
@@ -918,12 +959,12 @@ function POSIBar({ submission, isAdmin, onClick }) {
             הוכחות יכולות — Check Flight
           </span>
           {cfg.statusLabel && !isAdmin && (
-            <span style={{ fontSize: 11, fontWeight: 700, padding: '2px 8px', borderRadius: 20, background: `${cfg.color}22`, color: cfg.color, border: `1px solid ${cfg.color}44` }}>
+            <span style={{ fontSize: 11, fontWeight: 700, padding: '2px 8px', borderRadius: 8, background: `${cfg.color}22`, color: cfg.color, border: `1px solid ${cfg.color}44` }}>
               {cfg.statusLabel}
             </span>
           )}
           {isAdmin && (
-            <span style={{ fontSize: 11, fontWeight: 700, padding: '2px 8px', borderRadius: 20, background: 'rgba(245,193,24,0.15)', color: '#F5C118', border: '1px solid rgba(245,193,24,0.3)' }}>
+            <span style={{ fontSize: 11, fontWeight: 700, padding: '2px 8px', borderRadius: 8, background: 'rgba(253,211,36,0.15)', color: 'var(--yellow)', border: '1px solid rgba(253,211,36,0.3)' }}>
               ערוך שאלון
             </span>
           )}

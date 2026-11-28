@@ -14,15 +14,15 @@ const CATEGORY_COLORS = {
   'Onboarding':   { bg: 'rgba(59,130,246,0.18)',  color: '#93c5fd' },
   'החזון':        { bg: 'rgba(168,85,247,0.18)',  color: '#d8b4fe' },
   'המודל':        { bg: 'rgba(6,182,212,0.18)',   color: '#67e8f9' },
-  'לספק':         { bg: 'rgba(34,197,94,0.18)',   color: '#86efac' },
+  'לספק':         { bg: 'rgba(99,204,89,0.18)',   color: 'var(--st-good)' },
   '10K ספרינט':   { bg: 'rgba(245,158,11,0.18)',  color: '#fcd34d' },
   'לבלוט':        { bg: 'rgba(236,72,153,0.18)',  color: '#f9a8d4' },
-  'להוביל':       { bg: 'rgba(99,102,241,0.18)',  color: '#a5b4fc' },
-  'לשלוט':        { bg: 'rgba(239,68,68,0.18)',   color: '#fca5a5' },
+  'להוביל':       { bg: 'rgba(99,102,241,0.18)',  color: 'var(--gray)' },
+  'לשלוט':        { bg: 'rgba(239,79,64,0.18)',   color: 'var(--st-bad)' },
   'AI & Systems': { bg: 'rgba(20,184,166,0.18)',  color: '#5eead4' },
 };
 function categoryStyle(label) {
-  return CATEGORY_COLORS[label] || { bg: 'rgba(245,193,24,0.15)', color: '#F5C118' };
+  return CATEGORY_COLORS[label] || { bg: 'rgba(253,211,36,0.15)', color: 'var(--yellow)' };
 }
 
 // ── Level colors ──────────────────────────────────────────────
@@ -30,11 +30,11 @@ const LEVEL_COLORS = {
   'Level 0 - ברוכים הבאים': { bg: 'rgba(59,130,246,0.15)',  color: '#93c5fd' },
   'Level 1 - החזון':         { bg: 'rgba(168,85,247,0.15)',  color: '#d8b4fe' },
   'Level 2 - המודל':         { bg: 'rgba(6,182,212,0.15)',   color: '#67e8f9' },
-  'Level 3 - לספק':          { bg: 'rgba(34,197,94,0.15)',   color: '#86efac' },
+  'Level 3 - לספק':          { bg: 'rgba(99,204,89,0.15)',   color: 'var(--st-good)' },
   'ספרינט 10K':              { bg: 'rgba(245,158,11,0.15)',  color: '#fcd34d' },
   'Level 4 - לבלוט':         { bg: 'rgba(236,72,153,0.15)',  color: '#f9a8d4' },
-  'Level 5 - להוביל':        { bg: 'rgba(99,102,241,0.15)',  color: '#a5b4fc' },
-  'Level 6 - לשלוט':         { bg: 'rgba(239,68,68,0.15)',   color: '#fca5a5' },
+  'Level 5 - להוביל':        { bg: 'rgba(99,102,241,0.15)',  color: 'var(--gray)' },
+  'Level 6 - לשלוט':         { bg: 'rgba(239,79,64,0.15)',   color: 'var(--st-bad)' },
   'Level 7 - AI & Systems':  { bg: 'rgba(20,184,166,0.15)',  color: '#5eead4' },
 };
 function levelStyle(label) {
@@ -88,7 +88,7 @@ function InlineEdit({ value, onSave, className, style, as: Tag = 'span', active 
         style={{
           ...style,
           background: 'transparent',
-          outline: '1px solid rgba(245,193,24,0.6)',
+          outline: '1px solid rgba(253,211,36,0.6)',
           borderRadius: 4,
           padding: '1px 6px',
           minWidth: 120,
@@ -103,7 +103,7 @@ function InlineEdit({ value, onSave, className, style, as: Tag = 'span', active 
       className={className}
       style={{
         ...style,
-        ...(active ? { cursor: 'text', borderBottom: '1px dashed rgba(245,193,24,0.35)', paddingBottom: 1 } : {}),
+        ...(active ? { cursor: 'text', borderBottom: '1px dashed rgba(253,211,36,0.35)', paddingBottom: 1 } : {}),
       }}
       onDoubleClick={start}
       title={active ? 'לחץ פעמיים לעריכה' : undefined}
@@ -121,7 +121,7 @@ function Modal({ title, onClose, children }) {
       style={{ background: 'rgba(0,0,0,0.75)' }}
     >
       <div
-        className="w-full max-w-md rounded-2xl p-6"
+        className="w-full max-w-md rounded p-6"
         style={{ background: 'rgb(var(--bg-surface))', border: '1px solid rgba(255,255,255,0.1)' }}
       >
         <div className="mb-5 flex items-center justify-between">
@@ -487,7 +487,7 @@ export default function Roadmap() {
     return (
       <div className="space-y-4">
         {[1, 2, 3].map(i => (
-          <div key={i} className="h-20 rounded-2xl animate-pulse" style={{ background: 'rgb(var(--bg-surface))' }} />
+          <div key={i} className="h-20 rounded animate-pulse" style={{ background: 'rgb(var(--bg-surface))' }} />
         ))}
       </div>
     );
@@ -505,7 +505,7 @@ export default function Roadmap() {
             onClick={() => setEditMode(m => !m)}
             className="flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-[13px] font-medium transition hover:bg-white/10"
             style={editMode
-              ? { borderColor: 'rgba(245,193,24,0.6)', color: '#F5C118' }
+              ? { borderColor: 'rgba(253,211,36,0.6)', color: 'var(--yellow)' }
               : { borderColor: 'rgba(255,255,255,0.15)', color: 'rgba(255,255,255,0.7)' }
             }
           >
@@ -526,7 +526,7 @@ export default function Roadmap() {
             <span className="text-[36px] font-bold text-white leading-none tabular-nums">{completedCount}</span>
             <div>
               <div className="text-[13px] font-medium" style={{ color: 'rgba(255,255,255,0.35)' }}>/ {totalTasks} משימות</div>
-              <div className="text-[18px] font-bold leading-tight" style={{ color: '#F5C118' }}>{progressPct}%</div>
+              <div className="text-[18px] font-bold leading-tight" style={{ color: 'var(--yellow)' }}>{progressPct}%</div>
             </div>
           </div>
 
@@ -537,7 +537,7 @@ export default function Roadmap() {
             </div>
             <div className="h-1.5 w-full rounded-full" style={{ background: 'rgba(255,255,255,0.08)' }}>
               <div className="h-full rounded-full transition-all duration-500"
-                style={{ width: `${progressPct}%`, background: '#F5C118' }} />
+                style={{ width: `${progressPct}%`, background: 'var(--yellow)' }} />
             </div>
           </div>
 
@@ -549,7 +549,7 @@ export default function Roadmap() {
               </div>
               <div className="flex items-center gap-2 rounded-lg px-3 py-1.5"
                 style={{ background: 'rgb(var(--bg-elevated))', border: '1px solid rgba(255,255,255,0.07)' }}>
-                <div className="h-1.5 w-1.5 rounded-full flex-none" style={{ background: '#F5C118' }} />
+                <div className="h-1.5 w-1.5 rounded-full flex-none" style={{ background: 'var(--yellow)' }} />
                 <p className="text-[13px] font-medium text-white truncate">{currentMilestone.title}</p>
                 {milestonePhase && (
                   <p className="text-[11px] flex-none mr-1" style={{ color: 'rgba(255,255,255,0.35)' }}>
@@ -564,7 +564,7 @@ export default function Roadmap() {
 
       {/* Empty state */}
       {phases.length === 0 && !editMode && (
-        <div className="rounded-xl p-10 flex flex-col items-center justify-center text-center"
+        <div className="rounded p-10 flex flex-col items-center justify-center text-center"
           style={{ background: 'rgb(var(--bg-surface))', border: '1px solid rgba(255,255,255,0.08)' }}>
           <MapIcon size={36} style={{ color: 'rgba(255,255,255,0.12)', marginBottom: 12 }} />
           <p style={{ color: 'rgba(255,255,255,0.35)', fontSize: '0.875rem' }}>מפת הדרכים טרם הוגדרה</p>
@@ -593,7 +593,7 @@ export default function Roadmap() {
               className="rounded-lg overflow-hidden"
               style={{
                 background: 'rgb(var(--bg-surface))',
-                border: `1px solid ${dragOverId === `phase-${phase.id}` && dragging?.type === 'week' ? 'rgba(245,193,24,0.5)' : 'rgba(255,255,255,0.07)'}`,
+                border: `1px solid ${dragOverId === `phase-${phase.id}` && dragging?.type === 'week' ? 'rgba(253,211,36,0.5)' : 'rgba(255,255,255,0.07)'}`,
                 transition: 'border-color 0.15s',
               }}
               onDragOver={editMode ? e => dndOver(e, `phase-${phase.id}`) : undefined}
@@ -642,7 +642,7 @@ export default function Roadmap() {
                     <circle cx="25" cy="25" r={circleR} fill="none" stroke="rgba(255,255,255,0.09)" strokeWidth="3" />
                     <circle
                       cx="25" cy="25" r={circleR} fill="none"
-                      stroke={phasePct === 100 ? '#22c55e' : '#F5C118'}
+                      stroke={phasePct === 100 ? 'var(--st-good)' : 'var(--yellow)'}
                       strokeWidth="3"
                       strokeDasharray={circumference}
                       strokeDashoffset={circumference * (1 - phasePct / 100)}
@@ -651,7 +651,7 @@ export default function Roadmap() {
                       style={{ transition: 'stroke-dashoffset 0.5s' }}
                     />
                     <text x="25" y="30" textAnchor="middle" fontSize="12"
-                      fill={phasePct === 100 ? '#22c55e' : '#F5C118'} fontWeight="700">
+                      fill={phasePct === 100 ? 'var(--st-good)' : 'var(--yellow)'} fontWeight="700">
                       {phasePct}%
                     </text>
                   </svg>
@@ -697,7 +697,7 @@ export default function Roadmap() {
                           borderBottom: '1px solid rgba(255,255,255,0.04)',
                           opacity: dragging?.type === 'week' && dragging?.id === week.id ? 0.4 : 1,
                           outline: dragOverId === `week-${week.id}` && dragging?.type === 'week' && dragging?.id !== week.id
-                            ? '2px solid rgba(245,193,24,0.4)' : 'none',
+                            ? '2px solid rgba(253,211,36,0.4)' : 'none',
                           transition: 'opacity 0.15s',
                         }}>
 
@@ -742,7 +742,7 @@ export default function Roadmap() {
                           </div>
                           <div className="flex items-center gap-2 flex-none">
                             <span className="text-[12px] tabular-nums"
-                              style={{ color: weekPct === 100 ? '#86efac' : 'rgba(255,255,255,0.4)' }}>
+                              style={{ color: weekPct === 100 ? 'var(--st-good)' : 'rgba(255,255,255,0.4)' }}>
                               {weekDone}/{weekTotal}
                             </span>
                             {editMode && (
@@ -797,7 +797,7 @@ export default function Roadmap() {
                                 columnGap: 12,
                                 padding: '0 20px',
                                 minHeight: 40,
-                                borderTop: isDropTarget ? '2px solid rgba(245,193,24,0.5)' : '1px solid rgba(255,255,255,0.04)',
+                                borderTop: isDropTarget ? '2px solid rgba(253,211,36,0.5)' : '1px solid rgba(255,255,255,0.04)',
                                 opacity: isDraggingThis ? 0.35 : 1,
                                 cursor: editMode ? 'grab' : 'default',
                                 direction: 'rtl',
@@ -816,8 +816,8 @@ export default function Roadmap() {
                                   onClick={() => toggleCompletion(task.id)}
                                   className="h-5 w-5 rounded-full border-2 flex items-center justify-center transition flex-none"
                                   style={{
-                                    borderColor: done ? '#22c55e' : 'rgba(255,255,255,0.22)',
-                                    background:  done ? '#22c55e' : 'transparent',
+                                    borderColor: done ? 'var(--st-good)' : 'rgba(255,255,255,0.22)',
+                                    background:  done ? 'var(--st-good)' : 'transparent',
                                   }}
                                 >
                                   {done && <Check size={9} strokeWidth={3} color="#fff" />}
@@ -842,7 +842,7 @@ export default function Roadmap() {
                               <div style={{ display: 'flex', alignItems: 'center', minWidth: 0 }}>
                                 {task.category_label ? (
                                   <span style={{
-                                    fontSize: '13px', padding: '3px 9px', borderRadius: 6, fontWeight: 600,
+                                    fontSize: '13px', padding: '3px 9px', borderRadius: 8, fontWeight: 600,
                                     whiteSpace: 'nowrap', maxWidth: '100%', overflow: 'hidden',
                                     textOverflow: 'ellipsis', display: 'inline-block',
                                     background: categoryStyle(task.category_label).bg,
@@ -857,7 +857,7 @@ export default function Roadmap() {
                               <div style={{ display: 'flex', alignItems: 'center', gap: 5, minWidth: 0 }}>
                                 {task.level_label ? (
                                   <span style={{
-                                    fontSize: '13px', padding: '3px 9px', borderRadius: 6, fontWeight: 600,
+                                    fontSize: '13px', padding: '3px 9px', borderRadius: 8, fontWeight: 600,
                                     whiteSpace: 'nowrap', display: 'inline-block',
                                     background: levelStyle(task.level_label).bg,
                                     color: levelStyle(task.level_label).color,
@@ -867,9 +867,9 @@ export default function Roadmap() {
                                 ) : null}
                                 {task.tag ? (
                                   <span style={{
-                                    fontSize: '13px', padding: '3px 8px', borderRadius: 6, fontWeight: 700,
+                                    fontSize: '13px', padding: '3px 8px', borderRadius: 8, fontWeight: 700,
                                     fontFamily: 'monospace', display: 'inline-block',
-                                    background: 'rgba(245,193,24,0.12)', color: '#F5C118',
+                                    background: 'rgba(253,211,36,0.12)', color: 'var(--yellow)',
                                     whiteSpace: 'nowrap',
                                   }}>
                                     {task.tag}
@@ -944,7 +944,7 @@ export default function Roadmap() {
                             style={{ background: 'rgb(var(--bg-elevated))', border: '1px solid rgba(255,255,255,0.1)', color: 'white' }}
                             autoFocus
                           />
-                          <button onClick={() => addWeek(phase.id)} className="rounded-lg px-3 py-1.5 text-xs font-semibold bg-accent text-accent-foreground">הוסף</button>
+                          <button onClick={() => addWeek(phase.id)} className="rounded-lg px-3 py-1.5 text-xs font-semibold btn-yellow">הוסף</button>
                           <button onClick={() => setAddWeekForPhase(null)} className="rounded-lg px-2.5 py-1.5 text-xs" style={{ color: 'rgba(255,255,255,0.4)' }}>ביטול</button>
                         </div>
                       ) : (
@@ -967,7 +967,7 @@ export default function Roadmap() {
         {/* Add phase */}
         {editMode && (
           <div
-            className="rounded-xl p-3"
+            className="rounded p-3"
             style={{ background: 'rgb(var(--bg-surface))', border: '1px dashed rgba(255,255,255,0.1)' }}
           >
             {showAddPhase ? (
@@ -988,7 +988,7 @@ export default function Roadmap() {
                   style={{ background: 'rgb(var(--bg-elevated))', border: '1px solid rgba(255,255,255,0.1)', color: 'white' }}
                   autoFocus
                 />
-                <button onClick={addPhase} className="rounded-lg px-3 py-1.5 text-[13px] font-semibold bg-accent text-accent-foreground">הוסף שלב</button>
+                <button onClick={addPhase} className="rounded-lg px-3 py-1.5 text-[13px] font-semibold btn-yellow">הוסף שלב</button>
                 <button onClick={() => setShowAddPhase(false)} className="rounded-lg px-2.5 py-1.5 text-[13px]" style={{ color: 'rgba(255,255,255,0.4)' }}>ביטול</button>
               </div>
             ) : (
@@ -1089,7 +1089,7 @@ export default function Roadmap() {
             <button
               onClick={saveTask}
               disabled={!taskForm.title.trim()}
-              className="w-full rounded-lg py-2.5 text-base font-semibold transition hover:opacity-90 disabled:opacity-30 bg-accent text-accent-foreground"
+              className="w-full rounded-lg py-2.5 text-base font-semibold transition hover:opacity-90 disabled:opacity-30 btn-yellow"
             >
               {taskModal.mode === 'add' ? 'הוסף משימה' : 'שמור שינויים'}
             </button>

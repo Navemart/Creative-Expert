@@ -6,9 +6,9 @@ const PERCENTS = ['עלות', 20, 30, 40, 50, 60, 70, 80, 90, 100, 150, 200];
 
 const C = {
   accent:  '#f5c518',
-  green:   '#4fc38a',
+  green:   'var(--st-good)',
   purple:  '#b06aff',
-  red:     '#ff5a72',
+  red:     'var(--st-bad)',
   muted:   'rgba(255,255,255,0.45)',
   surface: 'rgb(var(--bg-surface))',
   elevated:'rgb(var(--bg-elevated))',
@@ -17,9 +17,9 @@ const C = {
 };
 
 const STAR_COLORS = {
-  red:    { background: 'rgba(255,90,114,0.12)', borderColor: 'rgba(255,90,114,0.5)', color: '#ff5a72' },
+  red:    { background: 'rgba(255,90,114,0.12)', borderColor: 'rgba(255,90,114,0.5)', color: 'var(--st-bad)' },
   yellow: { background: 'rgba(245,197,24,0.12)', borderColor: 'rgba(245,197,24,0.5)', color: '#f5c518' },
-  green:  { background: 'rgba(79,195,138,0.12)', borderColor: 'rgba(79,195,138,0.5)', color: '#4fc38a' },
+  green:  { background: 'rgba(99,204,89,0.12)', borderColor: 'rgba(99,204,89,0.5)', color: 'var(--st-good)' },
 };
 
 const Q_COLOR = {
@@ -167,7 +167,7 @@ function TipBox({ type }) {
         style={{ width:18, height:18, borderRadius:'50%', background:C.accent, color:'#000', fontSize: '0.75rem', fontWeight:700, border:'none', cursor:'pointer', display:'inline-flex', alignItems:'center', justifyContent:'center', flexShrink:0, marginRight:6, lineHeight:1 }}
       >?</button>
       {show && (
-        <div style={{ position:'absolute', right:0, top:26, width:280, background:C.surface, border:`1px solid rgba(245,197,24,0.3)`, borderRadius:12, padding:'14px 16px', zIndex:100, boxShadow:'0 8px 24px rgba(0,0,0,0.4)' }}>
+        <div style={{ position:'absolute', right:0, top:26, width:280, background:C.surface, border:`1px solid rgba(245,197,24,0.3)`, borderRadius:8, padding:'14px 16px', zIndex:100, boxShadow:'0 8px 24px rgba(0,0,0,0.4)' }}>
           <div style={{ fontSize:'0.75rem', fontWeight:700, color:C.accent, marginBottom:8 }}>{t.title}</div>
           <div style={{ fontSize:'0.75rem', color:C.muted, lineHeight:1.7, whiteSpace:'pre-line' }}>{t.body}</div>
         </div>
@@ -217,10 +217,10 @@ function StepHeader({ number, title, subtitle, done }) {
       <div style={{
         width:36, height:36, borderRadius:'50%', flexShrink:0,
         display:'flex', alignItems:'center', justifyContent:'center',
-        background: done ? 'rgba(79,195,138,0.15)' : 'rgba(245,197,24,0.12)',
-        border: `2px solid ${done ? '#4fc38a' : 'rgba(245,197,24,0.4)'}`,
+        background: done ? 'rgba(99,204,89,0.15)' : 'rgba(245,197,24,0.12)',
+        border: `2px solid ${done ? 'var(--st-good)' : 'rgba(245,197,24,0.4)'}`,
         fontSize:'0.9375rem', fontWeight:700,
-        color: done ? '#4fc38a' : '#f5c518',
+        color: done ? 'var(--st-good)' : '#f5c518',
         transition:'all 0.3s',
       }}>
         {done ? '✓' : number}
@@ -433,7 +433,7 @@ export default function PricingCalculator() {
   }
 
   // ─── Render ────────────────────────────────────────────────────────────────
-  const cardStyle = { background:C.surface, border:`1px solid ${C.border}`, borderRadius:14, padding:24 };
+  const cardStyle = { background:C.surface, border:`1px solid ${C.border}`, borderRadius:8, padding:24 };
   const inputStyle = { background:C.elevated, border:`1px solid ${C.border2}`, borderRadius:8, padding:'7px 10px', fontSize:'0.9375rem', color:'rgba(255,255,255,0.92)', outline:'none', fontFamily:'inherit', width:'100%', boxSizing:'border-box' };
   const btnPrimary = { padding:'9px 20px', borderRadius:9, background:C.accent, color:'#000', fontSize:'0.875rem', fontWeight:700, border:'none', cursor:'pointer', fontFamily:'inherit' };
   const btnGhost   = { padding:'9px 20px', borderRadius:9, background:C.elevated, color:'rgba(255,255,255,0.85)', fontSize:'0.875rem', fontWeight:500, border:`1px solid ${C.border2}`, cursor:'pointer', fontFamily:'inherit' };
@@ -587,7 +587,7 @@ export default function PricingCalculator() {
                 🕐 היסטוריה {quotes.length>0 && <span style={{ fontSize:'0.6875rem', background:C.accent, color:'#000', borderRadius:10, padding:'1px 6px', fontWeight:700 }}>{quotes.length}</span>}
               </button>
               {showHistory && (
-                <div style={{ position:'absolute', top:'calc(100% + 10px)', left:0, width:340, background:C.surface, border:`1px solid ${C.border2}`, borderRadius:16, padding:6, zIndex:200, boxShadow:'0 20px 48px rgba(0,0,0,0.6)' }}>
+                <div style={{ position:'absolute', top:'calc(100% + 10px)', left:0, width:340, background:C.surface, border:`1px solid ${C.border2}`, borderRadius:8, padding:6, zIndex:200, boxShadow:'0 20px 48px rgba(0,0,0,0.6)' }}>
                   <div style={{ padding:'10px 14px 8px', borderBottom:`1px solid ${C.border}`, marginBottom:4 }}>
                     <div style={{ fontSize:'0.6875rem', fontWeight:700, color:C.muted, textTransform:'uppercase', letterSpacing:'0.08em' }}>הצעות מחיר שמורות</div>
                   </div>
@@ -757,7 +757,7 @@ export default function PricingCalculator() {
         </div>
 
         {/* ── Cost buffer box ───────────────────────────────────────────────── */}
-        <div style={{ marginTop:12, marginBottom:16, background:'rgba(176,106,255,0.08)', border:'1px solid rgba(176,106,255,0.25)', borderRadius:12, padding:'20px 24px', display:'flex', alignItems:'center', justifyContent:'center', gap:16, textAlign:'center' }}>
+        <div style={{ marginTop:12, marginBottom:16, background:'rgba(176,106,255,0.08)', border:'1px solid rgba(176,106,255,0.25)', borderRadius:8, padding:'20px 24px', display:'flex', alignItems:'center', justifyContent:'center', gap:16, textAlign:'center' }}>
           <div style={{ fontSize:'1rem', color:C.purple, fontWeight:600 }}>עלות פרויקט + 10% מקום לטעויות</div>
           <div style={{ fontSize:'2.5rem', fontWeight:700, color:C.purple, letterSpacing:-1 }}>{fmt(buffer)}</div>
         </div>
@@ -858,7 +858,7 @@ export default function PricingCalculator() {
             <div className="cr-budget" style={{ gridColumn:'1 / -1', borderTop:`1px solid ${C.border}`, paddingTop:24 }}>
 
               {/* Budget */}
-              <div style={{ background:C.elevated, border:`1px solid ${C.border2}`, borderRadius:14, padding:'18px 20px' }}>
+              <div style={{ background:C.elevated, border:`1px solid ${C.border2}`, borderRadius:8, padding:'18px 20px' }}>
                 <div style={{ display:'flex', alignItems:'center', gap:10, marginBottom:14 }}>
                   <div style={{ width:32, height:32, borderRadius:9, background:'rgba(245,197,24,0.1)', border:'1px solid rgba(245,197,24,0.2)', display:'flex', alignItems:'center', justifyContent:'center', fontSize:'0.9375rem', flexShrink:0 }}>💰</div>
                   <div>
@@ -884,7 +884,7 @@ export default function PricingCalculator() {
               </div>
 
               {/* Quoted range */}
-              <div style={{ background:C.elevated, border:`1px solid ${C.border2}`, borderRadius:14, padding:'18px 20px' }}>
+              <div style={{ background:C.elevated, border:`1px solid ${C.border2}`, borderRadius:8, padding:'18px 20px' }}>
                 <div style={{ display:'flex', alignItems:'center', gap:10, marginBottom:14 }}>
                   <div style={{ width:32, height:32, borderRadius:9, background:'rgba(176,106,255,0.1)', border:'1px solid rgba(176,106,255,0.2)', display:'flex', alignItems:'center', justifyContent:'center', fontSize:'0.9375rem', flexShrink:0 }}>💬</div>
                   <div>
@@ -922,7 +922,7 @@ export default function PricingCalculator() {
 
           {/* Rec result */}
           {rec && !rec.incomplete && (
-            <div style={{ marginTop:20, borderRadius:12, padding:'18px 22px', display:'flex', alignItems:'center', justifyContent:'space-between', gap:20, background:'rgba(79,195,138,0.07)', border:'1px solid rgba(79,195,138,0.2)' }}>
+            <div style={{ marginTop:20, borderRadius:8, padding:'18px 22px', display:'flex', alignItems:'center', justifyContent:'space-between', gap:20, background:'rgba(99,204,89,0.07)', border:'1px solid rgba(99,204,89,0.2)' }}>
               <div style={{ minWidth:140 }}>
                 <div style={{ fontSize:'0.8125rem', color:C.muted, marginBottom:4 }}>אחוז רווח מומלץ</div>
                 <div style={{ fontSize:'2rem', fontWeight:700, color:C.green, letterSpacing:-1 }}>
@@ -939,7 +939,7 @@ export default function PricingCalculator() {
             </div>
           )}
           {rec?.incomplete && (
-            <div style={{ marginTop:20, borderRadius:12, padding:'18px 22px', background:'rgba(255,255,255,0.03)', border:`1px solid ${C.border2}`, display:'flex', alignItems:'center', gap:14 }}>
+            <div style={{ marginTop:20, borderRadius:8, padding:'18px 22px', background:'rgba(255,255,255,0.03)', border:`1px solid ${C.border2}`, display:'flex', alignItems:'center', gap:14 }}>
               <div style={{ fontSize:'1.625rem', flexShrink:0 }}>🔒</div>
               <div>
                 <div style={{ fontSize:'0.875rem', fontWeight:700, color:'rgba(255,255,255,0.95)', marginBottom:4 }}>ההמלצה תופיע כשכל השאלות יענו</div>
@@ -1007,14 +1007,14 @@ export default function PricingCalculator() {
               let border = C.border, bg = 'transparent', textColor = 'rgba(255,255,255,0.85)', barColor = C.muted;
               if (isSelected) {
                 if (isSpecial) { border='rgba(255,90,114,0.5)'; bg='rgba(255,90,114,0.07)'; textColor=C.red; }
-                else if (color==='green')  { border=C.green;  bg='rgba(79,195,138,0.1)';  textColor=C.green;  barColor=C.green; }
+                else if (color==='green')  { border=C.green;  bg='rgba(99,204,89,0.1)';  textColor=C.green;  barColor=C.green; }
                 else if (color==='yellow') { border=C.accent; bg='rgba(245,197,24,0.1)';  textColor=C.accent; barColor=C.accent; }
                 else if (color==='red')    { border=C.red;    bg='rgba(255,90,114,0.1)';  textColor=C.red;    barColor=C.red; }
-                else                       { border=C.green;  bg='rgba(79,195,138,0.1)';  textColor=C.green;  barColor=C.green; }
+                else                       { border=C.green;  bg='rgba(99,204,89,0.1)';  textColor=C.green;  barColor=C.green; }
               }
               // Highlight rec pill (not selected)
               const isRecPill = !isSelected && rec && !rec.incomplete && pct===rec.recPct;
-              if (isRecPill) { border='rgba(79,195,138,0.4)'; }
+              if (isRecPill) { border='rgba(99,204,89,0.4)'; }
 
               return (
                 <div key={pct} onClick={()=>setSelectedPct(pct)}
@@ -1041,7 +1041,7 @@ export default function PricingCalculator() {
         </div>
 
         {/* ── Final banner ──────────────────────────────────────────────────── */}
-        <div className="cr-banner" style={{ background:'linear-gradient(to left,rgba(245,197,24,0.22) 0%,rgba(245,197,24,0.06) 100%)', border:'1px solid rgba(245,197,24,0.3)', borderRadius:14 }}>
+        <div className="cr-banner" style={{ background:'linear-gradient(to left,rgba(245,197,24,0.22) 0%,rgba(245,197,24,0.06) 100%)', border:'1px solid rgba(245,197,24,0.3)', borderRadius:8 }}>
           <div style={{ display:'flex', gap:32 }}>
             <div style={{ display:'flex', flexDirection:'column', alignItems:'flex-start' }}>
               <div style={{ fontSize:'0.875rem', color:C.muted, marginBottom:5 }}>רווח</div>
@@ -1070,7 +1070,7 @@ export default function PricingCalculator() {
       {showFeModal && (
         <div onClick={e=>{ if(e.target===e.currentTarget) setShowFeModal(false); }}
           style={{ position:'fixed', inset:0, background:'rgba(0,0,0,0.65)', zIndex:300, display:'flex', alignItems:'center', justifyContent:'center' }}>
-          <div style={{ background:C.surface, border:`1px solid ${C.border2}`, borderRadius:20, padding:28, width:'90%', maxWidth:520, maxHeight:'90vh', overflowY:'auto' }}>
+          <div style={{ background:C.surface, border:`1px solid ${C.border2}`, borderRadius:8, padding:28, width:'90%', maxWidth:520, maxHeight:'90vh', overflowY:'auto' }}>
             <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:4 }}>
               <div style={{ fontSize:'1.125rem', fontWeight:700, color:'white' }}>⚡ חישוב הוצאות קבועות</div>
               <button type="button" onClick={()=>setShowFeModal(false)} style={{ background:'transparent', border:'none', cursor:'pointer', color:C.muted, display:'flex', alignItems:'center' }}><X size={18}/></button>
@@ -1122,7 +1122,7 @@ export default function PricingCalculator() {
       {/* ── Overwrite modal ───────────────────────────────────────────────────── */}
       {showOverwrite && (
         <div style={{ position:'fixed', inset:0, background:'rgba(0,0,0,0.65)', zIndex:300, display:'flex', alignItems:'center', justifyContent:'center' }}>
-          <div style={{ background:C.surface, border:`1px solid ${C.border2}`, borderRadius:16, padding:28, width:'90%', maxWidth:360, textAlign:'center' }}>
+          <div style={{ background:C.surface, border:`1px solid ${C.border2}`, borderRadius:8, padding:28, width:'90%', maxWidth:360, textAlign:'center' }}>
             <div style={{ fontSize:'2.25rem', marginBottom:12 }}>💾</div>
             <div style={{ fontSize:'1.0625rem', fontWeight:700, color:'white', marginBottom:8 }}>עדכן הצעה קיימת?</div>
             <div style={{ fontSize:'0.8125rem', color:C.muted, lineHeight:1.6, marginBottom:22 }}>

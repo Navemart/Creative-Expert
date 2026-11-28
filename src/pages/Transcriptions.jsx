@@ -19,10 +19,10 @@ function fmtDate(d) {
 // ── Status badge ──────────────────────────────────────────────
 function StatusBadge({ status }) {
   const cfg = {
-    complete:   { label: 'הושלם',  bg: 'rgba(34,197,94,0.12)',  border: 'rgba(34,197,94,0.3)',  color: '#86efac' },
-    error:      { label: 'שגיאה',  bg: 'rgba(239,68,68,0.12)',  border: 'rgba(239,68,68,0.3)',  color: '#fca5a5' },
-    processing: { label: 'מעבד…',  bg: 'rgba(245,193,24,0.12)', border: 'rgba(245,193,24,0.3)', color: '#fcd34d' },
-    pending:    { label: 'ממתין…', bg: 'rgba(245,193,24,0.08)', border: 'rgba(245,193,24,0.25)', color: '#fcd34d' },
+    complete:   { label: 'הושלם',  bg: 'rgba(99,204,89,0.12)',  border: 'rgba(99,204,89,0.3)',  color: 'var(--st-good)' },
+    error:      { label: 'שגיאה',  bg: 'rgba(239,79,64,0.12)',  border: 'rgba(239,79,64,0.3)',  color: 'var(--st-bad)' },
+    processing: { label: 'מעבד…',  bg: 'rgba(253,211,36,0.12)', border: 'rgba(253,211,36,0.3)', color: '#fcd34d' },
+    pending:    { label: 'ממתין…', bg: 'rgba(253,211,36,0.08)', border: 'rgba(253,211,36,0.25)', color: '#fcd34d' },
   }[status] ?? { label: status, bg: 'rgba(255,255,255,0.06)', border: 'rgba(255,255,255,0.1)', color: 'rgba(255,255,255,0.4)' };
 
   return (
@@ -78,7 +78,7 @@ function TranscriptCell({ text, status }) {
         onClick={copy}
         className="flex-none flex items-center justify-center rounded transition hover:bg-white/10"
         style={{
-          color: copied ? '#86efac' : 'rgba(255,255,255,0.28)',
+          color: copied ? 'var(--st-good)' : 'rgba(255,255,255,0.28)',
           padding: '4px',
           marginTop: 1,
         }}
@@ -102,7 +102,7 @@ const PLATFORMS = {
   youtube: {
     label: 'YouTube',
     Icon: Youtube,
-    color: '#ef4444',
+    color: 'var(--st-bad)',
     placeholder: 'https://www.youtube.com/watch?v=...  או  https://youtu.be/...',
     note: 'חינמי · מבוסס כתוביות · תוצאה תוך שניות',
   },
@@ -136,7 +136,7 @@ function AnalysisModal({ row, onClose }) {
       onClick={e => e.target === e.currentTarget && onClose()}
     >
       <div
-        className="relative w-full max-w-lg max-h-[85vh] flex flex-col rounded-2xl overflow-hidden"
+        className="relative w-full max-w-lg max-h-[85vh] flex flex-col rounded overflow-hidden"
         style={{ background: 'rgb(var(--bg-surface))', border: '1px solid rgba(255,255,255,0.1)' }}
       >
         <div className="flex items-center justify-between px-5 py-3.5"
@@ -284,7 +284,7 @@ export default function Transcriptions() {
         style={{
           background: 'rgb(var(--bg-surface))',
           border: '1px solid rgba(255,255,255,0.08)',
-          borderRadius: 12,
+          borderRadius: 8,
           padding: 24,
           marginBottom: 24,
         }}
@@ -372,7 +372,7 @@ export default function Transcriptions() {
                     transition: 'border-color 0.15s',
                   }}
                   disabled={submitting}
-                  onFocus={e => { e.target.style.borderColor = 'rgba(var(--accent), 0.6)'; }}
+                  onFocus={e => { e.target.style.borderColor = 'rgba(253,211,36,0.6)'; }}
                   onBlur={e =>  { e.target.style.borderColor = 'rgba(255,255,255,0.1)'; }}
                 />
               </div>
@@ -388,9 +388,9 @@ export default function Transcriptions() {
                   borderRadius: 8,
                   padding: '8px 14px',
                   fontSize: 13,
-                  background: 'rgba(239,68,68,0.1)',
-                  border: '1px solid rgba(239,68,68,0.22)',
-                  color: '#fca5a5',
+                  background: 'rgba(239,79,64,0.1)',
+                  border: '1px solid rgba(239,79,64,0.22)',
+                  color: 'var(--st-bad)',
                 }}
               >
                 {formError}
@@ -402,7 +402,7 @@ export default function Transcriptions() {
               <button
                 type="submit"
                 disabled={!url.trim() || submitting}
-                className="bg-accent text-accent-foreground"
+                className="btn-primary"
                 style={{
                   display: 'flex',
                   alignItems: 'center',
@@ -445,7 +445,7 @@ export default function Transcriptions() {
         style={{
           background: 'rgb(var(--bg-surface))',
           border: '1px solid rgba(255,255,255,0.07)',
-          borderRadius: 12,
+          borderRadius: 8,
           overflow: 'hidden',
         }}
       >
@@ -582,8 +582,8 @@ export default function Transcriptions() {
                             whiteSpace: 'nowrap',
                             transition: 'opacity 0.15s',
                             opacity: analyzingIds.has(row.id) ? 0.45 : 1,
-                            background: row.analysis ? 'rgba(245,193,24,0.12)' : 'rgba(255,255,255,0.05)',
-                            border: row.analysis ? '1px solid rgba(245,193,24,0.3)' : '1px solid rgba(255,255,255,0.1)',
+                            background: row.analysis ? 'rgba(253,211,36,0.12)' : 'rgba(255,255,255,0.05)',
+                            border: row.analysis ? '1px solid rgba(253,211,36,0.3)' : '1px solid rgba(255,255,255,0.1)',
                             color: row.analysis ? '#fcd34d' : 'rgba(255,255,255,0.5)',
                           }}
                         >
@@ -616,8 +616,8 @@ export default function Transcriptions() {
                           transition: 'background 0.15s, color 0.15s',
                         }}
                         onMouseEnter={e => {
-                          e.currentTarget.style.background = 'rgba(239,68,68,0.12)';
-                          e.currentTarget.style.color = '#fca5a5';
+                          e.currentTarget.style.background = 'rgba(239,79,64,0.12)';
+                          e.currentTarget.style.color = 'var(--st-bad)';
                         }}
                         onMouseLeave={e => {
                           e.currentTarget.style.background = 'transparent';

@@ -80,16 +80,16 @@ const S = {
   item:   'flex items-center gap-2 rounded-lg px-2.5 text-[13.5px] font-medium transition-colors w-full text-right overflow-hidden leading-none',
   icon:   'flex-none shrink-0',
   label:  'flex-1 min-w-0 truncate',
-  active: { background: 'rgba(255,255,255,0.09)', color: 'white' },
+  active: { background: 'var(--navy-light)', color: 'var(--white)' },
   hover:  'hover:bg-white/[0.055]',
-  muted:  { color: 'rgba(255,255,255,0.55)' },
+  muted:  { color: 'var(--gray)' },
 };
 
 function SectionLabel({ children, collapsed }) {
-  if (collapsed) return <div className="mx-2 h-px" style={{ background: 'rgba(255,255,255,0.08)' }} />;
+  if (collapsed) return <div className="mx-2 h-px" style={{ background: 'var(--line)' }} />;
   return (
     <div className="px-2.5 pb-1" style={{ paddingTop: 14 }}>
-      <span className="text-[10px] font-semibold tracking-wider uppercase" style={{ color: 'rgba(255,255,255,0.28)' }}>
+      <span className="text-[10px] font-semibold tracking-wider uppercase" style={{ color: 'var(--gray)' }}>
         {children}
       </span>
     </div>
@@ -144,7 +144,7 @@ function NavItemExpandable({ item, collapsed, onCloseMobile }) {
                     ['flex items-center justify-between rounded-lg px-2.5 py-[6px] text-[12px] transition-colors', isActive ? '' : S.hover].join(' ')
                   }
                   style={({ isActive }) => isActive
-                    ? { color: 'rgb(var(--accent))', background: 'rgba(var(--accent),0.1)', fontWeight: 600 }
+                    ? { color: 'var(--yellow)', background: 'rgba(253,211,36,0.1)', fontWeight: 600 }
                     : { color: 'rgba(255,255,255,0.5)' }}
                 >
                   {({ isActive }) => <span className="truncate">{child.label}</span>}
@@ -235,12 +235,12 @@ export default function Sidebar({ collapsed, onToggleCollapse, mobileOpen, onClo
           collapsed ? 'md:w-[52px]' : 'md:w-[250px]',
           'w-[250px]',
         ].join(' ')}
-        style={{ background: 'rgb(var(--bg-chrome))', borderLeft: '1px solid rgba(255,255,255,0.07)' }}
+        style={{ background: 'var(--navy)', borderLeft: '1px solid var(--line)' }}
         aria-label="Primary"
       >
         {/* Logo row */}
         <div className="flex h-[52px] items-center justify-between px-3 flex-none"
-          style={{ borderBottom: '1px solid rgba(255,255,255,0.07)' }}>
+          style={{ borderBottom: '1px solid var(--line)' }}>
           {!collapsed && (
             <img src="/logo.png" alt="Creative Expert 3.0" className="h-6 w-auto flex-none object-contain" />
           )}
@@ -298,7 +298,7 @@ export default function Sidebar({ collapsed, onToggleCollapse, mobileOpen, onClo
         </nav>
 
         {/* Footer */}
-        <div className="px-3 py-2 flex-none" style={{ borderTop: '1px solid rgba(255,255,255,0.07)' }}>
+        <div className="px-3 py-2 flex-none" style={{ borderTop: '1px solid var(--line)' }}>
           {!collapsed && (
             <span className="text-[10px]" style={{ color: 'rgba(255,255,255,0.2)' }}>v0.1</span>
           )}

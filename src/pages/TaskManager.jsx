@@ -6,11 +6,11 @@ import { useDialog } from '../components/Dialog.jsx';
 
 // ── Constants ────────────────────────────────────────────────
 const PRIORITIES = {
-  urgent_important: { label: 'דחוף + חשוב',     color: '#ef4444', emoji: '🔴', short: 'I'  },
-  important:        { label: 'חשוב, לא דחוף',   color: '#F5C118', emoji: '🟡', short: 'II' },
+  urgent_important: { label: 'דחוף + חשוב',     color: 'var(--st-bad)', emoji: '🔴', short: 'I'  },
+  important:        { label: 'חשוב, לא דחוף',   color: 'var(--yellow)', emoji: '🟡', short: 'II' },
   urgent:           { label: 'דחוף, לא חשוב',   color: '#3b82f6', emoji: '🔵', short: 'III'},
   low:              { label: 'לא דחוף ולא חשוב',color: 'rgba(255,255,255,0.35)', emoji: '⚪', short: 'IV'},
-  routine:          { label: 'שגרה יומית',       color: '#34d399', emoji: '🔁', short: 'שגרה'},
+  routine:          { label: 'שגרה יומית',       color: 'var(--st-good)', emoji: '🔁', short: 'שגרה'},
 };
 const PRIORITY_ORDER = ['urgent_important', 'important', 'urgent', 'routine', 'low'];
 const CATEGORIES     = ['עסק', 'שיווק', 'לקוחות'];
@@ -52,7 +52,7 @@ const S = {
   label:  { display:'block', fontSize: '0.75rem', color:'rgba(255,255,255,0.4)', marginBottom:5, fontWeight:700, textTransform:'uppercase', letterSpacing:1 },
   input:  { width:'100%', background:'rgb(var(--bg-elevated))', border:'1px solid rgba(255,255,255,0.12)', borderRadius:8, padding:'8px 12px', color:'inherit', fontSize:'0.875rem', outline:'none', boxSizing:'border-box', marginBottom:14, fontFamily:'inherit' },
   navBtn: { background:'rgba(255,255,255,0.07)', border:'1px solid rgba(255,255,255,0.1)', borderRadius:6, width:28, height:28, cursor:'pointer', color:'inherit', fontSize:'1.125rem', display:'flex', alignItems:'center', justifyContent:'center', padding:0, flexShrink:0 },
-  chip:   (active, color) => ({ padding:'3px 10px', borderRadius:20, border:`1px solid ${color ? color+'50' : 'rgba(255,255,255,0.15)'}`, background: active ? (color ? color+'20' : 'rgba(255,255,255,0.12)') : 'transparent', color: active && color ? color : active ? 'white' : 'rgba(255,255,255,0.45)', cursor:'pointer', fontSize:'0.75rem', fontWeight: active ? 700 : 400 }),
+  chip:   (active, color) => ({ padding:'3px 10px', borderRadius:8, border:`1px solid ${color ? color+'50' : 'rgba(255,255,255,0.15)'}`, background: active ? (color ? color+'20' : 'rgba(255,255,255,0.12)') : 'transparent', color: active && color ? color : active ? 'white' : 'rgba(255,255,255,0.45)', cursor:'pointer', fontSize:'0.75rem', fontWeight: active ? 700 : 400 }),
 };
 
 // ══════════════════════════════════════════════════════════════
@@ -441,7 +441,7 @@ export default function TaskManager() {
           <div style={{ fontWeight:700, fontSize:'0.875rem', flex:1, textAlign:'center', minWidth:160 }}>
             {fmtHebDate(selDate)}
             {selStr !== todayStr && (
-              <button onClick={() => setSelDate(new Date())} style={{ background:'none', border:'none', color:'rgba(245,193,24,0.7)', cursor:'pointer', fontSize:'0.6875rem', padding:'0 8px', marginRight:4 }}>← היום</button>
+              <button onClick={() => setSelDate(new Date())} style={{ background:'none', border:'none', color:'rgba(253,211,36,0.7)', cursor:'pointer', fontSize:'0.6875rem', padding:'0 8px', marginRight:4 }}>← היום</button>
             )}
           </div>
           <button onClick={nextDay} style={{ ...S.navBtn, transform:'scaleX(-1)' }}>›</button>
@@ -451,10 +451,10 @@ export default function TaskManager() {
             {pomMode && pomStart ? (
               /* Active pomodoro mini display */
               <div style={{ display:'flex', alignItems:'center', gap:8, background: pomPhase==='focus' ? 'rgba(251,146,60,0.1)' : 'rgba(74,222,128,0.08)', borderRadius:10, padding:'5px 10px', border:`1px solid ${pomPhase==='focus' ? 'rgba(251,146,60,0.3)' : 'rgba(74,222,128,0.25)'}` }}>
-                <span style={{ fontSize:'0.6875rem', color: pomPhase==='focus' ? '#fb923c' : '#4ade80', fontWeight:700 }}>{pomPhase==='focus' ? '🍅' : '☕'}</span>
-                <span style={{ fontSize:'1.125rem', fontVariantNumeric:'tabular-nums', fontWeight:900, color: pomPhase==='focus' ? '#fb923c' : '#4ade80' }}>{fmtPom(pomRemaining)}</span>
+                <span style={{ fontSize:'0.6875rem', color: pomPhase==='focus' ? '#fb923c' : 'var(--st-good)', fontWeight:700 }}>{pomPhase==='focus' ? '🍅' : '☕'}</span>
+                <span style={{ fontSize:'1.125rem', fontVariantNumeric:'tabular-nums', fontWeight:900, color: pomPhase==='focus' ? '#fb923c' : 'var(--st-good)' }}>{fmtPom(pomRemaining)}</span>
                 <div style={{ width:48, height:4, borderRadius:99, background:'rgba(255,255,255,0.1)', overflow:'hidden' }}>
-                  <div style={{ height:'100%', width:`${pomPct}%`, background: pomPhase==='focus' ? '#fb923c' : '#4ade80', borderRadius:99 }} />
+                  <div style={{ height:'100%', width:`${pomPct}%`, background: pomPhase==='focus' ? '#fb923c' : 'var(--st-good)', borderRadius:99 }} />
                 </div>
                 <button onClick={() => { setPomStart(null); setPomPaused(false); setPomAlert(null); pomSavedSecs.current = 0; }}
                   style={{ background:'none', border:'none', cursor:'pointer', color:'rgba(255,255,255,0.35)', fontSize:'0.8125rem', padding:0, lineHeight:1 }}>✕</button>
@@ -483,7 +483,7 @@ export default function TaskManager() {
         {/* Pomodoro alert banner */}
         {pomAlert && (
           <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', padding:'7px 16px', flexShrink:0, background: pomAlert.type==='break' ? 'rgba(251,146,60,0.1)' : 'rgba(74,222,128,0.08)', borderBottom:`1px solid ${pomAlert.type==='break' ? 'rgba(251,146,60,0.3)' : 'rgba(74,222,128,0.2)'}` }}>
-            <span style={{ fontSize:'0.8125rem', color: pomAlert.type==='break' ? '#fb923c' : '#4ade80', fontWeight:600 }}>{pomAlert.msg}</span>
+            <span style={{ fontSize:'0.8125rem', color: pomAlert.type==='break' ? '#fb923c' : 'var(--st-good)', fontWeight:600 }}>{pomAlert.msg}</span>
             <button onClick={() => setPomAlert(null)} style={{ background:'none', border:'none', cursor:'pointer', color:'rgba(255,255,255,0.4)', fontSize:'1rem', padding:'0 4px' }}>×</button>
           </div>
         )}
@@ -507,9 +507,9 @@ export default function TaskManager() {
               {HOURS.map(h => {
                 const isCurH = isToday && nowD.getHours() === h;
                 return (
-                  <tr key={h} style={{ background: isCurH ? 'rgba(245,193,24,0.015)' : 'transparent' }}>
+                  <tr key={h} style={{ background: isCurH ? 'rgba(253,211,36,0.015)' : 'transparent' }}>
                     <td style={{ verticalAlign:'middle', textAlign:'center', userSelect:'none', borderBottom:'1px solid rgba(255,255,255,0.04)', padding:'0 4px' }}>
-                      <span style={{ fontSize:'0.75rem', fontWeight:700, color: isCurH ? '#F5C118' : h%2===0 ? 'rgba(255,255,255,0.4)' : 'rgba(255,255,255,0.18)' }}>{h}</span>
+                      <span style={{ fontSize:'0.75rem', fontWeight:700, color: isCurH ? 'var(--yellow)' : h%2===0 ? 'rgba(255,255,255,0.4)' : 'rgba(255,255,255,0.18)' }}>{h}</span>
                     </td>
 
                     {[0, 30].map(min => {
@@ -528,7 +528,7 @@ export default function TaskManager() {
                           style={{
                             borderLeft: min===0 ? '1px solid rgba(255,255,255,0.07)' : '1px solid rgba(255,255,255,0.04)',
                             borderBottom:'1px solid rgba(255,255,255,0.04)',
-                            background: isOver ? 'rgba(245,193,24,0.07)' : 'transparent',
+                            background: isOver ? 'rgba(253,211,36,0.07)' : 'transparent',
                             verticalAlign:'top', padding:'3px 4px',
                             minHeight: SLOT_H, position:'relative',
                             transition:'background 0.1s',
@@ -536,8 +536,8 @@ export default function TaskManager() {
 
                           {/* Current time red line */}
                           {isNowSlot && (
-                            <div style={{ position:'absolute', top:`${nowPct}%`, left:0, right:0, height:2, background:'rgba(239,68,68,0.7)', zIndex:2, pointerEvents:'none' }}>
-                              <div style={{ position:'absolute', right:-3, top:-3, width:7, height:7, borderRadius:'50%', background:'#ef4444' }} />
+                            <div style={{ position:'absolute', top:`${nowPct}%`, left:0, right:0, height:2, background:'rgba(239,79,64,0.7)', zIndex:2, pointerEvents:'none' }}>
+                              <div style={{ position:'absolute', right:-3, top:-3, width:7, height:7, borderRadius:'50%', background:'var(--st-bad)' }} />
                             </div>
                           )}
 
@@ -573,7 +573,7 @@ export default function TaskManager() {
                                 onKeyDown={e => { if (e.key==='Enter') submitQuickAdd(); if (e.key==='Escape') setQuickAdd(null); }}
                                 onBlur={() => { setTimeout(() => setQuickAdd(null), 150); }}
                                 placeholder="שם משימה… Enter לשמור"
-                                style={{ width:'100%', background:'rgba(245,193,24,0.1)', border:'1px solid rgba(245,193,24,0.4)', borderRadius:6, padding:'6px 8px', color:'white', fontSize:'0.75rem', outline:'none', fontFamily:'inherit', boxSizing:'border-box' }}
+                                style={{ width:'100%', background:'rgba(253,211,36,0.1)', border:'1px solid rgba(253,211,36,0.4)', borderRadius:6, padding:'6px 8px', color:'white', fontSize:'0.75rem', outline:'none', fontFamily:'inherit', boxSizing:'border-box' }}
                               />
                               <div style={{ display:'flex', gap:3, marginTop:3 }}>
                                 {Object.entries(PRIORITIES).slice(0,4).map(([k,v]) => (
@@ -591,7 +591,7 @@ export default function TaskManager() {
                           )}
 
                           {isOver && slotTasks.length===0 && !isQA && (
-                            <div style={{ minHeight:SLOT_H-8, display:'flex', alignItems:'center', justifyContent:'center', fontSize:'0.6875rem', color:'rgba(245,193,24,0.6)' }}>{slot} ←</div>
+                            <div style={{ minHeight:SLOT_H-8, display:'flex', alignItems:'center', justifyContent:'center', fontSize:'0.6875rem', color:'rgba(253,211,36,0.6)' }}>{slot} ←</div>
                           )}
                         </td>
                       );
@@ -608,13 +608,13 @@ export default function TaskManager() {
           <span style={{ fontSize:'0.75rem', color:'rgba(255,255,255,0.45)' }}>
             <b style={{ color:'rgba(255,255,255,0.75)' }}>{calTasks.length}</b> משימות
             {' · '}
-            <b style={{ color:'#4ade80' }}>{doneToday.length}</b> בוצעו
+            <b style={{ color:'var(--st-good)' }}>{doneToday.length}</b> בוצעו
             {totalActualM > 0 && <> · שהושקעו בפועל: <b style={{ color:'rgba(255,255,255,0.75)', fontVariantNumeric:'tabular-nums' }}>{fmtSecs(calTasks.reduce((s,t)=>s+liveElapsed(t),0))}</b></>}
             {totalPlanned > 0 && <> · תוכנן: <b style={{ color:'rgba(255,255,255,0.6)' }}>{fmtMin(totalPlanned)}</b></>}
-            {routineAllDone && <> · <span style={{ color:'#4ade80' }}>🎯 שגרה הושלמה</span></>}
+            {routineAllDone && <> · <span style={{ color:'var(--st-good)' }}>🎯 שגרה הושלמה</span></>}
           </span>
           {aiTip && (
-            <span style={{ fontSize:'0.6875rem', color:'rgba(245,193,24,0.7)', marginRight:'auto' }}>{aiTip}</span>
+            <span style={{ fontSize:'0.6875rem', color:'rgba(253,211,36,0.7)', marginRight:'auto' }}>{aiTip}</span>
           )}
         </div>
       </div>
@@ -638,7 +638,7 @@ export default function TaskManager() {
             const pct    = estS > 0 ? Math.min(el / estS * 100, 100) : 0;
             const over   = estS > 0 && el > estS;
             const active = !!task?.timer_started_at;
-            const bar    = over ? '#ef4444' : active ? '#4ade80' : p?.color;
+            const bar    = over ? 'var(--st-bad)' : active ? 'var(--st-good)' : p?.color;
             const done   = task?.status === 'done';
 
             return (
@@ -648,8 +648,8 @@ export default function TaskManager() {
                 onDrop={() => dropOnPriority(i)}
                 style={{
                   borderRadius:9, marginBottom:7, overflow:'hidden',
-                  border:`1px solid ${isOver ? 'rgba(245,193,24,0.5)' : task ? p.color+'35' : 'rgba(255,255,255,0.08)'}`,
-                  background: isOver ? 'rgba(245,193,24,0.06)' : task ? `${p.color}08` : 'rgba(255,255,255,0.02)',
+                  border:`1px solid ${isOver ? 'rgba(253,211,36,0.5)' : task ? p.color+'35' : 'rgba(255,255,255,0.08)'}`,
+                  background: isOver ? 'rgba(253,211,36,0.06)' : task ? `${p.color}08` : 'rgba(255,255,255,0.02)',
                   transition:'all 0.15s',
                 }}>
                 <div style={{ display:'flex', alignItems:'center', gap:8, padding:'8px 10px' }}>
@@ -659,7 +659,7 @@ export default function TaskManager() {
                       <div style={{ flex:1, minWidth:0 }}>
                         <div style={{ fontSize:'0.8125rem', fontWeight:700, overflow:'hidden', whiteSpace:'nowrap', textOverflow:'ellipsis', color: done ? 'rgba(255,255,255,0.35)' : 'white', textDecoration: done ? 'line-through' : 'none' }}>{task.title}</div>
                         {estS > 0 && (
-                          <div style={{ fontSize:'0.6875rem', color: over ? '#ef4444' : 'rgba(255,255,255,0.35)', fontVariantNumeric:'tabular-nums', marginTop:1 }}>
+                          <div style={{ fontSize:'0.6875rem', color: over ? 'var(--st-bad)' : 'rgba(255,255,255,0.35)', fontVariantNumeric:'tabular-nums', marginTop:1 }}>
                             {fmtSecs(el)} / {fmtMin(task.estimated_minutes)}
                           </div>
                         )}
@@ -672,7 +672,7 @@ export default function TaskManager() {
                             </button>
                           )}
                           <button onClick={() => active ? pauseTimer(task) : startTimer(task)}
-                            style={{ width:20, height:20, borderRadius:4, border:`1px solid ${active ? 'rgba(239,68,68,0.4)' : 'rgba(255,255,255,0.1)'}`, background: active ? 'rgba(239,68,68,0.15)' : 'rgba(255,255,255,0.05)', cursor:'pointer', display:'flex', alignItems:'center', justifyContent:'center', padding:0 }}>
+                            style={{ width:20, height:20, borderRadius:4, border:`1px solid ${active ? 'rgba(239,79,64,0.4)' : 'rgba(255,255,255,0.1)'}`, background: active ? 'rgba(239,79,64,0.15)' : 'rgba(255,255,255,0.05)', cursor:'pointer', display:'flex', alignItems:'center', justifyContent:'center', padding:0 }}>
                             <span style={{ fontSize:'0.4375rem' }}>{active ? '⏸' : '▶'}</span>
                           </button>
                           <button onClick={() => markDone(task)}
@@ -706,7 +706,7 @@ export default function TaskManager() {
             <span style={{ fontSize:'0.6875rem', color:'rgba(255,255,255,0.25)' }}>{routineSidebarOpen ? '▼' : '▶'}</span>
             <span style={{ fontSize:'0.75rem', fontWeight:700, color:'rgba(255,255,255,0.65)' }}>משימות קבועות</span>
             {routineTotal > 0 && (
-              <span style={{ marginRight:'auto', fontSize:'0.6875rem', color: routineAllDone ? '#4ade80' : 'rgba(255,255,255,0.35)', fontWeight:700 }}>
+              <span style={{ marginRight:'auto', fontSize:'0.6875rem', color: routineAllDone ? 'var(--st-good)' : 'rgba(255,255,255,0.35)', fontWeight:700 }}>
                 {routineDone}/{routineTotal} {routineAllDone ? '✅' : ''}
               </span>
             )}
@@ -717,7 +717,7 @@ export default function TaskManager() {
               {/* Progress bar */}
               {routineTotal > 0 && (
                 <div style={{ height:3, borderRadius:99, background:'rgba(255,255,255,0.08)', overflow:'hidden', marginBottom:10 }}>
-                  <div style={{ height:'100%', width:`${routineTotal>0?routineDone/routineTotal*100:0}%`, background:'#4ade80', borderRadius:99, transition:'width 0.4s' }} />
+                  <div style={{ height:'100%', width:`${routineTotal>0?routineDone/routineTotal*100:0}%`, background:'var(--st-good)', borderRadius:99, transition:'width 0.4s' }} />
                 </div>
               )}
               {routineTasks.map(task => {
@@ -728,8 +728,8 @@ export default function TaskManager() {
                     onDragEnd={() => { dragRoutineTask.current = null; setIsDragging(false); }}
                     style={{ display:'flex', alignItems:'center', gap:8, padding:'7px 8px', borderRadius:8, marginBottom:4, background: checked ? 'rgba(74,222,128,0.06)' : 'rgba(255,255,255,0.03)', border:`1px solid ${checked ? 'rgba(74,222,128,0.18)' : 'rgba(255,255,255,0.06)'}`, cursor:'grab', transition:'all 0.15s' }}>
                     <button onClick={() => toggleRoutine(task.id)}
-                      style={{ flexShrink:0, width:18, height:18, borderRadius:'50%', border:`2px solid ${checked ? '#4ade80' : 'rgba(255,255,255,0.2)'}`, background: checked ? '#4ade80' : 'transparent', cursor:'pointer', display:'flex', alignItems:'center', justifyContent:'center', padding:0 }}>
-                      {checked && <span style={{ fontSize: '0.75rem', color:'#13152A', fontWeight:900 }}>✓</span>}
+                      style={{ flexShrink:0, width:18, height:18, borderRadius:'50%', border:`2px solid ${checked ? 'var(--st-good)' : 'rgba(255,255,255,0.2)'}`, background: checked ? 'var(--st-good)' : 'transparent', cursor:'pointer', display:'flex', alignItems:'center', justifyContent:'center', padding:0 }}>
+                      {checked && <span style={{ fontSize: '0.75rem', color:'var(--navy)', fontWeight:900 }}>✓</span>}
                     </button>
                     <span style={{ flex:1, fontSize:'0.75rem', color: checked ? 'rgba(255,255,255,0.35)' : 'rgba(255,255,255,0.8)', textDecoration: checked ? 'line-through' : 'none', overflow:'hidden', whiteSpace:'nowrap', textOverflow:'ellipsis' }}>{task.title}</span>
                     <button onClick={() => { setRoutineDropMins(30); setPendingRoutineDrop({ task, slot: null }); }}
@@ -744,14 +744,14 @@ export default function TaskManager() {
                     onChange={e => setRoutineNewTitle(e.target.value)}
                     onKeyDown={e => { if (e.key==='Enter') addRoutineTask(); if (e.key==='Escape') { setRoutineAdding(false); setRoutineNewTitle(''); } }}
                     placeholder="שם משימה קבועה..."
-                    style={{ flex:1, background:'rgb(var(--bg-elevated))', border:'1px solid rgba(255,255,255,0.15)', borderRadius:7, padding:'5px 9px', color:'inherit', fontSize:'0.75rem', outline:'none', fontFamily:'inherit' }} />
-                  <button onClick={addRoutineTask} style={{ background:'#F5C118', border:'none', borderRadius:7, padding:'5px 9px', fontWeight:700, cursor:'pointer', fontSize:'0.6875rem', color:'#13152A' }}>שמור</button>
-                  <button onClick={() => { setRoutineAdding(false); setRoutineNewTitle(''); }} style={{ background:'rgba(255,255,255,0.06)', border:'1px solid rgba(255,255,255,0.1)', borderRadius:7, padding:'5px 8px', color:'inherit', cursor:'pointer', fontSize:'0.6875rem' }}>ביטול</button>
+                    style={{ flex:1, background:'rgb(var(--bg-elevated))', border:'1px solid rgba(255,255,255,0.15)', borderRadius:8, padding:'5px 9px', color:'inherit', fontSize:'0.75rem', outline:'none', fontFamily:'inherit' }} />
+                  <button onClick={addRoutineTask} style={{ background:'var(--yellow)', border:'none', borderRadius:8, padding:'5px 9px', fontWeight:700, cursor:'pointer', fontSize:'0.6875rem', color:'var(--navy)' }}>שמור</button>
+                  <button onClick={() => { setRoutineAdding(false); setRoutineNewTitle(''); }} style={{ background:'rgba(255,255,255,0.06)', border:'1px solid rgba(255,255,255,0.1)', borderRadius:8, padding:'5px 8px', color:'inherit', cursor:'pointer', fontSize:'0.6875rem' }}>ביטול</button>
                 </div>
               ) : (
                 <div style={{ display:'flex', gap:5, marginTop:6 }}>
-                  <button onClick={() => setRoutineAdding(true)} style={{ flex:1, padding:'6px', borderRadius:7, border:'1px dashed rgba(255,255,255,0.12)', background:'none', color:'rgba(255,255,255,0.35)', cursor:'pointer', fontSize:'0.6875rem' }}>＋ הוסף</button>
-                  <button onClick={() => setRoutineEditMode(m => !m)} style={{ background: routineEditMode ? 'rgba(245,193,24,0.12)' : 'rgba(255,255,255,0.05)', border:`1px solid ${routineEditMode ? 'rgba(245,193,24,0.35)' : 'rgba(255,255,255,0.08)'}`, borderRadius:7, padding:'6px 9px', color: routineEditMode ? '#F5C118' : 'rgba(255,255,255,0.45)', cursor:'pointer', fontSize:'0.6875rem', fontWeight: routineEditMode ? 700 : 400 }}>ערוך</button>
+                  <button onClick={() => setRoutineAdding(true)} style={{ flex:1, padding:'6px', borderRadius:8, border:'1px dashed rgba(255,255,255,0.12)', background:'none', color:'rgba(255,255,255,0.35)', cursor:'pointer', fontSize:'0.6875rem' }}>＋ הוסף</button>
+                  <button onClick={() => setRoutineEditMode(m => !m)} style={{ background: routineEditMode ? 'rgba(253,211,36,0.12)' : 'rgba(255,255,255,0.05)', border:`1px solid ${routineEditMode ? 'rgba(253,211,36,0.35)' : 'rgba(255,255,255,0.08)'}`, borderRadius:8, padding:'6px 9px', color: routineEditMode ? 'var(--yellow)' : 'rgba(255,255,255,0.45)', cursor:'pointer', fontSize:'0.6875rem', fontWeight: routineEditMode ? 700 : 400 }}>ערוך</button>
                 </div>
               )}
             </div>
@@ -770,7 +770,7 @@ export default function TaskManager() {
                 <button key={k} onClick={() => setBankTab(k)} style={{ padding:'4px 10px', borderRadius:6, border:'none', background: bankTab===k ? 'rgba(255,255,255,0.12)' : 'transparent', color: bankTab===k ? 'white' : 'rgba(255,255,255,0.4)', fontWeight: bankTab===k ? 700 : 400, fontSize:'0.75rem', cursor:'pointer', borderBottom: bankTab===k ? '2px solid #F5C118' : '2px solid transparent' }}>{l}</button>
               ))}
               {bankTab==='bank' && (
-                <button onClick={() => openCreate()} style={{ marginRight:'auto', background:'#F5C118', border:'none', borderRadius:6, padding:'4px 10px', fontWeight:700, cursor:'pointer', fontSize:'0.6875rem', color:'#13152A' }}>+ חדש</button>
+                <button onClick={() => openCreate()} style={{ marginRight:'auto', background:'var(--yellow)', border:'none', borderRadius:6, padding:'4px 10px', fontWeight:700, cursor:'pointer', fontSize:'0.6875rem', color:'var(--navy)' }}>+ חדש</button>
               )}
             </div>
 
@@ -858,13 +858,13 @@ export default function TaskManager() {
               </div>
             </>
           ) : (
-            <p style={{ fontSize:'0.75rem', color:'#34d399', marginBottom:12 }}>⏰ {pendingRoutineDrop.slot} · <button onClick={() => setPendingRoutineDrop(p=>({...p,slot:null}))} style={{background:'none',border:'none',cursor:'pointer',color:'rgba(255,255,255,0.4)',fontSize:'0.6875rem'}}>שנה</button></p>
+            <p style={{ fontSize:'0.75rem', color:'var(--st-good)', marginBottom:12 }}>⏰ {pendingRoutineDrop.slot} · <button onClick={() => setPendingRoutineDrop(p=>({...p,slot:null}))} style={{background:'none',border:'none',cursor:'pointer',color:'rgba(255,255,255,0.4)',fontSize:'0.6875rem'}}>שנה</button></p>
           )}
           <p style={{ fontSize:'0.75rem', color:'rgba(255,255,255,0.4)', marginBottom:6 }}>כמה דקות?</p>
           <div style={{ display:'flex', gap:5, marginBottom:18, flexWrap:'wrap' }}>
             {[15,25,30,45,60].map(m => (
               <button key={m} onClick={() => setRoutineDropMins(m)}
-                style={{ padding:'5px 9px', borderRadius:8, border:`1px solid ${routineDropMins===m ? '#34d399' : 'rgba(255,255,255,0.12)'}`, background: routineDropMins===m ? 'rgba(52,211,153,0.15)' : 'transparent', color: routineDropMins===m ? '#34d399' : 'rgba(255,255,255,0.5)', cursor:'pointer', fontSize:'0.75rem', fontWeight: routineDropMins===m ? 700 : 400 }}>{m}′</button>
+                style={{ padding:'5px 9px', borderRadius:8, border:`1px solid ${routineDropMins===m ? 'var(--st-good)' : 'rgba(255,255,255,0.12)'}`, background: routineDropMins===m ? 'rgba(52,211,153,0.15)' : 'transparent', color: routineDropMins===m ? 'var(--st-good)' : 'rgba(255,255,255,0.5)', cursor:'pointer', fontSize:'0.75rem', fontWeight: routineDropMins===m ? 700 : 400 }}>{m}′</button>
             ))}
           </div>
           <div style={{ display:'flex', gap:8 }}>
@@ -875,7 +875,7 @@ export default function TaskManager() {
               const { data } = await supabase.from('tasks').insert(payload).select().single();
               if (data) setTasks(prev => [data, ...prev]);
               setPendingRoutineDrop(null);
-            }} style={{ flex:1, background:'#F5C118', border:'none', borderRadius:8, padding:'9px', fontWeight:700, cursor:'pointer', fontSize:'0.8125rem', opacity: pendingRoutineDrop.slot ? 1 : 0.4, color:'#13152A' }}>הוסף ללוח</button>
+            }} style={{ flex:1, background:'var(--yellow)', border:'none', borderRadius:8, padding:'9px', fontWeight:700, cursor:'pointer', fontSize:'0.8125rem', opacity: pendingRoutineDrop.slot ? 1 : 0.4, color:'var(--navy)' }}>הוסף ללוח</button>
             <button onClick={() => setPendingRoutineDrop(null)} style={{ background:'rgba(255,255,255,0.07)', border:'1px solid rgba(255,255,255,0.12)', borderRadius:8, padding:'9px 14px', color:'inherit', cursor:'pointer', fontSize:'0.8125rem' }}>ביטול</button>
           </div>
         </Modal>
@@ -913,7 +913,7 @@ function SlotCard({ task, elapsed, isDragging, dragTaskIdRef, onDragStart, onDra
   const pct    = estS > 0 ? Math.min(elapsed / estS * 100, 100) : 0;
   const over   = estS > 0 && elapsed > estS;
   const near   = !over && estS > 0 && elapsed >= estS * 0.8;
-  const bar    = over ? '#ef4444' : near ? '#f59e0b' : active ? '#4ade80' : p.color;
+  const bar    = over ? 'var(--st-bad)' : near ? '#f59e0b' : active ? 'var(--st-good)' : p.color;
 
   return (
     <div
@@ -922,9 +922,9 @@ function SlotCard({ task, elapsed, isDragging, dragTaskIdRef, onDragStart, onDra
       onDragEnd={onDragEnd}
       style={{
         borderRadius:8, marginBottom:4, overflow:'hidden',
-        border:`1px solid ${over ? 'rgba(239,68,68,0.4)' : isDone ? 'rgba(255,255,255,0.06)' : p.color+'30'}`,
-        borderRight:`3px solid ${over ? '#ef4444' : p.color}`,
-        background: isDone ? 'rgba(255,255,255,0.02)' : over ? 'rgba(239,68,68,0.06)' : `${p.color}0d`,
+        border:`1px solid ${over ? 'rgba(239,79,64,0.4)' : isDone ? 'rgba(255,255,255,0.06)' : p.color+'30'}`,
+        borderRight:`3px solid ${over ? 'var(--st-bad)' : p.color}`,
+        background: isDone ? 'rgba(255,255,255,0.02)' : over ? 'rgba(239,79,64,0.06)' : `${p.color}0d`,
         opacity: isDone ? 0.6 : 1,
         cursor: isDone ? 'default' : 'grab',
         pointerEvents: isDragging && dragTaskIdRef?.current !== task.id ? 'none' : 'auto',
@@ -933,8 +933,8 @@ function SlotCard({ task, elapsed, isDragging, dragTaskIdRef, onDragStart, onDra
       <div style={{ padding:'5px 7px 4px', display:'flex', flexDirection:'column', gap:3 }}>
         <div style={{ display:'flex', alignItems:'center', gap:5 }}>
           <button onClick={e => { e.stopPropagation(); onDone(); }}
-            style={{ flexShrink:0, width:14, height:14, borderRadius:'50%', border:`1.5px solid ${isDone ? '#4ade80' : 'rgba(255,255,255,0.3)'}`, background: isDone ? '#4ade80' : 'transparent', cursor:'pointer', display:'flex', alignItems:'center', justifyContent:'center', padding:0 }}>
-            {isDone && <span style={{ fontSize:'0.5rem', color:'#13152A', fontWeight:900 }}>✓</span>}
+            style={{ flexShrink:0, width:14, height:14, borderRadius:'50%', border:`1.5px solid ${isDone ? 'var(--st-good)' : 'rgba(255,255,255,0.3)'}`, background: isDone ? 'var(--st-good)' : 'transparent', cursor:'pointer', display:'flex', alignItems:'center', justifyContent:'center', padding:0 }}>
+            {isDone && <span style={{ fontSize:'0.5rem', color:'var(--navy)', fontWeight:900 }}>✓</span>}
           </button>
           <span style={{ flex:1, fontSize:'0.75rem', fontWeight:600, overflow:'hidden', whiteSpace:'nowrap', textOverflow:'ellipsis', textDecoration: isDone ? 'line-through' : 'none', color: isDone ? 'rgba(255,255,255,0.35)' : 'white' }}>
             {task.title}
@@ -947,14 +947,14 @@ function SlotCard({ task, elapsed, isDragging, dragTaskIdRef, onDragStart, onDra
 
         {!isDone && (
           <div style={{ display:'flex', alignItems:'center', gap:4 }}>
-            <span style={{ fontSize:'0.6875rem', fontVariantNumeric:'tabular-nums', fontWeight:700, color: over ? '#ef4444' : elapsed > 0 ? bar : 'rgba(255,255,255,0.2)', minWidth:38 }}>
+            <span style={{ fontSize:'0.6875rem', fontVariantNumeric:'tabular-nums', fontWeight:700, color: over ? 'var(--st-bad)' : elapsed > 0 ? bar : 'rgba(255,255,255,0.2)', minWidth:38 }}>
               {fmtSecs(elapsed)}
             </span>
             <span style={{ fontSize: '0.75rem', color:'rgba(255,255,255,0.25)' }}>
               {task.estimated_minutes ? `/${fmtMin(task.estimated_minutes)}` : ''}
             </span>
             {over && (
-              <button onClick={e => { e.stopPropagation(); onAddTime(); }} style={{ background:'rgba(239,68,68,0.12)', border:'1px solid rgba(239,68,68,0.3)', borderRadius:4, padding:'1px 4px', cursor:'pointer', color:'#fca5a5', fontSize: '0.75rem', fontWeight:600 }}>+15ד'</button>
+              <button onClick={e => { e.stopPropagation(); onAddTime(); }} style={{ background:'rgba(239,79,64,0.12)', border:'1px solid rgba(239,79,64,0.3)', borderRadius:4, padding:'1px 4px', cursor:'pointer', color:'var(--st-bad)', fontSize: '0.75rem', fontWeight:600 }}>+15ד'</button>
             )}
             <div style={{ marginRight:'auto', display:'flex', gap:2 }}>
               {elapsed > 0 && (
@@ -964,7 +964,7 @@ function SlotCard({ task, elapsed, isDragging, dragTaskIdRef, onDragStart, onDra
                 </button>
               )}
               <button onClick={e => { e.stopPropagation(); onTimer(); }}
-                style={{ width:18, height:18, borderRadius:4, border:`1px solid ${active ? 'rgba(239,68,68,0.4)' : 'rgba(255,255,255,0.1)'}`, background: active ? 'rgba(239,68,68,0.18)' : 'rgba(255,255,255,0.05)', cursor:'pointer', display:'flex', alignItems:'center', justifyContent:'center', padding:0 }}>
+                style={{ width:18, height:18, borderRadius:4, border:`1px solid ${active ? 'rgba(239,79,64,0.4)' : 'rgba(255,255,255,0.1)'}`, background: active ? 'rgba(239,79,64,0.18)' : 'rgba(255,255,255,0.05)', cursor:'pointer', display:'flex', alignItems:'center', justifyContent:'center', padding:0 }}>
                 <span style={{ fontSize:'0.4375rem' }}>{active ? '⏸' : '▶'}</span>
               </button>
             </div>
@@ -987,11 +987,11 @@ function BankCard({ task, onDragStart, onDragEnd, onEdit, onDelete }) {
   return (
     <div draggable onDragStart={onDragStart} onDragEnd={onDragEnd}
       style={{ background:'rgb(var(--bg-elevated))', borderRadius:8, padding:'7px 9px', marginBottom:5, border:'1px solid rgba(255,255,255,0.06)', borderRight:`3px solid ${p.color}`, cursor:'grab', display:'flex', alignItems:'center', gap:6 }}>
-      {task.status === 'returned' && <span style={{ fontSize: '0.75rem', background:'rgba(249,115,22,0.2)', color:'#f97316', borderRadius:3, padding:'1px 4px', flexShrink:0 }}>↩</span>}
+      {task.status === 'returned' && <span style={{ fontSize: '0.75rem', background:'rgba(255,146,39,0.2)', color:'var(--st-warn)', borderRadius:3, padding:'1px 4px', flexShrink:0 }}>↩</span>}
       <span style={{ flex:1, fontSize:'0.8125rem', fontWeight:600, overflow:'hidden', whiteSpace:'nowrap', textOverflow:'ellipsis' }}>{task.title}</span>
       <div style={{ display:'flex', gap:3, flexShrink:0, alignItems:'center' }}>
         {task.estimated_minutes && <span style={{ fontSize: '0.75rem', color:'rgba(255,255,255,0.3)' }}>{fmtMin(task.estimated_minutes)}</span>}
-        {task.due_date && <span style={{ fontSize: '0.75rem', color: task.due_date < toDateStr(new Date()) ? '#ef4444' : 'rgba(255,255,255,0.3)' }}>{task.due_date.slice(5)}</span>}
+        {task.due_date && <span style={{ fontSize: '0.75rem', color: task.due_date < toDateStr(new Date()) ? 'var(--st-bad)' : 'rgba(255,255,255,0.3)' }}>{task.due_date.slice(5)}</span>}
         <button onClick={e => { e.stopPropagation(); onEdit(); }} style={{ background:'none', border:'none', cursor:'pointer', color:'rgba(255,255,255,0.3)', fontSize:'0.6875rem', padding:'0 2px' }}>✏️</button>
         <button onClick={e => { e.stopPropagation(); onDelete(); }} style={{ background:'none', border:'none', cursor:'pointer', color:'rgba(252,165,165,0.4)', fontSize:'0.6875rem', padding:'0 2px' }}>🗑</button>
       </div>
@@ -1005,7 +1005,7 @@ function DoneCard({ task, onRestore, onDelete }) {
     <div style={{ background:'rgb(var(--bg-elevated))', borderRadius:8, padding:'7px 9px', marginBottom:5, border:'1px solid rgba(255,255,255,0.04)', borderRight:`3px solid ${p.color}`, opacity:0.6, display:'flex', alignItems:'center', gap:6 }}>
       <span style={{ fontSize:'0.75rem' }}>✅</span>
       <span style={{ flex:1, fontSize:'0.8125rem', textDecoration:'line-through', color:'rgba(255,255,255,0.4)', overflow:'hidden', whiteSpace:'nowrap', textOverflow:'ellipsis' }}>{task.title}</span>
-      <button onClick={onRestore} style={{ background:'rgba(255,255,255,0.07)', border:'1px solid rgba(255,255,255,0.1)', borderRadius:5, padding:'2px 7px', cursor:'pointer', color:'inherit', fontSize: '0.75rem', flexShrink:0 }}>↩</button>
+      <button onClick={onRestore} style={{ background:'rgba(255,255,255,0.07)', border:'1px solid rgba(255,255,255,0.1)', borderRadius:8, padding:'2px 7px', cursor:'pointer', color:'inherit', fontSize: '0.75rem', flexShrink:0 }}>↩</button>
       <button onClick={e => { e.stopPropagation(); onDelete(); }} style={{ background:'none', border:'none', cursor:'pointer', color:'rgba(252,165,165,0.4)', fontSize:'0.6875rem', padding:'0 2px', flexShrink:0 }}>🗑</button>
     </div>
   );
@@ -1019,7 +1019,7 @@ function Modal({ onClose, children }) {
   return (
     <div style={{ position:'fixed', inset:0, background:'rgba(0,0,0,0.65)', display:'flex', alignItems:'center', justifyContent:'center', zIndex:1000 }}
       onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
-      <div dir="rtl" style={{ background:'rgb(var(--bg-surface))', borderRadius:16, padding:24, width:340, border:'1px solid rgba(255,255,255,0.1)', maxHeight:'80vh', overflowY:'auto' }}>
+      <div dir="rtl" style={{ background:'rgb(var(--bg-surface))', borderRadius:8, padding:24, width:340, border:'1px solid rgba(255,255,255,0.1)', maxHeight:'80vh', overflowY:'auto' }}>
         {children}
       </div>
     </div>
@@ -1082,7 +1082,7 @@ function TaskModal({ data, isEdit, preSlot, onChange, onSave, onClose }) {
       <input type="date" value={data.due_date} onChange={e => set('due_date', e.target.value)} style={{ ...S.input, width:'100%' }} />
 
       <div style={{ display:'flex', gap:8, marginTop:6 }}>
-        <button onClick={onSave} style={{ flex:1, background:'#F5C118', border:'none', borderRadius:8, padding:'9px', fontWeight:700, cursor:'pointer', fontSize:'0.875rem', color:'#13152A' }}>{isEdit ? 'עדכן' : 'שמור'}</button>
+        <button onClick={onSave} style={{ flex:1, background:'var(--yellow)', border:'none', borderRadius:8, padding:'9px', fontWeight:700, cursor:'pointer', fontSize:'0.875rem', color:'var(--navy)' }}>{isEdit ? 'עדכן' : 'שמור'}</button>
         <button onClick={onClose} style={{ background:'rgba(255,255,255,0.07)', border:'1px solid rgba(255,255,255,0.12)', borderRadius:8, padding:'9px 14px', color:'inherit', cursor:'pointer', fontSize:'0.8125rem' }}>ביטול</button>
       </div>
     </Modal>

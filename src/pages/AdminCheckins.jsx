@@ -6,11 +6,11 @@ const ADMIN_ID = import.meta.env.VITE_ADMIN_USER_ID;
 
 const COLUMNS = [
   { key: 'upcoming', label: 'בקרוב',   dot: '#f59e0b', desc: 'מועד הצ׳קאין מתקרב' },
-  { key: 'done',     label: 'בוצע',    dot: '#22c55e', desc: 'צ׳קאין ב-7 הימים האחרונים' },
-  { key: 'overdue',  label: 'איחור',   dot: '#ef4444', desc: 'עבר מועד הצ׳קאין' },
+  { key: 'done',     label: 'בוצע',    dot: 'var(--st-good)', desc: 'צ׳קאין ב-7 הימים האחרונים' },
+  { key: 'overdue',  label: 'איחור',   dot: 'var(--st-bad)', desc: 'עבר מועד הצ׳קאין' },
 ];
 
-const TRAFFIC_COLOR = { green: '#22c55e', orange: '#f97316', red: '#ef4444' };
+const TRAFFIC_COLOR = { green: 'var(--st-good)', orange: 'var(--st-warn)', red: 'var(--st-bad)' };
 const TRAFFIC_LABEL = { green: 'ירוק', orange: 'כתום', red: 'אדום' };
 
 function fmtDays(n) {
@@ -75,16 +75,16 @@ function CadenceModal({ onClose }) {
   }
 
   const rows = [
-    { key: 'green_days',  label: 'ירוק',  emoji: '🟢', color: '#22c55e', note: 'רץ' },
-    { key: 'orange_days', label: 'כתום', emoji: '🟠', color: '#f97316', note: 'צריך תשומת לב' },
-    { key: 'red_days',    label: 'אדום',  emoji: '🔴', color: '#ef4444', note: 'נעלם' },
+    { key: 'green_days',  label: 'ירוק',  emoji: '🟢', color: 'var(--st-good)', note: 'רץ' },
+    { key: 'orange_days', label: 'כתום', emoji: '🟠', color: 'var(--st-warn)', note: 'צריך תשומת לב' },
+    { key: 'red_days',    label: 'אדום',  emoji: '🔴', color: 'var(--st-bad)', note: 'נעלם' },
   ];
 
   return (
     <div style={{ position: 'fixed', inset: 0, zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
       <div style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,0.65)' }} onClick={() => onClose(false)} />
       <div style={{ position: 'relative', background: 'rgb(var(--bg-surface))', border: '1px solid rgba(255,255,255,0.12)',
-        borderRadius: 20, padding: '28px 28px 24px', width: 380, zIndex: 1 }}>
+        borderRadius: 8, padding: '28px 28px 24px', width: 380, zIndex: 1 }}>
         <button onClick={() => onClose(false)} style={{ position: 'absolute', top: 16, left: 16, background: 'none', border: 'none', cursor: 'pointer', color: 'rgba(255,255,255,0.35)', fontSize: 18, lineHeight: 1 }}>✕</button>
         <h2 style={{ margin: '0 0 4px', fontSize: '1.1rem', fontWeight: 800, color: 'white', textAlign: 'right' }}>תדירות צ׳ק-אין</h2>
         <p style={{ margin: '0 0 20px', fontSize: '0.8rem', color: 'rgba(255,255,255,0.4)', textAlign: 'right' }}>כמה ימים בין צ׳ק-אין לפי צבע רמזור</p>
@@ -115,8 +115,8 @@ function CadenceModal({ onClose }) {
         )}
 
         <div style={{ display: 'flex', gap: 10, marginTop: 24, justifyContent: 'flex-end' }}>
-          <button onClick={() => onClose(false)} style={{ padding: '8px 18px', borderRadius: 10, border: '1px solid rgba(255,255,255,0.1)', background: 'none', color: 'rgba(255,255,255,0.6)', cursor: 'pointer', fontSize: '0.85rem', fontWeight: 600 }}>ביטול</button>
-          <button onClick={save} disabled={saving} style={{ padding: '8px 22px', borderRadius: 10, border: 'none', background: '#F5C118', color: '#13152A', cursor: 'pointer', fontSize: '0.85rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 6 }}>
+          <button onClick={() => onClose(false)} style={{ padding: '8px 18px', borderRadius: 8, border: '1px solid rgba(255,255,255,0.1)', background: 'none', color: 'rgba(255,255,255,0.6)', cursor: 'pointer', fontSize: '0.85rem', fontWeight: 600 }}>ביטול</button>
+          <button onClick={save} disabled={saving} style={{ padding: '8px 22px', borderRadius: 8, border: 'none', background: 'var(--yellow)', color: 'var(--navy)', cursor: 'pointer', fontSize: '0.85rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 6 }}>
             💾 שמור תדירות
           </button>
         </div>
@@ -135,7 +135,7 @@ function ExpandedCard({ student, onCheckin, checking, onClose, onSaved }) {
   const [date, setDate]             = useState(todayISO());
   const [saving, setSaving]         = useState(false);
 
-  const trafficColor = TRAFFIC_COLOR[student.traffic_status] || '#22c55e';
+  const trafficColor = TRAFFIC_COLOR[student.traffic_status] || 'var(--st-good)';
 
   useEffect(() => {
     fetch(`/api/admin/checkins/${student.id}/history`, { headers: { 'x-admin-id': ADMIN_ID || '' } })
@@ -168,7 +168,7 @@ function ExpandedCard({ student, onCheckin, checking, onClose, onSaved }) {
   return (
     <div style={{
       background: 'rgb(var(--bg-surface))', border: '1px solid rgba(255,255,255,0.12)',
-      borderRadius: 12, overflow: 'hidden',
+      borderRadius: 8, overflow: 'hidden',
       borderRight: `3px solid ${trafficColor}`,
     }}>
       {/* Top summary row */}
@@ -183,7 +183,7 @@ function ExpandedCard({ student, onCheckin, checking, onClose, onSaved }) {
             {student.last_checkin ? fmtDays(student.days_since) : 'אין צ׳קאין'}
           </p>
         </div>
-        <span style={{ fontSize: '0.6rem', fontWeight: 700, padding: '2px 7px', borderRadius: 20,
+        <span style={{ fontSize: '0.6rem', fontWeight: 700, padding: '2px 7px', borderRadius: 8,
           background: trafficColor + '22', color: trafficColor }}>
           {TRAFFIC_LABEL[student.traffic_status] || 'ירוק'}
         </span>
@@ -228,7 +228,7 @@ function ExpandedCard({ student, onCheckin, checking, onClose, onSaved }) {
           disabled={saving}
           style={{
             width: '100%', padding: '9px 0', borderRadius: 8, border: 'none', cursor: saving ? 'default' : 'pointer',
-            background: saving ? 'rgba(245,193,24,0.3)' : 'rgba(245,193,24,0.85)', color: '#13152A', fontWeight: 700, fontSize: '0.875rem',
+            background: saving ? 'rgba(253,211,36,0.3)' : 'rgba(253,211,36,0.85)', color: 'var(--navy)', fontWeight: 700, fontSize: '0.875rem',
             transition: 'background 0.12s', marginBottom: 14,
           }}
         >
@@ -245,7 +245,7 @@ function ExpandedCard({ student, onCheckin, checking, onClose, onSaved }) {
           ) : (
             history.map((h, i) => (
               <div key={i} style={{ borderBottom: i < history.length - 1 ? '1px solid rgba(255,255,255,0.05)' : 'none', paddingBottom: 10, marginBottom: 10 }}>
-                <p style={{ fontSize: '0.75rem', fontWeight: 700, color: 'rgba(245,193,24,0.8)', margin: '0 0 4px', textAlign: 'right' }}>
+                <p style={{ fontSize: '0.75rem', fontWeight: 700, color: 'rgba(253,211,36,0.8)', margin: '0 0 4px', textAlign: 'right' }}>
                   {fmtDate(h.checked_date || h.checked_at)}
                 </p>
                 {h.focus     && <p style={{ fontSize: '0.75rem', color: 'rgba(255,255,255,0.55)', margin: '2px 0', textAlign: 'right' }}><span style={{ color: 'rgba(255,255,255,0.25)' }}>פוקוס: </span>{h.focus}</p>}
@@ -262,7 +262,7 @@ function ExpandedCard({ student, onCheckin, checking, onClose, onSaved }) {
 
 // ── StudentCard ──────────────────────────────────────────────────
 function StudentCard({ student, onCheckin, checking, onDragStart, expanded, onToggle, onSaved }) {
-  const trafficColor = TRAFFIC_COLOR[student.traffic_status] || '#22c55e';
+  const trafficColor = TRAFFIC_COLOR[student.traffic_status] || 'var(--st-good)';
 
   if (expanded) {
     return (
@@ -284,7 +284,7 @@ function StudentCard({ student, onCheckin, checking, onDragStart, expanded, onTo
         display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px',
         background: 'rgb(var(--bg-elevated))', border: '1px solid rgba(255,255,255,0.07)',
         borderRight: `3px solid ${trafficColor}`,
-        borderRadius: 10, cursor: 'grab', userSelect: 'none',
+        borderRadius: 8, cursor: 'grab', userSelect: 'none',
         transition: 'border-color 0.12s, background 0.12s',
       }}
       onMouseEnter={e => { e.currentTarget.style.borderColor = 'rgba(255,255,255,0.14)'; e.currentTarget.style.borderRightColor = trafficColor; }}
@@ -312,11 +312,11 @@ function StudentCard({ student, onCheckin, checking, onDragStart, expanded, onTo
           style={{
             width: 28, height: 28, borderRadius: 8, border: 'none', cursor: 'pointer',
             display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
-            background: checking === student.id ? 'rgba(34,197,94,0.3)' : 'rgba(34,197,94,0.12)',
-            color: '#22c55e', transition: 'background 0.12s',
+            background: checking === student.id ? 'rgba(99,204,89,0.3)' : 'rgba(99,204,89,0.12)',
+            color: 'var(--st-good)', transition: 'background 0.12s',
           }}
-          onMouseEnter={e => { e.currentTarget.style.background = 'rgba(34,197,94,0.25)'; }}
-          onMouseLeave={e => { e.currentTarget.style.background = checking === student.id ? 'rgba(34,197,94,0.3)' : 'rgba(34,197,94,0.12)'; }}
+          onMouseEnter={e => { e.currentTarget.style.background = 'rgba(99,204,89,0.25)'; }}
+          onMouseLeave={e => { e.currentTarget.style.background = checking === student.id ? 'rgba(99,204,89,0.3)' : 'rgba(99,204,89,0.12)'; }}
         >
           <Check size={14} />
         </button>
@@ -445,7 +445,7 @@ export default function AdminCheckins() {
             {/* Traffic legend */}
             <div style={{ display: 'flex', gap: 8 }}>
               {[['green','🟢'],['orange','🟠'],['red','🔴']].map(([k, e]) => (
-                <span key={k} style={{ fontSize: '0.75rem', padding: '4px 10px', borderRadius: 20,
+                <span key={k} style={{ fontSize: '0.75rem', padding: '4px 10px', borderRadius: 8,
                   background: TRAFFIC_COLOR[k] + '15', color: TRAFFIC_COLOR[k], fontWeight: 700,
                   border: `1px solid ${TRAFFIC_COLOR[k]}33` }}>
                   {e} {trafficCounts[k]}
@@ -484,7 +484,7 @@ export default function AdminCheckins() {
                   onDragLeave={() => setDragOver(null)}
                   onDrop={e => handleDrop(e, col.key)}
                   style={{
-                    borderRadius: 14, border: isOver ? `1px solid ${col.dot}55` : border,
+                    borderRadius: 8, border: isOver ? `1px solid ${col.dot}55` : border,
                     background: isOver ? col.dot + '08' : 'rgb(var(--bg-surface))',
                     transition: 'border-color 0.15s, background 0.15s',
                     minHeight: 200,
@@ -494,7 +494,7 @@ export default function AdminCheckins() {
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '14px 16px', borderBottom: border }}>
                     <span style={{ width: 8, height: 8, borderRadius: '50%', background: col.dot, flexShrink: 0 }} />
                     <span style={{ fontSize: '0.75rem', fontWeight: 800, color: 'rgba(255,255,255,0.6)', textTransform: 'uppercase', letterSpacing: '0.08em', flex: 1 }}>{col.label}</span>
-                    <span style={{ fontSize: '0.75rem', fontWeight: 700, color: col.dot, background: col.dot + '18', border: `1px solid ${col.dot}30`, padding: '2px 8px', borderRadius: 20 }}>
+                    <span style={{ fontSize: '0.75rem', fontWeight: 700, color: col.dot, background: col.dot + '18', border: `1px solid ${col.dot}30`, padding: '2px 8px', borderRadius: 8 }}>
                       {counts[col.key]}
                     </span>
                   </div>

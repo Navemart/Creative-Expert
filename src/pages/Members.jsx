@@ -6,9 +6,9 @@ import { supabase } from '../lib/supabase.js';
 
 const STATUS_META = {
   active:   { label: 'Active',   dot: 'bg-emerald-400' },
-  inactive: { label: 'Inactive', dot: 'bg-slate-300'   },
+  inactive: { label: 'Inactive', dot: 'bg-gray-500'    },
   trial:    { label: 'Trial',    dot: 'bg-amber-400'   },
-  archived: { label: 'Archived', dot: 'bg-slate-300'   },
+  archived: { label: 'Archived', dot: 'bg-gray-500'    },
 };
 
 const COLORS = [
@@ -51,16 +51,16 @@ function MemberCard({ member, index }) {
     <Link
       to={`/members/${member.id}`}
       className="group flex flex-col items-center rounded-lg p-5 text-center transition-colors"
-      style={{ background: 'rgb(var(--bg-surface))', border: '1px solid rgba(255,255,255,0.08)' }}
+      style={{ background: 'var(--navy-light)', border: '1px solid var(--line)' }}
     >
       <Avatar name={member.name} index={index} />
       <div className="mt-3 flex items-center gap-1.5">
         <span className={`h-1.5 w-1.5 rounded-full ${status.dot}`} />
-        <h3 className="text-base font-medium tracking-tight text-slate-900 group-hover:text-slate-950">
+        <h3 className="text-base font-medium tracking-tight" style={{ color: 'var(--white)' }}>
           {member.name}
         </h3>
       </div>
-      <div className="mt-1 text-base text-slate-500">{member.role}</div>
+      <div className="mt-1 text-base ">{member.role}</div>
     </Link>
   );
 }
@@ -96,15 +96,15 @@ export default function Members() {
 
   const activeCount = members.filter((m) => m.status === 'active').length;
 
-  if (loading) return <div className="p-8 text-base text-slate-500">טוען חברים…</div>;
+  if (loading) return <div className="p-8 text-base ">טוען חברים…</div>;
 
   return (
     <div className="w-full space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
+        <h1 className="text-2xl font-semibold tracking-tight" style={{ color: 'var(--white)' }}>
           חברים
         </h1>
-        <p className="mt-1 text-base text-slate-500">
+        <p className="mt-1 text-base ">
           עיין ונהל את החברים שלך.
         </p>
       </div>
@@ -119,19 +119,16 @@ export default function Members() {
                 key={f.key}
                 type="button"
                 onClick={() => setFilter(f.key)}
-                className={
-                  selected
-                    ? 'rounded-md bg-accent px-3 py-1.5 text-base font-medium text-accent-foreground'
-                    : 'rounded-md border border-slate-200 bg-white px-3 py-1.5 text-base text-slate-700 hover:bg-slate-50'
-                }
+                className={selected ? 'btn-yellow' : 'btn-secondary'}
+                style={{ padding: '6px 12px', fontSize: 14 }}
               >
                 {f.label}
               </button>
             );
           })}
         </div>
-        <span className="text-base text-slate-500">
-          <span className="font-medium text-slate-700">{activeCount}</span> חברים פעילים
+        <span className="text-base" style={{ color: 'var(--gray)' }}>
+          <span className="font-medium" style={{ color: 'var(--white)' }}>{activeCount}</span> חברים פעילים
         </span>
       </div>
 
@@ -140,14 +137,15 @@ export default function Members() {
         <div className="relative flex-1">
           <Search
             size={16}
-            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 "
           />
           <input
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="חיפוש חברים..."
-            className="w-full rounded-md border border-slate-200 bg-white py-2 pl-9 pr-3 text-base text-slate-900 placeholder-slate-400 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20"
+            className="input-ds"
+            style={{ paddingLeft: 36, paddingRight: 12, paddingTop: 8, paddingBottom: 8 }}
           />
         </div>
         <div className="flex items-center gap-2">
@@ -156,11 +154,8 @@ export default function Members() {
             onClick={() => setView('grid')}
             aria-label="Grid view"
             aria-pressed={view === 'grid'}
-            className={`rounded-md p-2 transition ${
-              view === 'grid'
-                ? 'bg-slate-100 text-slate-900'
-                : 'text-slate-500 hover:bg-slate-50 hover:text-slate-700'
-            }`}
+            className="ibtn ibtn-sm"
+            style={view === 'grid' ? { background: 'var(--yellow)', color: 'var(--navy)', borderColor: 'var(--yellow)' } : {}}
           >
             <LayoutGrid size={16} />
           </button>
@@ -169,20 +164,18 @@ export default function Members() {
             onClick={() => setView('list')}
             aria-label="List view"
             aria-pressed={view === 'list'}
-            className={`rounded-md p-2 transition ${
-              view === 'list'
-                ? 'bg-slate-100 text-slate-900'
-                : 'text-slate-500 hover:bg-slate-50 hover:text-slate-700'
-            }`}
+            className="ibtn ibtn-sm"
+            style={view === 'list' ? { background: 'var(--yellow)', color: 'var(--navy)', borderColor: 'var(--yellow)' } : {}}
           >
             <List size={16} />
           </button>
           <button
             type="button"
-            className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 py-2 text-base text-slate-700 hover:bg-slate-50"
+            className="btn-secondary inline-flex items-center gap-1.5"
+            style={{ padding: '8px 12px', fontSize: 14 }}
           >
             שם א–ת
-            <ChevronDown size={14} className="text-slate-400" />
+            <ChevronDown size={14} className="" />
           </button>
         </div>
       </div>
@@ -195,27 +188,30 @@ export default function Members() {
           ))}
         </div>
       ) : (
-        <div className="overflow-hidden rounded-lg" style={{ background: 'rgb(var(--bg-surface))', border: '1px solid rgba(255,255,255,0.08)' }}>
-          <ul className="divide-y divide-slate-100">
+        <div style={{ background: 'var(--navy-light)', border: '1px solid var(--line)', borderRadius: 'var(--radius)', overflow: 'hidden' }}>
+          <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>
             {filtered.map((member, i) => {
               const status = STATUS_META[member.status];
               return (
-                <li key={member.id}>
+                <li key={member.id} style={{ borderBottom: '1px solid var(--line)' }}>
                   <Link
                     to={`/members/${member.id}`}
-                    className="flex items-center gap-3 px-4 py-3 hover:bg-slate-50"
+                    className="flex items-center gap-3 px-4 py-3"
+                    style={{ textDecoration: 'none' }}
+                    onMouseEnter={e => e.currentTarget.style.background = 'rgba(255,255,255,0.03)'}
+                    onMouseLeave={e => e.currentTarget.style.background = ''}
                   >
                     <Avatar name={member.name} index={i} size="sm" />
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2">
                         <span className={`h-1.5 w-1.5 rounded-full ${status.dot}`} />
-                        <span className="truncate text-base font-medium text-slate-900">
+                        <span className="truncate text-base font-medium" style={{ color: 'var(--white)' }}>
                           {member.name}
                         </span>
                       </div>
-                      <div className="text-base text-slate-500">{status.label}</div>
+                      <div className="text-base" style={{ color: 'var(--gray)' }}>{status.label}</div>
                     </div>
-                    <div className="text-base text-slate-600">{member.role}</div>
+                    <div className="text-base" style={{ color: 'var(--gray)' }}>{member.role}</div>
                   </Link>
                 </li>
               );
@@ -226,7 +222,7 @@ export default function Members() {
 
       {filtered.length === 0 && (
         <div className="rounded-lg p-12 text-center" style={{ border: '1px dashed rgba(255,255,255,0.15)', background: 'rgb(var(--bg-surface))' }}>
-          <p className="text-base text-slate-500">אין חברים התואמים לפילטרים אלה.</p>
+          <p className="text-base ">אין חברים התואמים לפילטרים אלה.</p>
         </div>
       )}
     </div>

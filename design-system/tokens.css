@@ -1,0 +1,106 @@
+/* Creative Expert Design System v3 - tokens. Source: DESIGN-SYSTEM.md (2026-11-25, after Nave's review).
+   Tailwind v4: paste the variables inside `@theme static { ... }`. Plain CSS: keep :root as is.
+   Fonts: RAG Sans Black (headlines) + FB Alfi Regular/Bold (text). Files in ./fonts (desktop licence). */
+
+@font-face { font-family: "RAG Sans"; font-weight: 900; font-display: swap; src: local("Rag Sans-1.4 Black"), local("RagSans-1.4-Black"), url("fonts/RagSans-1.4-Black.otf") format("opentype"); }
+@font-face { font-family: "FB Alfi"; font-weight: 400; font-display: swap; src: local("FbAlfi-Regular"), url("fonts/FbAlfi-Regular.otf") format("opentype"); }
+@font-face { font-family: "FB Alfi"; font-weight: 700; font-display: swap; src: local("FbAlfi-Bold"), url("fonts/FbAlfi-Bold.otf") format("opentype"); }
+
+:root {
+  /* ---- Colour: 2 primary + 3 secondary. Nothing else. ---- */
+  --navy: #1C1D2E;          /* primary 1: the ground of every page */
+  --yellow: #FDD324;        /* primary 2: the lamp. Buttons, highlight words, one accent per visual */
+  --white: #FFFFFF;         /* headlines, strong text */
+  --gray: #B4B5C6;          /* body text, meta, quiet lines in drawings */
+  --navy-light: #2C2E43;    /* cards, panels, inputs, fills inside illustrations */
+
+  /* Derived (white at an opacity, not new colours) */
+  --line: rgba(255, 255, 255, 0.10);         /* hairlines, card borders, dividers */
+  --line-strong: rgba(255, 255, 255, 0.22);  /* secondary button border, icon rings */
+
+  /* Status colours: small marks only (dots, progress bars, check/x circles, chip dots). Never text blocks or large fills */
+  --st-good: #63CC59;       /* done, open, live, good */
+  --st-mid: #FDD324;        /* in progress (same as brand yellow) */
+  --st-warn: #FF9227;       /* behind, needs attention */
+  --st-bad: #EF4F40;        /* missing, closed, bad */
+  --status-live: var(--st-good);
+
+  /* ---- Type ---- */
+  --font-display: "RAG Sans", "Heebo", "Arial Hebrew", sans-serif;  /* 900 only */
+  --font-text: "FB Alfi", "Assistant", "Arial Hebrew", sans-serif;  /* 400 + 700 */
+
+  --fs-hero: clamp(44px, 7vw, 96px);
+  --fs-h2: clamp(40px, 5.6vw, 80px);
+  --fs-h3: clamp(24px, 2.4vw, 32px);
+  --fs-stat: clamp(64px, 9vw, 128px);
+  --fs-lead: clamp(18px, 1.6vw, 22px);
+  --fs-body: 17px;
+  --fs-small: 15px;
+  --fs-caption: 13px;
+
+  --lh-display: 0.9;    /* hero, h2, stats */
+  --lh-h3: 1.15;
+  --lh-lead: 1.25;
+  --lh-body: 1.5;      /* Nave 25.11: tight */
+  --lh-tight-ui: 1;    /* buttons, chips */
+
+  /* ---- Spacing (8px grid) ---- */
+  --s-1: 8px;  --s-2: 16px;  --s-3: 24px;  --s-4: 32px;
+  --s-5: 48px; --s-6: 64px;  --s-7: 96px;  --s-8: 128px;
+
+  --section-y: 70px;          /* top and bottom of every section, desktop */
+  --section-y-mobile: 64px;
+  --gap-rule-eyebrow: 16px;   /* section hairline -> eyebrow row */
+  --gap-eyebrow-title: 14px;  /* eyebrow -> headline */
+  --gap-card-title-text: 2px; /* card title -> card text */
+  --gap-btn-note: 28px;       /* text -> button */
+  --gap-title-lead: 12px;     /* headline -> lead paragraph */
+  --gap-lead-content: 36px;   /* lead -> cards / grid / media */
+  --gap-paragraph: 18px;        /* paragraph -> paragraph */
+  --gap-cards: 18px;          /* between cards in a grid */
+  --pad-card: 22px;           /* inside a card (24px on mobile) */
+
+  --container: 1240px;
+  --gutter: 24px;
+  --measure: 62ch;            /* max line length for running text */
+
+  /* ---- Shape: one radius ---- */
+  --radius: 8px;              /* buttons, cards, chips, images, inputs. Circles only for dots and avatars */
+
+  /* ---- Depth ---- */
+  --shadow: 0 24px 48px -28px rgba(0, 0, 0, 0.55);
+
+  /* ---- Lines (icons + illustrations) ---- */
+  --stroke-icon: 1.5px;       /* on a 24px grid */
+  --stroke-illustration: 2px;
+
+  /* ---- Motion ---- */
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-fast: 150ms;
+  --dur-base: 250ms;
+  --dur-reveal: 750ms;
+
+  /* ---- App UI ---- */
+  --overlay: rgba(0, 0, 0, 0.60);   /* modal + mobile sidebar backdrop */
+  --btn-h-sm: 30px;                 /* small buttons (badges, inline actions) */
+  --btn-h-md: 38px;                 /* default button height */
+  --btn-h-lg: 46px;                 /* CTA / hero buttons */
+
+  /* UI type scale (fixed px for app UI, separate from display clamp scale above) */
+  --fs-ui-eyebrow:  11px;   /* UPPERCASE section labels */
+  --fs-ui-caption:  13px;   /* sub-labels, table headers */
+  --fs-ui-body:     15px;   /* body text, list items */
+  --fs-ui-default:  16px;   /* buttons, nav, inputs */
+  --fs-ui-card:     17px;   /* card titles */
+  --fs-ui-section:  22px;   /* section headings */
+  --fs-ui-data:     40px;   /* KPI numbers */
+  --fs-ui-hero:     44px;   /* page greeting */
+
+  /* ---- Atmosphere (all subtle) ---- */
+  --glow-hero: radial-gradient(130% 75% at 50% -25%, rgba(253, 211, 36, 0.09), transparent 75%);  /* wide wash, never a spot */
+  --glow-cursor: rgba(253, 211, 36, 0.05);  /* 1400x900 soft ellipse around the cursor */
+  --grain-opacity: 0.10;  /* grey noise centred on 50%, blend overlay: texture only, no brightness or colour shift */
+  --grid-line: rgba(255, 255, 255, 0.035);
+
+  color-scheme: dark;
+}

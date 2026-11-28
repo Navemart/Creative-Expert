@@ -1,8 +1,8 @@
 import { useState, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { useTrackPage } from '../hooks/useTrack.js';
 import { useUser } from '@clerk/clerk-react';
 import { useNavigate } from 'react-router-dom';
-import { supabase } from '../lib/supabase.js';
 import { useDialog } from '../components/Dialog.jsx';
 import { Plus, Trash2, Star, ExternalLink, ChevronUp, ChevronDown, X, SlidersHorizontal, UserPlus } from 'lucide-react';
 import confetti from 'canvas-confetti';
@@ -80,7 +80,12 @@ function TextCell({ value, onSave, placeholder = '', multiline = false, defaultE
       style={{
         color: val ? 'rgba(255,255,255,0.85)' : 'rgba(255,255,255,0.2)',
         overflow: 'hidden', textOverflow: 'ellipsis',
-        whiteSpace: multiline ? 'pre-wrap' : 'nowrap',
+        whiteSpace: multiline ? 'normal' : 'nowrap',
+        ...(multiline ? {
+          display: '-webkit-box',
+          WebkitLineClamp: 2,
+          WebkitBoxOrient: 'vertical',
+        } : {}),
       }}>
       {val || placeholder}
     </div>
@@ -211,7 +216,7 @@ function SelectCell({ value, options, onSave, placeholder = '— בחר —' }) 
           : { color: 'rgba(255,255,255,0.25)', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)' }}>
         {value || placeholder}
       </div>
-      {open && (
+      {open && createPortal(
         <div ref={dropRef}
           style={{
             position: 'fixed', top: pos.top, right: pos.right,
@@ -219,7 +224,7 @@ function SelectCell({ value, options, onSave, placeholder = '— בחר —' }) 
             background: 'rgb(var(--bg-elevated))',
             border: '1px solid rgba(255,255,255,0.14)',
             boxShadow: '0 8px 28px rgba(0,0,0,0.7)',
-            borderRadius: 12, overflow: 'hidden', padding: '4px 0',
+            borderRadius: 8, overflow: 'hidden', padding: '4px 0',
           }}>
           {value && (
             <button onClick={() => { onSave(''); setOpen(false); }}
@@ -238,7 +243,8 @@ function SelectCell({ value, options, onSave, placeholder = '— בחר —' }) 
               {value === o.value && <span className="mr-auto" style={{ color: o.color }}>✓</span>}
             </button>
           ))}
-        </div>
+        </div>,
+        document.body
       )}
     </>
   );
@@ -251,8 +257,8 @@ function CheckCell({ value, onToggle, disabled = false }) {
       title={disabled ? 'יש לסמן תחילה הזמנה לשיחת התאמה או שיחת מכירה' : undefined}
       className="h-[18px] w-[18px] rounded border-2 flex items-center justify-center transition-all mx-auto"
       style={{
-        borderColor: disabled ? 'rgba(255,255,255,0.08)' : value ? '#22c55e' : 'rgba(255,255,255,0.18)',
-        background:  disabled ? 'rgba(255,255,255,0.03)' : value ? '#22c55e' : 'transparent',
+        borderColor: disabled ? 'rgba(255,255,255,0.08)' : value ? 'var(--st-good)' : 'rgba(255,255,255,0.18)',
+        background:  disabled ? 'rgba(255,255,255,0.03)' : value ? 'var(--st-good)' : 'transparent',
         cursor:      disabled ? 'not-allowed' : 'pointer',
         opacity:     disabled ? 0.3 : 1,
       }}>
@@ -442,32 +448,39 @@ export default function Pipeline() {
     });
   }
 
+  const adminHeaders = { 'x-admin-id': userId || '', 'Content-Type': 'application/json' };
+
   async function loadLeads() {
     setLoading(true);
     setDbError(null);
-    const { data, error } = await supabase
-      .from('leads').select('*')
-      
-      .order('created_at', { ascending: false });
-    if (error) setDbError(error.message);
-    setLeads(data || []);
+    try {
+      const res = await fetch('/api/pipeline/my-leads', { headers: { 'x-admin-id': userId || '' } });
+      if (!res.ok) { setDbError(`שגיאת שרת ${res.status}`); setLeads([]); setLoading(false); return; }
+      const data = await res.json();
+      setLeads(Array.isArray(data) ? data : []);
+    } catch (e) {
+      setDbError(e.message);
+      setLeads([]);
+    }
     setLoading(false);
   }
 
   async function addLead() {
     setDbError(null);
-    const { data, error } = await supabase
-      .from('leads')
-      .insert({ ...EMPTY_LEAD, user_id: userId })
-      .select().single();
-    if (error) {
-      console.error('addLead error:', error);
-      setDbError(error.message);
-    } else if (data) {
+    try {
+      const res = await fetch('/api/pipeline/my-leads', {
+        method: 'POST',
+        headers: adminHeaders,
+        body: JSON.stringify({ ...EMPTY_LEAD }),
+      });
+      if (!res.ok) { const e = await res.json(); setDbError(e.error || 'שגיאה'); return; }
+      const data = await res.json();
       setLeads(prev => [data, ...prev]);
       setEditingLeadId(data.id);
       setNewLeadId(data.id);
       setTimeout(() => tableRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 60);
+    } catch (e) {
+      setDbError(e.message);
     }
   }
 
@@ -485,7 +498,7 @@ export default function Pipeline() {
       }
     }
 
-    await supabase.from('leads').update({ [field]: value }).eq('id', id);
+    await fetch(`/api/pipeline/my-leads/${id}`, { method: 'PUT', headers: adminHeaders, body: JSON.stringify({ [field]: value }) });
 
     // When a lead is marked as closed → confetti + prompt to open a new client card
     if (field === 'call_status' && value === 'נסגר') {
@@ -522,7 +535,7 @@ export default function Pipeline() {
   async function deleteLead(id) {
     if (!await dialog.confirm('למחוק את הליד?', { title: 'מחיקת ליד', confirmText: 'מחיקה' })) return;
     setLeads(prev => prev.filter(l => l.id !== id));
-    await supabase.from('leads').delete().eq('id', id);
+    await fetch(`/api/pipeline/my-leads/${id}`, { method: 'DELETE', headers: adminHeaders });
   }
 
   async function deleteSelected() {
@@ -531,7 +544,7 @@ export default function Pipeline() {
     const ids = [...selected];
     setLeads(prev => prev.filter(l => !selected.has(l.id)));
     setSelected(new Set());
-    await supabase.from('leads').delete().in('id', ids);
+    await Promise.all(ids.map(id => fetch(`/api/pipeline/my-leads/${id}`, { method: 'DELETE', headers: adminHeaders })));
   }
 
   function toggleSelect(id) {
@@ -627,8 +640,8 @@ export default function Pipeline() {
 
             {/* Icon + title */}
             <div className="flex items-center gap-3">
-              <div className="h-11 w-11 rounded-xl flex items-center justify-center flex-none"
-                style={{ background: 'rgba(34,197,94,0.15)', border: '1px solid rgba(34,197,94,0.3)' }}>
+              <div className="h-11 w-11 rounded flex items-center justify-center flex-none"
+                style={{ background: 'rgba(99,204,89,0.15)', border: '1px solid rgba(99,204,89,0.3)' }}>
                 <span className="text-xl">🎉</span>
               </div>
               <div>
@@ -653,13 +666,13 @@ export default function Pipeline() {
                   navigate('/clients', { state: { openNewClient: true, prefillName: closedModal.name } });
                   setClosedModal(null);
                 }}
-                className="flex-1 flex items-center justify-center gap-2 rounded-xl py-2.5 text-sm font-bold transition hover:opacity-90"
-                style={{ background: '#22c55e', color: 'white', boxShadow: '0 4px 16px rgba(34,197,94,0.35)' }}>
+                className="flex-1 flex items-center justify-center gap-2 rounded py-2.5 text-sm font-bold transition hover:opacity-90"
+                style={{ background: 'var(--st-good)', color: 'white', boxShadow: '0 4px 16px rgba(99,204,89,0.35)' }}>
                 <UserPlus size={15} /> כן, פתח כרטייסת לקוח
               </button>
               <button
                 onClick={() => setClosedModal(null)}
-                className="rounded-xl px-4 py-2.5 text-sm font-semibold transition hover:bg-white/10"
+                className="rounded px-4 py-2.5 text-sm font-semibold transition hover:bg-white/10"
                 style={{ color: 'rgba(255,255,255,0.5)', border: '1px solid rgba(255,255,255,0.1)' }}>
                 לא עכשיו
               </button>
@@ -672,15 +685,15 @@ export default function Pipeline() {
       <div className="flex items-center justify-between flex-wrap gap-3">
         <h1 className="text-2xl font-bold text-white">מעקב לידים</h1>
         <button onClick={addLead}
-          className="flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition hover:opacity-90 bg-accent text-accent-foreground">
+          className="flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition hover:opacity-90 btn-primary">
           <Plus size={15} /> ליד חדש
         </button>
       </div>
 
       {/* Error banner */}
       {dbError && (
-        <div className="rounded-xl px-4 py-3 text-sm flex items-start gap-3"
-          style={{ background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.3)', color: '#fca5a5' }}>
+        <div className="rounded px-4 py-3 text-sm flex items-start gap-3"
+          style={{ background: 'rgba(239,79,64,0.1)', border: '1px solid rgba(239,79,64,0.3)', color: 'var(--st-bad)' }}>
           <span className="text-base leading-none mt-0.5">⚠️</span>
           <div>
             <div className="font-semibold mb-0.5">שגיאת מסד נתונים</div>
@@ -703,12 +716,12 @@ export default function Pipeline() {
             {leadsScheduled.length > 0 && <span className="font-normal opacity-60"> · {leadsScheduled.length} שיחות</span>}
           </div>
           <div className="flex items-end gap-2">
-            <span className="text-[26px] font-bold leading-none" style={{ color: '#22c55e' }}>{closePct}%</span>
+            <span className="text-[26px] font-bold leading-none" style={{ color: 'var(--st-good)' }}>{closePct}%</span>
             <span className="text-sm mb-0.5 font-medium" style={{ color: 'rgba(255,255,255,0.3)' }}>{closedCount} מתוך {leadsWithCall.length} רלוונטיים</span>
           </div>
           <div className="absolute bottom-0 left-0 right-0 h-1" style={{ background: 'rgba(255,255,255,0.05)' }}>
             <div className="h-full transition-all duration-700"
-              style={{ width: `${closePct}%`, background: 'linear-gradient(to left, #22c55e, #16a34a)' }} />
+              style={{ width: `${closePct}%`, background: 'linear-gradient(to left, var(--st-good), rgba(99,204,89,0.6))' }} />
           </div>
         </div>
 
@@ -720,12 +733,8 @@ export default function Pipeline() {
             {leadsWithCall.length > 0 && <span className="font-normal opacity-60"> (מתוך {leadsWithCall.length} עם שיחה)</span>}
           </div>
           <div className="flex items-end gap-2">
-            <span className="text-[26px] font-bold leading-none" style={{ color: '#60a5fa' }}>{showPct}%</span>
+            <span className="text-[26px] font-bold leading-none" style={{ color: 'rgba(255,255,255,0.75)' }}>{showPct}%</span>
             <span className="text-sm mb-0.5 font-medium" style={{ color: 'rgba(255,255,255,0.3)' }}>{showedUpCount}/{leadsWithCall.length}</span>
-          </div>
-          <div className="absolute bottom-0 left-0 right-0 h-1" style={{ background: 'rgba(255,255,255,0.05)' }}>
-            <div className="h-full transition-all duration-700"
-              style={{ width: `${showPct}%`, background: 'linear-gradient(to left, #60a5fa, #3b82f6)' }} />
           </div>
         </div>
 
@@ -758,7 +767,7 @@ export default function Pipeline() {
           סינון ומיון
           {activeFilterCount > 0 && (
             <span className="rounded-full text-xs font-bold px-1.5 py-0.5 leading-none"
-              style={{ background: 'rgb(var(--accent))', color: 'rgb(var(--accent-foreground))' }}>
+              style={{ background: 'var(--yellow)', color: 'var(--navy)' }}>
               {activeFilterCount}
             </span>
           )}
@@ -798,13 +807,13 @@ export default function Pipeline() {
           {[
             {
               stars: 5, emoji: '🔥', label: 'רותח',
-              color: '#ef4444', bg: 'rgba(239,68,68,0.1)',
+              color: 'var(--st-bad)', bg: 'rgba(239,79,64,0.1)',
               desc: 'התאמה + מגיב + מוכן עכשיו',
               action: 'קבע שיחה בהקדם האפשרי',
             },
             {
               stars: 4, emoji: '🥵', label: 'חם',
-              color: '#f97316', bg: 'rgba(249,115,22,0.1)',
+              color: 'var(--st-warn)', bg: 'rgba(255,146,39,0.1)',
               desc: 'התאמה + מגיב + לא עכשיו',
               action: 'תייג + פולואפ חודשי + הצע תכנים',
             },
@@ -927,10 +936,10 @@ export default function Pipeline() {
             <div className="flex gap-1.5 flex-wrap">
               {[
                 { v: 'all',       l: 'הכל',          color: 'rgba(255,255,255,0.6)' },
-                { v: 'נסגר',      l: '✅ נסגר',        color: '#22c55e' },
-                { v: 'לא נסגר',   l: '🚷 לא נסגר',    color: '#f97316' },
+                { v: 'נסגר',      l: '✅ נסגר',        color: 'var(--st-good)' },
+                { v: 'לא נסגר',   l: '🚷 לא נסגר',    color: 'var(--st-warn)' },
                 { v: 'פולואפ',    l: '🔄 פולואפ',      color: '#f59e0b' },
-                { v: 'לא הגיע',   l: '❌ לא הגיע',     color: '#ef4444' },
+                { v: 'לא הגיע',   l: '❌ לא הגיע',     color: 'var(--st-bad)' },
                 { v: 'אין התאמה', l: '🚫 אין התאמה',  color: '#94a3b8' },
               ].map(f => {
                 const active = filters.status === f.v;
@@ -1091,12 +1100,12 @@ export default function Pipeline() {
                     style={{ cursor: 'default',
                       borderBottom: '1px solid rgba(255,255,255,0.05)',
                       background: (selected.has(lead.id) || editingLeadId === lead.id)
-                        ? 'rgba(245,193,24,0.07)'
+                        ? 'rgba(253,211,36,0.07)'
                         : ri % 2 === 1 ? 'rgba(255,255,255,0.012)' : 'transparent',
                       transition: 'background 0.15s',
                     }}
                     onMouseEnter={e => { if (!selected.has(lead.id) && editingLeadId !== lead.id) e.currentTarget.style.background = 'rgba(255,255,255,0.035)'; }}
-                    onMouseLeave={e => { e.currentTarget.style.background = (selected.has(lead.id) || editingLeadId === lead.id) ? 'rgba(245,193,24,0.07)' : ri % 2 === 1 ? 'rgba(255,255,255,0.012)' : 'transparent'; }}>
+                    onMouseLeave={e => { e.currentTarget.style.background = (selected.has(lead.id) || editingLeadId === lead.id) ? 'rgba(253,211,36,0.07)' : ri % 2 === 1 ? 'rgba(255,255,255,0.012)' : 'transparent'; }}>
 
                     {/* Checkbox */}
                     <td style={{ ...td(), textAlign:'center', width:36, minWidth:36 }} onClick={e => e.stopPropagation()}>
@@ -1208,9 +1217,9 @@ export default function Pipeline() {
 
       {/* ── Floating action bar ── */}
       {selected.size > 0 && (
-        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 rounded-2xl px-5 py-3 shadow-2xl"
-          style={{ background:'rgba(19,21,42,0.97)', border:'1px solid rgba(245,193,24,0.3)', backdropFilter:'blur(12px)', boxShadow:'0 8px 32px rgba(0,0,0,0.5), 0 0 0 1px rgba(245,193,24,0.15)' }}>
-          <span className="text-sm font-semibold" style={{ color:'#F5C118' }}>
+        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 rounded px-5 py-3 shadow-2xl"
+          style={{ background:'var(--navy-light)', border:'1px solid rgba(253,211,36,0.3)', backdropFilter:'blur(12px)', boxShadow:'var(--shadow), 0 0 0 1px rgba(253,211,36,0.15)' }}>
+          <span className="text-sm font-semibold" style={{ color:'var(--yellow)' }}>
             {selected.size} נבחרו
           </span>
           <div style={{ width:1, height:18, background:'rgba(255,255,255,0.15)' }} />
@@ -1220,8 +1229,8 @@ export default function Pipeline() {
             בטל בחירה
           </button>
           <button onClick={deleteSelected}
-            className="flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-bold transition hover:opacity-90"
-            style={{ background:'rgba(239,68,68,0.9)', color:'white' }}>
+            className="flex items-center gap-2 rounded px-4 py-2 text-sm font-bold transition hover:opacity-90"
+            style={{ background:'rgba(239,79,64,0.9)', color:'white' }}>
             <Trash2 size={14} /> מחק {selected.size}
           </button>
         </div>

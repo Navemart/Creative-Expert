@@ -30,7 +30,7 @@ function ConnectScreen({ userId, error }) {
     <div className="w-full flex flex-col items-center justify-center py-24 gap-8" dir="rtl">
       {/* icon */}
       <div
-        className="h-20 w-20 rounded-2xl flex items-center justify-center"
+        className="h-20 w-20 rounded flex items-center justify-center"
         style={{ background: 'linear-gradient(135deg, #833ab4, #fd1d1d, #fcb045)' }}
       >
         <Instagram size={40} color="white" />
@@ -46,8 +46,8 @@ function ConnectScreen({ userId, error }) {
 
       {error && (
         <div
-          className="flex items-center gap-2 rounded-xl px-4 py-3 text-base"
-          style={{ background: 'rgba(239,68,68,0.12)', color: '#ef4444', border: '1px solid rgba(239,68,68,0.25)' }}
+          className="flex items-center gap-2 rounded px-4 py-3 text-base"
+          style={{ background: 'rgba(239,79,64,0.12)', color: 'var(--st-bad)', border: '1px solid rgba(239,79,64,0.25)' }}
         >
           <AlertCircle size={15} />
           החיבור נכשל — נסה שוב
@@ -56,7 +56,7 @@ function ConnectScreen({ userId, error }) {
 
       <a
         href={connectUrl}
-        className="inline-flex items-center gap-2 rounded-xl px-6 py-3 text-base font-semibold text-white transition hover:opacity-90"
+        className="inline-flex items-center gap-2 rounded px-6 py-3 text-base font-semibold text-white transition hover:opacity-90"
         style={{ background: 'linear-gradient(135deg, #833ab4, #fd1d1d, #fcb045)' }}
       >
         <Instagram size={17} />
@@ -72,17 +72,17 @@ function ConnectScreen({ userId, error }) {
 }
 
 // ── stat card ─────────────────────────────────────────────────
-function StatCard({ icon, label, value, sub, color = '#F5C118', delta }) {
+function StatCard({ icon, label, value, sub, color = 'var(--yellow)', delta }) {
   const isPos = delta > 0;
   const isNeg = delta < 0;
   return (
     <div
-      className="rounded-2xl p-5 flex flex-col gap-3"
+      className="rounded p-5 flex flex-col gap-3"
       style={{ background: 'rgb(var(--bg-surface))', border: '1px solid rgba(255,255,255,0.08)' }}
     >
       <div className="flex items-center justify-between">
         <div
-          className="h-9 w-9 rounded-xl flex items-center justify-center flex-none"
+          className="h-9 w-9 rounded flex items-center justify-center flex-none"
           style={{ background: color + '1a', color }}
         >
           {icon}
@@ -91,8 +91,8 @@ function StatCard({ icon, label, value, sub, color = '#F5C118', delta }) {
           <span
             className="text-xs font-semibold rounded-full px-2 py-0.5"
             style={{
-              background: isPos ? 'rgba(74,222,128,0.12)' : isNeg ? 'rgba(239,68,68,0.12)' : 'rgba(255,255,255,0.07)',
-              color:      isPos ? '#4ade80' : isNeg ? '#ef4444' : 'rgba(255,255,255,0.4)',
+              background: isPos ? 'rgba(74,222,128,0.12)' : isNeg ? 'rgba(239,79,64,0.12)' : 'rgba(255,255,255,0.07)',
+              color:      isPos ? 'var(--st-good)' : isNeg ? 'var(--st-bad)' : 'rgba(255,255,255,0.4)',
             }}
           >
             {isPos ? '+' : ''}{fmt(delta)}
@@ -113,7 +113,7 @@ function FollowerTip({ active, payload, label }) {
   if (!active || !payload?.length) return null;
   return (
     <div
-      className="rounded-xl px-3 py-2 text-xs"
+      className="rounded px-3 py-2 text-xs"
       style={{ background: 'rgb(19,21,40)', border: '1px solid rgba(255,255,255,0.12)', color: 'white' }}
     >
       <div style={{ color: 'rgba(255,255,255,0.5)' }}>{label}</div>
@@ -130,7 +130,7 @@ function PostCard({ post }) {
       href={post.permalink}
       target="_blank"
       rel="noopener noreferrer"
-      className="group relative aspect-square rounded-xl overflow-hidden block"
+      className="group relative aspect-square rounded overflow-hidden block"
       style={{ background: 'rgb(var(--bg-elevated))' }}
     >
       {src && (
@@ -282,7 +282,7 @@ function InstagramDashboard({ userId, profile, media, insights, onDisconnect, on
 
       {/* ── Profile header ── */}
       <div
-        className="rounded-2xl p-6 flex flex-col sm:flex-row items-start sm:items-center gap-5"
+        className="rounded p-6 flex flex-col sm:flex-row items-start sm:items-center gap-5"
         style={{ background: 'rgb(var(--bg-surface))', border: '1px solid rgba(255,255,255,0.08)' }}
       >
         {/* Avatar */}
@@ -378,20 +378,20 @@ function InstagramDashboard({ userId, profile, media, insights, onDisconnect, on
           label="ממוצע לייקים"
           value={avgLikes != null ? fmtK(avgLikes) : '—'}
           sub={`מתוך ${media.length} פוסטים אחרונים`}
-          color="#ef4444"
+          color="var(--st-bad)"
         />
         <StatCard
           icon={<MessageCircle size={17} />}
           label="ממוצע תגובות"
           value={avgComments != null ? fmtK(avgComments) : '—'}
           sub={`מתוך ${media.length} פוסטים אחרונים`}
-          color="#f97316"
+          color="var(--st-warn)"
         />
       </div>
 
       {/* ── Followers over time ── */}
       <div
-        className="rounded-2xl p-6"
+        className="rounded p-6"
         style={{ background: 'rgb(var(--bg-surface))', border: '1px solid rgba(255,255,255,0.08)' }}
       >
         <div className="flex items-center justify-between mb-5">
@@ -404,7 +404,7 @@ function InstagramDashboard({ userId, profile, media, insights, onDisconnect, on
                 <span className="text-3xl font-bold text-white">{fmt(profile?.followers_count)}</span>
                 <span
                   className="text-base font-semibold"
-                  style={{ color: followerDelta >= 0 ? '#4ade80' : '#ef4444' }}
+                  style={{ color: followerDelta >= 0 ? 'var(--st-good)' : 'var(--st-bad)' }}
                 >
                   {followerDelta >= 0 ? '+' : ''}{fmt(followerDelta)} ב-{period}
                 </span>
@@ -453,7 +453,7 @@ function InstagramDashboard({ userId, profile, media, insights, onDisconnect, on
           </div>
         ) : (
           <div
-            className="h-44 rounded-xl flex flex-col items-center justify-center gap-2 text-base"
+            className="h-44 rounded flex flex-col items-center justify-center gap-2 text-base"
             style={{ background: 'rgb(var(--bg-elevated))' }}
           >
             {insights?.insightsAvailable === false ? (
@@ -477,14 +477,14 @@ function InstagramDashboard({ userId, profile, media, insights, onDisconnect, on
       {/* ── Recent posts ── */}
       {media.length > 0 && (
         <div
-          className="rounded-2xl p-6"
+          className="rounded p-6"
           style={{ background: 'rgb(var(--bg-surface))', border: '1px solid rgba(255,255,255,0.08)' }}
         >
           {/* Toolbar: period + sort */}
           <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
             <div className="flex items-center gap-2 flex-wrap">
               <span className="text-xs font-semibold uppercase tracking-widest" style={{ color: 'rgba(255,255,255,0.4)' }}>תקופה</span>
-              <div className="flex gap-1 p-1 rounded-xl" style={{ background: 'rgba(255,255,255,0.05)' }}>
+              <div className="flex gap-1 p-1 rounded" style={{ background: 'rgba(255,255,255,0.05)' }}>
                 {POST_PERIODS.map(p => (
                   <button key={p.key} type="button" onClick={() => changeFilter(p.key, undefined)}
                     className="rounded-lg px-3 py-1 text-xs font-semibold transition whitespace-nowrap"
@@ -497,7 +497,7 @@ function InstagramDashboard({ userId, profile, media, insights, onDisconnect, on
 
             <div className="flex items-center gap-2 flex-wrap">
               <span className="text-xs font-semibold uppercase tracking-widest" style={{ color: 'rgba(255,255,255,0.4)' }}>מיון</span>
-              <div className="flex gap-1 p-1 rounded-xl" style={{ background: 'rgba(255,255,255,0.05)' }}>
+              <div className="flex gap-1 p-1 rounded" style={{ background: 'rgba(255,255,255,0.05)' }}>
                 {SORT_OPTIONS.map(s => (
                   <button key={s.key} type="button" onClick={() => changeFilter(undefined, s.key)}
                     className="rounded-lg px-3 py-1 text-xs font-semibold transition whitespace-nowrap"
@@ -569,7 +569,7 @@ function ApifyConnectScreen({ onConnect, loading, error }) {
   const [username, setUsername] = useState('');
   return (
     <div className="w-full flex flex-col items-center justify-center py-24 gap-8" dir="rtl">
-      <div className="h-20 w-20 rounded-2xl flex items-center justify-center"
+      <div className="h-20 w-20 rounded flex items-center justify-center"
         style={{ background: 'linear-gradient(135deg,#833ab4,#fd1d1d,#fcb045)' }}>
         <Instagram size={40} color="white" />
       </div>
@@ -580,8 +580,8 @@ function ApifyConnectScreen({ onConnect, loading, error }) {
         </p>
       </div>
       {error && (
-        <div className="flex items-center gap-2 rounded-xl px-4 py-3 text-base"
-          style={{ background: 'rgba(239,68,68,0.12)', color: '#ef4444', border: '1px solid rgba(239,68,68,0.25)' }}>
+        <div className="flex items-center gap-2 rounded px-4 py-3 text-base"
+          style={{ background: 'rgba(239,79,64,0.12)', color: 'var(--st-bad)', border: '1px solid rgba(239,79,64,0.25)' }}>
           <AlertCircle size={15} />
           {error}
         </div>
@@ -594,13 +594,13 @@ function ApifyConnectScreen({ onConnect, loading, error }) {
           onKeyDown={e => e.key === 'Enter' && username && onConnect(username)}
           placeholder="שם_משתמש"
           dir="ltr"
-          className="flex-1 rounded-xl px-4 py-3 text-base text-white outline-none"
+          className="flex-1 rounded px-4 py-3 text-base text-white outline-none"
           style={{ background: 'rgb(var(--bg-surface))', border: '1px solid rgba(255,255,255,0.15)' }}
         />
         <button
           onClick={() => username && onConnect(username)}
           disabled={!username || loading}
-          className="rounded-xl px-5 py-3 text-base font-bold transition hover:opacity-90 disabled:opacity-40"
+          className="rounded px-5 py-3 text-base font-bold transition hover:opacity-90 disabled:opacity-40"
           style={{ background: 'linear-gradient(135deg,#833ab4,#fd1d1d,#fcb045)', color: 'white' }}
         >
           {loading ? <RefreshCw size={15} className="animate-spin" /> : 'חבר'}
@@ -615,7 +615,7 @@ function ApifyConnectScreen({ onConnect, loading, error }) {
 
 // ── helpers ────────────────────────────────────────────────────
 const TYPE_LABEL = { Video: 'וידאו', Sidecar: 'קרוסלה', Image: 'תמונה' };
-const TYPE_COLOR = { Video: '#818cf8', Sidecar: '#34d399', Image: '#f472b6' };
+const TYPE_COLOR = { Video: '#818cf8', Sidecar: 'var(--st-good)', Image: '#f472b6' };
 function TypeIcon({ type, size = 11 }) {
   if (type === 'Video')   return <Video   size={size} />;
   if (type === 'Sidecar') return <Layers  size={size} />;
@@ -632,7 +632,7 @@ function engPct(post) {
 const METRICS = [
   { key: 'followers',      label: 'עוקבים',   color: '#833ab4', fmt: fmtK },
   { key: 'avg_views',      label: 'חשיפה',     color: '#06b6d4', fmt: fmtK },
-  { key: 'avg_engagement', label: 'מעורבות',   color: '#f97316', fmt: v => `${v}%` },
+  { key: 'avg_engagement', label: 'מעורבות',   color: 'var(--st-warn)', fmt: v => `${v}%` },
 ];
 const RANGES = [
   { key: '3m',  label: '3 חודשים', months: 3  },
@@ -715,13 +715,13 @@ function MetricChart({ history, posts, curAvgViews, curAvgEng, followers }) {
   const hasData = chartData.length > 1;
 
   return (
-    <div className="rounded-2xl p-5"
+    <div className="rounded p-5"
       style={{ background: 'rgb(var(--bg-surface))', border: '1px solid rgba(255,255,255,0.08)' }}>
 
       {/* ── top row: metric tabs (right) + range tabs (left) ── */}
       <div className="flex items-center justify-between mb-5 flex-wrap gap-3">
         {/* Metric tabs */}
-        <div className="flex gap-1 rounded-xl p-1" style={{ background: 'rgba(255,255,255,0.05)' }}>
+        <div className="flex gap-1 rounded p-1" style={{ background: 'rgba(255,255,255,0.05)' }}>
           {METRICS.map(m => (
             <button key={m.key} onClick={() => setActiveMetric(m.key)}
               className="rounded-lg px-4 py-1.5 text-base font-semibold transition-all"
@@ -736,7 +736,7 @@ function MetricChart({ history, posts, curAvgViews, curAvgEng, followers }) {
         </div>
 
         {/* Range tabs */}
-        <div className="flex gap-1 rounded-xl p-1" style={{ background: 'rgba(255,255,255,0.05)' }}>
+        <div className="flex gap-1 rounded p-1" style={{ background: 'rgba(255,255,255,0.05)' }}>
           {RANGES.map(r => (
             <button key={r.key} onClick={() => setActiveRange(r.key)}
               className="rounded-lg px-3 py-1.5 text-xs font-semibold transition-all"
@@ -756,7 +756,7 @@ function MetricChart({ history, posts, curAvgViews, curAvgEng, followers }) {
           {metric.fmt(currentVal)}
         </p>
         {delta != null && (
-          <p className="text-base mt-1.5 font-semibold" style={{ color: delta >= 0 ? '#4ade80' : '#ef4444' }}>
+          <p className="text-base mt-1.5 font-semibold" style={{ color: delta >= 0 ? 'var(--st-good)' : 'var(--st-bad)' }}>
             {delta >= 0 ? '+' : ''}{metric.fmt(delta)} ב{range.label}
           </p>
         )}
@@ -885,7 +885,7 @@ function ApifyDashboard({ profile, history, onDisconnect }) {
     <div className="w-full space-y-5" dir="rtl">
 
       {/* ── Profile header ── */}
-      <div className="rounded-2xl p-5 flex items-center gap-4"
+      <div className="rounded p-5 flex items-center gap-4"
         style={{ background: 'rgb(var(--bg-surface))', border: '1px solid rgba(255,255,255,0.08)' }}>
 
         {profile.profile_pic ? (
@@ -941,7 +941,7 @@ function ApifyDashboard({ profile, history, onDisconnect }) {
       />
 
       {/* ── Latest content table ── */}
-      <div className="rounded-2xl overflow-hidden" style={{ background: 'rgb(var(--bg-surface))', border: '1px solid rgba(255,255,255,0.08)' }}>
+      <div className="rounded overflow-hidden" style={{ background: 'rgb(var(--bg-surface))', border: '1px solid rgba(255,255,255,0.08)' }}>
 
         {/* ── Header: title left, filters right ── */}
         <div className="flex items-center justify-between px-5 pt-4 pb-3 flex-wrap gap-3">
@@ -1039,7 +1039,7 @@ function ApifyDashboard({ profile, history, onDisconnect }) {
                 <p className="text-xs text-right" style={{ color: 'rgba(255,255,255,0.35)' }}>{postedLabel}</p>
 
                 {/* מעורבות */}
-                <p className="text-base font-semibold text-right" style={{ color: eng ? '#4ade80' : 'rgba(255,255,255,0.2)' }}>
+                <p className="text-base font-semibold text-right" style={{ color: eng ? 'var(--st-good)' : 'rgba(255,255,255,0.2)' }}>
                   {eng ? `${eng}%` : '—'}
                 </p>
 
@@ -1086,7 +1086,7 @@ function ApifyDashboard({ profile, history, onDisconnect }) {
               {/* Expanded caption */}
               {isOpen && post.caption && (
                 <div className="px-5 pb-3 pt-0" dir="rtl">
-                  <p className="text-xs leading-relaxed rounded-xl p-3"
+                  <p className="text-xs leading-relaxed rounded p-3"
                     style={{ color: 'rgba(255,255,255,0.65)', background: 'rgba(255,255,255,0.04)', whiteSpace: 'pre-wrap' }}>
                     {post.caption}
                   </p>
@@ -1202,7 +1202,7 @@ export default function Content() {
   if (state === 'loading') return (
     <div className="w-full space-y-4" dir="rtl">
       {[...Array(3)].map((_, i) => (
-        <div key={i} className="h-24 rounded-2xl animate-pulse" style={{ background: 'rgb(var(--bg-surface))' }} />
+        <div key={i} className="h-24 rounded animate-pulse" style={{ background: 'rgb(var(--bg-surface))' }} />
       ))}
     </div>
   );

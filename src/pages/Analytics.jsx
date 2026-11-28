@@ -32,10 +32,10 @@ function computeClientPaid(c) {
 
 // ── Metrics config (overview chart) ─────────────────────────────
 const METRICS = [
-  { key: 'deals',         label: 'כסף בעסקאות חדשות', color: '#F5C118',  format: 'ils' },
-  { key: 'income',        label: 'הכנסה בפועל',        color: '#4ade80',  format: 'ils' },
-  { key: 'expenses',      label: 'הוצאות',              color: '#f87171',  format: 'ils' },
-  { key: 'netProfit',     label: 'רווח נטו',            color: '#34d399',  format: 'ils' },
+  { key: 'deals',         label: 'כסף בעסקאות חדשות', color: 'var(--yellow)',  format: 'ils' },
+  { key: 'income',        label: 'הכנסה בפועל',        color: 'var(--st-good)',  format: 'ils' },
+  { key: 'expenses',      label: 'הוצאות',              color: 'var(--st-bad)',  format: 'ils' },
+  { key: 'netProfit',     label: 'רווח נטו',            color: 'var(--st-good)',  format: 'ils' },
   { key: 'newClients',    label: 'לקוחות חדשים',        color: '#818cf8',  format: 'count' },
   { key: 'activeClients', label: 'לקוחות פעילים',       color: '#38bdf8',  format: 'count' },
 ];
@@ -48,17 +48,17 @@ const STAGE_METRICS = {
   highlight: [
     { key:'חשיפה',   label:'חשיפה',           color:'#38bdf8' },
     { key:'עוקבים',  label:'עוקבים',           color:'#e1306c' },
-    { key:'פוסטים',  label:'פוסטים שפורסמו',  color:'#F5C118' },
+    { key:'פוסטים',  label:'פוסטים שפורסמו',  color:'var(--yellow)' },
   ],
   lead: [
-    { key:'הצעות',          label:'הצעות',          color:'#F5C118' },
+    { key:'הצעות',          label:'הצעות',          color:'var(--yellow)' },
     { key:'שיחות',          label:'שיחות שנקבעו',   color:'rgb(99,102,241)' },
     { key:'הגיעו לשיחות',  label:'הגיעו לשיחות',  color:'#a78bfa' },
-    { key:'עסקאות שנסגרו', label:'עסקאות שנסגרו', color:'#4ade80' },
+    { key:'עסקאות שנסגרו', label:'עסקאות שנסגרו', color:'var(--st-good)' },
   ],
   control: [
-    { key:'עסקאות חדשות', label:'עסקאות חדשות', color:'#F5C118', format:'ils' },
-    { key:'הכנסה בפועל',  label:'הכנסה בפועל',  color:'#4ade80', format:'ils' },
+    { key:'עסקאות חדשות', label:'עסקאות חדשות', color:'var(--yellow)', format:'ils' },
+    { key:'הכנסה בפועל',  label:'הכנסה בפועל',  color:'var(--st-good)', format:'ils' },
   ],
 };
 
@@ -79,7 +79,7 @@ function TabsBar({ value, onChange }) {
           className="pb-3 px-3 sm:px-4 text-sm sm:text-base font-semibold transition-all relative flex-none"
           style={{ color: value===t.k ? 'white' : 'rgba(255,255,255,0.35)' }}>
           {t.l}
-          {value===t.k && <span className="absolute bottom-0 left-0 right-0 h-0.5 rounded-full" style={{ background:'#F5C118' }} />}
+          {value===t.k && <span className="absolute bottom-0 left-0 right-0 h-0.5 rounded-full" style={{ background:'var(--yellow)' }} />}
         </button>
       ))}
     </div>
@@ -115,7 +115,7 @@ function RangePicker({ value, onChange }) {
 // ── Section card ────────────────────────────────────────────────
 function Section({ title, sub, right, children, noPad }) {
   return (
-    <div className="rounded-2xl" style={{ background:'rgb(var(--bg-surface))', border:'1px solid rgba(255,255,255,0.07)' }}>
+    <div className="rounded" style={{ background:'rgb(var(--bg-surface))', border:'1px solid rgba(255,255,255,0.07)' }}>
       <div className={`flex items-center justify-between ${noPad ? 'px-5 pt-5' : 'px-5 pt-5'}`}>
         <div>
           <h2 className="text-base font-bold text-white">{title}</h2>
@@ -131,7 +131,7 @@ function Section({ title, sub, right, children, noPad }) {
 // ── Metric card (secondary KPI) ─────────────────────────────────
 function MetricCard({ label, value, sub, color }) {
   return (
-    <div className="rounded-xl p-4 text-center" style={{ background:'rgba(255,255,255,0.04)', border:'1px solid rgba(255,255,255,0.07)' }}>
+    <div className="rounded p-4 text-center" style={{ background:'rgba(255,255,255,0.04)', border:'1px solid rgba(255,255,255,0.07)' }}>
       <p className="text-[11px] uppercase tracking-widest mb-2" style={{ color:'rgba(255,255,255,0.28)' }}>{label}</p>
       <p className="text-2xl font-black leading-none" style={{ color: color || 'white' }}>{value}</p>
       {sub && <p className="text-[11px] mt-1.5" style={{ color:'rgba(255,255,255,0.28)' }}>{sub}</p>}
@@ -142,9 +142,9 @@ function MetricCard({ label, value, sub, color }) {
 // ── Coming soon state ────────────────────────────────────────────
 function ComingSoonState({ title, message }) {
   return (
-    <div className="rounded-2xl p-16 flex flex-col items-center gap-4 text-center" style={{ background:'rgb(var(--bg-surface))', border:'1px solid rgba(255,255,255,0.07)' }}>
-      <div className="w-14 h-14 rounded-2xl flex items-center justify-center" style={{ background:'rgba(245,193,24,0.08)', border:'1px solid rgba(245,193,24,0.15)' }}>
-        <Sparkles size={24} style={{ color:'rgba(245,193,24,0.6)' }} />
+    <div className="rounded p-16 flex flex-col items-center gap-4 text-center" style={{ background:'rgb(var(--bg-surface))', border:'1px solid rgba(255,255,255,0.07)' }}>
+      <div className="w-14 h-14 rounded flex items-center justify-center" style={{ background:'rgba(253,211,36,0.08)', border:'1px solid rgba(253,211,36,0.15)' }}>
+        <Sparkles size={24} style={{ color:'rgba(253,211,36,0.6)' }} />
       </div>
       <div>
         <p className="text-base font-bold text-white mb-1.5">{title}</p>
@@ -187,7 +187,7 @@ function MainChartTooltip({ active, payload, label }) {
   if (!active || !payload?.length) return null;
   const d = payload[0]?.payload;
   return (
-    <div className="rounded-xl px-4 py-3 shadow-xl" style={{ background:'rgba(8,9,22,0.97)', border:'1px solid rgba(255,255,255,0.12)', minWidth:180, direction:'rtl' }}>
+    <div className="rounded px-4 py-3 shadow-xl" style={{ background:'rgba(8,9,22,0.97)', border:'1px solid rgba(255,255,255,0.12)', minWidth:180, direction:'rtl' }}>
       <p className="text-xs font-bold mb-2" style={{ color:'rgba(255,255,255,0.55)' }}>{d?.fullMonth}</p>
       {payload.map(p => {
         const m = METRICS.find(x => x.key === p.dataKey);
@@ -209,7 +209,7 @@ function StageTooltip({ active, payload, ilsFormat }) {
   if (!active || !payload?.length) return null;
   const d = payload[0]?.payload;
   return (
-    <div className="rounded-xl px-4 py-3 shadow-xl" style={{ background:'rgba(8,9,22,0.97)', border:'1px solid rgba(255,255,255,0.12)', minWidth:160, direction:'rtl' }}>
+    <div className="rounded px-4 py-3 shadow-xl" style={{ background:'rgba(8,9,22,0.97)', border:'1px solid rgba(255,255,255,0.12)', minWidth:160, direction:'rtl' }}>
       <p className="text-xs font-bold mb-2" style={{ color:'rgba(255,255,255,0.55)' }}>{d?.fullMonth}</p>
       {payload.map(p => {
         if (p.value == null) return null;
@@ -235,14 +235,14 @@ function StageMetricsDropdown({ stageKey, active, setActive, open, setOpen, refP
     <div className="relative" ref={refProp}>
       <button
         onClick={() => setOpen(v => !v)}
-        className="flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-sm font-semibold transition-all"
+        className="flex items-center gap-1.5 rounded px-3.5 py-2 text-sm font-semibold transition-all"
         style={{ background:'rgba(255,255,255,0.07)', border:'1px solid rgba(255,255,255,0.12)', color:'white' }}
       >
         מדדים {active.length}
         <ChevronDown size={13} style={{ color:'rgba(255,255,255,0.4)', transform: open ? 'rotate(180deg)' : 'none', transition:'transform 0.15s' }} />
       </button>
       {open && (
-        <div className="absolute top-full right-0 mt-1.5 rounded-2xl shadow-2xl z-50 py-1.5 min-w-[200px]"
+        <div className="absolute top-full right-0 mt-1.5 rounded shadow-2xl z-50 py-1.5 min-w-[200px]"
           style={{ background:'rgba(10,12,26,0.98)', border:'1px solid rgba(255,255,255,0.12)', direction:'rtl' }}>
           {metrics.map(m => {
             const isActive = active.includes(m.key);
@@ -252,7 +252,7 @@ function StageMetricsDropdown({ stageKey, active, setActive, open, setOpen, refP
                 style={{ color: isActive ? 'white' : 'rgba(255,255,255,0.45)' }}>
                 <div className="w-3.5 h-3.5 rounded flex items-center justify-center flex-none"
                   style={{ background: isActive ? m.color : 'transparent', border: `1.5px solid ${isActive ? m.color : 'rgba(255,255,255,0.2)'}` }}>
-                  {isActive && <Check size={9} strokeWidth={3.5} style={{ color:'#13152A' }} />}
+                  {isActive && <Check size={9} strokeWidth={3.5} style={{ color:'var(--navy)' }} />}
                 </div>
                 <div className="w-2 h-2 rounded-full flex-none" style={{ background: m.color }} />
                 {m.label}
@@ -597,18 +597,18 @@ export default function Analytics() {
   if (!months.length) return (
     <div className="w-full space-y-6">
       <h1 className="text-3xl font-bold text-white">נתונים עסקיים</h1>
-      <div className="rounded-2xl p-16 flex flex-col items-center gap-4" style={{ background:'rgb(var(--bg-surface))', border:'1px solid rgba(255,255,255,0.08)' }}>
+      <div className="rounded p-16 flex flex-col items-center gap-4" style={{ background:'rgb(var(--bg-surface))', border:'1px solid rgba(255,255,255,0.08)' }}>
         <BarChart3 size={40} style={{ color:'rgba(255,255,255,0.1)' }} />
         <p className="text-base font-semibold text-white">אין עדיין נתונים</p>
         <p className="text-xs text-center leading-relaxed" style={{ color:'rgba(255,255,255,0.32)' }}>מלא דוח חודשי בדשבורד כדי לראות את הנתונים שלך כאן</p>
-        <button onClick={() => navigate('/?openMonthly=1')} className="btn-yellow rounded-xl px-5 py-2.5 text-sm font-bold transition-all hover:opacity-90" style={{ background:'#F5C118', color:'#13152A' }}>עדכן נתוני החודש</button>
+        <button onClick={() => navigate('/?openMonthly=1')} className="btn-yellow rounded px-5 py-2.5 text-sm font-bold transition-all hover:opacity-90" style={{ background:'var(--yellow)', color:'var(--navy)' }}>עדכן נתוני החודש</button>
       </div>
     </div>
   );
 
   const border = '1px solid rgba(255,255,255,0.07)';
   const TIP = {
-    contentStyle: { background:'rgba(8,9,22,0.97)', border:'1px solid rgba(255,255,255,0.12)', borderRadius:12, color:'white', fontSize:'0.75rem', direction:'rtl' },
+    contentStyle: { background:'rgba(8,9,22,0.97)', border:'1px solid rgba(255,255,255,0.12)', borderRadius:8, color:'white', fontSize:'0.75rem', direction:'rtl' },
     cursor: { stroke:'rgba(255,255,255,0.07)', strokeWidth:1 },
   };
   const XAXIS_PROPS = { dataKey:'month', tick:{ fill:'rgba(255,255,255,0.28)', fontSize:'0.6875rem' }, axisLine:false, tickLine:false };
@@ -632,7 +632,7 @@ export default function Analytics() {
               <select
                 value={selectedHeaderMonth}
                 onChange={e => setSelectedHeaderMonth(e.target.value)}
-                className="appearance-none rounded-xl px-4 py-2.5 text-sm font-semibold text-white outline-none cursor-pointer"
+                className="appearance-none rounded px-4 py-2.5 text-sm font-semibold text-white outline-none cursor-pointer"
                 style={{ background:'rgba(255,255,255,0.06)', border:'1px solid rgba(255,255,255,0.1)', direction:'rtl', minWidth:140, paddingLeft:28 }}
               >
                 {availableMonthOptions.map(key => {
@@ -647,8 +647,8 @@ export default function Analytics() {
           {/* Submit button — always */}
           <button
             onClick={() => navigate('/?openMonthly=1')}
-            className="btn-yellow rounded-xl px-4 py-2.5 text-sm font-bold transition-all hover:opacity-90 whitespace-nowrap"
-            style={{ background:'#F5C118', color:'#13152A' }}
+            className="btn-yellow rounded px-4 py-2.5 text-sm font-bold transition-all hover:opacity-90 whitespace-nowrap"
+            style={{ background:'var(--yellow)', color:'var(--navy)' }}
           >
             הגשת נתוני חודש
           </button>
@@ -663,7 +663,7 @@ export default function Analytics() {
         <div className="space-y-4">
 
           {/* ① MAIN CHART CARD */}
-          <div className="rounded-2xl overflow-hidden" style={{ background:'rgb(var(--bg-surface))', border }}>
+          <div className="rounded overflow-hidden" style={{ background:'rgb(var(--bg-surface))', border }}>
 
             {/* Toolbar */}
             <div className="flex items-center justify-between px-5 gap-3 flex-wrap sm:flex-nowrap" style={{ borderBottom:'1px solid rgba(255,255,255,0.08)', minHeight:60 }}>
@@ -674,14 +674,14 @@ export default function Analytics() {
                 <div className="relative" ref={metricsRef}>
                   <button
                     onClick={() => setMetricsOpen(v => !v)}
-                    className="flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-sm font-semibold transition-all"
+                    className="flex items-center gap-1.5 rounded px-3.5 py-2 text-sm font-semibold transition-all"
                     style={{ background:'rgba(255,255,255,0.07)', border:'1px solid rgba(255,255,255,0.12)', color:'white' }}
                   >
                     מדדים {activeMetrics.length}
                     <ChevronDown size={13} style={{ color:'rgba(255,255,255,0.4)', transform: metricsOpen ? 'rotate(180deg)' : 'none', transition:'transform 0.15s' }} />
                   </button>
                   {metricsOpen && (
-                    <div className="absolute top-full right-0 mt-1.5 rounded-2xl shadow-2xl z-50 py-1.5 min-w-[210px]"
+                    <div className="absolute top-full right-0 mt-1.5 rounded shadow-2xl z-50 py-1.5 min-w-[210px]"
                       style={{ background:'rgba(10,12,26,0.98)', border:'1px solid rgba(255,255,255,0.12)', direction:'rtl' }}>
                       {METRICS.map(m => {
                         const active = activeMetrics.includes(m.key);
@@ -691,7 +691,7 @@ export default function Analytics() {
                             style={{ color: active ? 'white' : 'rgba(255,255,255,0.45)' }}>
                             <div className="w-3.5 h-3.5 rounded flex items-center justify-center flex-none"
                               style={{ background: active ? m.color : 'transparent', border: `1.5px solid ${active ? m.color : 'rgba(255,255,255,0.2)'}` }}>
-                              {active && <Check size={9} strokeWidth={3.5} style={{ color:'#13152A' }} />}
+                              {active && <Check size={9} strokeWidth={3.5} style={{ color:'var(--navy)' }} />}
                             </div>
                             <div className="w-2 h-2 rounded-full flex-none" style={{ background: m.color }} />
                             {m.label}
@@ -725,7 +725,7 @@ export default function Analytics() {
               </div>
 
               {/* Line / Bar toggle */}
-              <div className="flex rounded-xl overflow-hidden flex-none" style={{ border:'1px solid rgba(255,255,255,0.1)' }}>
+              <div className="flex rounded overflow-hidden flex-none" style={{ border:'1px solid rgba(255,255,255,0.1)' }}>
                 {[{ k:'line', l:'קו' }, { k:'bar', l:'עמודות' }].map((t, ti) => (
                   <button key={t.k} onClick={() => setChartType(t.k)}
                     className="px-5 py-2 text-sm font-bold transition-all"
@@ -805,13 +805,13 @@ export default function Analytics() {
           </div>
 
           {/* ② MONTHLY HISTORY TABLE */}
-          <div className="rounded-2xl overflow-hidden" style={{ background:'rgb(var(--bg-surface))', border }}>
+          <div className="rounded overflow-hidden" style={{ background:'rgb(var(--bg-surface))', border }}>
             <div className="flex items-center justify-between px-5 py-4" style={{ borderBottom:'1px solid rgba(255,255,255,0.06)' }}>
               <div>
                 <h2 className="text-base font-bold text-white">היסטוריית דיווחים</h2>
                 <p className="text-[11px] mt-0.5" style={{ color:'rgba(255,255,255,0.28)' }}>מהדיווח האחרון עד הראשון — לחץ על שורה לעריכה</p>
               </div>
-              <span className="text-xs font-bold rounded-full px-3 py-1" style={{ background:'rgba(245,193,24,0.12)', color:'#F5C118', border:'1px solid rgba(245,193,24,0.25)' }}>
+              <span className="text-xs font-bold rounded-full px-3 py-1" style={{ background:'rgba(253,211,36,0.12)', color:'var(--yellow)', border:'1px solid rgba(253,211,36,0.25)' }}>
                 {sorted.length}/{tableRows.length} הוגשו
               </span>
             </div>
@@ -834,7 +834,7 @@ export default function Analytics() {
                     const income     = sub !== null ? num(sub.total_income || sub.amount) : null;
                     const expenses   = sub !== null ? num(sub.software_expenses) + num(sub.variable_expenses) + num(sub.paid_ads) : null;
                     const netProfit  = (income !== null && expenses !== null) ? income - expenses : null;
-                    const rowBg = isCurMonth ? 'rgba(245,193,24,0.04)' : isLatest ? 'rgba(255,255,255,0.02)' : 'transparent';
+                    const rowBg = isCurMonth ? 'rgba(253,211,36,0.04)' : isLatest ? 'rgba(255,255,255,0.02)' : 'transparent';
                     return (
                       <tr key={row.monthKey}
                         onClick={() => navigate(`/?openMonthly=${row.monthKey}`)}
@@ -844,15 +844,15 @@ export default function Analytics() {
                       >
                         <td style={{ padding:'12px 16px', whiteSpace:'nowrap' }}>
                           <div className="flex items-center gap-2">
-                            {isCurMonth && <span style={{ width:6, height:6, borderRadius:'50%', background:'#F5C118', display:'inline-block', flexShrink:0 }} />}
-                            <span style={{ fontWeight:600, fontSize:'0.875rem', color: isCurMonth ? '#F5C118' : isMissing ? 'rgba(255,255,255,0.45)' : 'white' }}>{MONTH_HE[rm - 1]} {ry}</span>
+                            {isCurMonth && <span style={{ width:6, height:6, borderRadius:'50%', background:'var(--yellow)', display:'inline-block', flexShrink:0 }} />}
+                            <span style={{ fontWeight:600, fontSize:'0.875rem', color: isCurMonth ? 'var(--yellow)' : isMissing ? 'rgba(255,255,255,0.45)' : 'white' }}>{MONTH_HE[rm - 1]} {ry}</span>
                             {isMissing && <span className="rounded-full px-1.5 py-0.5 text-[10px] font-medium" style={{ background:'rgba(255,255,255,0.06)', color:'rgba(255,255,255,0.3)' }}>לא הוגש</span>}
                           </div>
                         </td>
-                        <td style={{ padding:'12px 16px', textAlign:'right' }}><span style={{ fontSize:'0.875rem', fontWeight:600, color: sub ? '#F5C118' : 'rgba(255,255,255,0.15)' }}>{sub !== null ? fmtFullZero(num(sub.total_new_deals)) : '—'}</span></td>
-                        <td style={{ padding:'12px 16px', textAlign:'right' }}><span style={{ fontSize:'0.875rem', fontWeight:600, color: sub ? '#4ade80' : 'rgba(255,255,255,0.15)' }}>{sub !== null ? fmtFullZero(income) : '—'}</span></td>
-                        <td style={{ padding:'12px 16px', textAlign:'right' }}><span style={{ fontSize:'0.875rem', color: sub && expenses > 0 ? '#f87171' : sub ? 'rgba(255,255,255,0.35)' : 'rgba(255,255,255,0.15)' }}>{sub !== null ? fmtFullZero(expenses) : '—'}</span></td>
-                        <td style={{ padding:'12px 16px', textAlign:'right' }}>{sub !== null ? (<span style={{ fontSize:'0.875rem', fontWeight:700, color: netProfit > 0 ? '#34d399' : netProfit < 0 ? '#f87171' : 'rgba(255,255,255,0.35)' }}>{fmtFullZero(netProfit)}</span>) : <span style={{ color:'rgba(255,255,255,0.15)' }}>—</span>}</td>
+                        <td style={{ padding:'12px 16px', textAlign:'right' }}><span style={{ fontSize:'0.875rem', fontWeight:600, color: sub ? 'var(--yellow)' : 'rgba(255,255,255,0.15)' }}>{sub !== null ? fmtFullZero(num(sub.total_new_deals)) : '—'}</span></td>
+                        <td style={{ padding:'12px 16px', textAlign:'right' }}><span style={{ fontSize:'0.875rem', fontWeight:600, color: sub ? 'var(--st-good)' : 'rgba(255,255,255,0.15)' }}>{sub !== null ? fmtFullZero(income) : '—'}</span></td>
+                        <td style={{ padding:'12px 16px', textAlign:'right' }}><span style={{ fontSize:'0.875rem', color: sub && expenses > 0 ? 'var(--st-bad)' : sub ? 'rgba(255,255,255,0.35)' : 'rgba(255,255,255,0.15)' }}>{sub !== null ? fmtFullZero(expenses) : '—'}</span></td>
+                        <td style={{ padding:'12px 16px', textAlign:'right' }}>{sub !== null ? (<span style={{ fontSize:'0.875rem', fontWeight:700, color: netProfit > 0 ? 'var(--st-good)' : netProfit < 0 ? 'var(--st-bad)' : 'rgba(255,255,255,0.35)' }}>{fmtFullZero(netProfit)}</span>) : <span style={{ color:'rgba(255,255,255,0.15)' }}>—</span>}</td>
                         <td style={{ padding:'12px 16px', textAlign:'right' }}><span style={{ fontSize:'0.875rem', color: sub && num(sub.new_clients) > 0 ? '#818cf8' : sub ? 'rgba(255,255,255,0.35)' : 'rgba(255,255,255,0.15)' }}>{sub !== null ? num(sub.new_clients) : '—'}</span></td>
                         <td style={{ padding:'12px 16px', textAlign:'right' }}><span style={{ fontSize:'0.875rem', color: sub && num(sub.active_clients) > 0 ? '#38bdf8' : sub ? 'rgba(255,255,255,0.35)' : 'rgba(255,255,255,0.15)' }}>{sub !== null ? num(sub.active_clients) : '—'}</span></td>
                       </tr>
@@ -870,18 +870,18 @@ export default function Analytics() {
             {(() => {
               const businessProfit = curNet - desiredSalary;
               return (
-                <div className="rounded-2xl p-5 flex flex-col gap-4" style={{ background:'rgb(var(--bg-surface))', border }}>
+                <div className="rounded p-5 flex flex-col gap-4" style={{ background:'rgb(var(--bg-surface))', border }}>
                   <div>
                     <h2 className="text-base font-bold text-white">בריאות פיננסית</h2>
                     <p className="text-[11px] mt-0.5" style={{ color:'rgba(255,255,255,0.25)' }}>נתוני <span style={{ color:'rgba(255,255,255,0.45)', fontWeight:600 }}>{fmtMonth(latest?.month)}</span> — החודש האחרון במערכת</p>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                     {[
-                      { l:'הכנסה',    v:fmtFull(curIncome), c:'#F5C118' },
+                      { l:'הכנסה',    v:fmtFull(curIncome), c:'var(--yellow)' },
                       { l:'הוצאות',   v:fmtILS(curExp),     c:'rgba(255,255,255,0.55)' },
-                      { l:'רווח נטו', v:fmtFull(curNet),    c: curNet>=0?'#4fc38a':'#ff5a72' },
+                      { l:'רווח נטו', v:fmtFull(curNet),    c: curNet>=0?'var(--st-good)':'var(--st-bad)' },
                     ].map(({ l, v, c }) => (
-                      <div key={l} className="rounded-xl px-3 py-2.5 text-center" style={{ background:'rgba(255,255,255,0.04)', border:'1px solid rgba(255,255,255,0.06)' }}>
+                      <div key={l} className="rounded px-3 py-2.5 text-center" style={{ background:'rgba(255,255,255,0.04)', border:'1px solid rgba(255,255,255,0.06)' }}>
                         <p className="text-[11px] mb-1" style={{ color:'rgba(255,255,255,0.3)' }}>{l}</p>
                         <p className="text-base font-black leading-none" style={{ color:c }}>{v}</p>
                       </div>
@@ -889,9 +889,9 @@ export default function Analytics() {
                   </div>
                   {curIncome > 0 && (
                     <div className="rounded-full h-3 overflow-hidden flex gap-px" style={{ background:'rgba(255,255,255,0.06)' }}>
-                      <div style={{ width:`${Math.min(100,Math.round(curExp/curIncome*100))}%`, background:'#ff5a72' }} />
-                      {desiredSalary > 0 && <div style={{ width:`${Math.min(100-Math.round(curExp/curIncome*100), Math.round(desiredSalary/curIncome*100))}%`, background:'#F5C118' }} />}
-                      <div style={{ flex:1, background:'#4fc38a' }} />
+                      <div style={{ width:`${Math.min(100,Math.round(curExp/curIncome*100))}%`, background:'var(--st-bad)' }} />
+                      {desiredSalary > 0 && <div style={{ width:`${Math.min(100-Math.round(curExp/curIncome*100), Math.round(desiredSalary/curIncome*100))}%`, background:'var(--yellow)' }} />}
+                      <div style={{ flex:1, background:'var(--st-good)' }} />
                     </div>
                   )}
                   <div className="flex items-center justify-between gap-3 pt-1" style={{ borderTop:'1px solid rgba(255,255,255,0.06)' }}>
@@ -899,7 +899,7 @@ export default function Analytics() {
                       <span className="text-xs" style={{ color:'rgba(255,255,255,0.38)' }}>משכורת חודשית לבית</span>
                       <div className="relative group">
                         <span className="flex items-center justify-center w-4 h-4 rounded-full text-[11px] font-bold cursor-help" style={{ background:'rgba(255,255,255,0.1)', color:'rgba(255,255,255,0.4)' }}>?</span>
-                        <div className="absolute bottom-full right-0 mb-2 w-56 rounded-xl px-3 py-2.5 text-[11px] leading-relaxed z-50 pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity" style={{ background:'rgba(8,9,22,0.97)', border:'1px solid rgba(255,255,255,0.12)', color:'rgba(255,255,255,0.7)' }} dir="rtl">
+                        <div className="absolute bottom-full right-0 mb-2 w-56 rounded px-3 py-2.5 text-[11px] leading-relaxed z-50 pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity" style={{ background:'rgba(8,9,22,0.97)', border:'1px solid rgba(255,255,255,0.12)', color:'rgba(255,255,255,0.7)' }} dir="rtl">
                           הסכום שאתה רוצה לקחת הביתה מהעסק כל חודש — כמה אתה צריך כדי לכסות את ההוצאות האישיות שלך.
                         </div>
                       </div>
@@ -909,14 +909,14 @@ export default function Analytics() {
                             onChange={e => setSalaryDraft(e.target.value)}
                             onKeyDown={e => { if(e.key==='Enter') saveSalary(); if(e.key==='Escape') setEditingSalary(false); }}
                             className="rounded-md px-2 py-1 text-xs font-bold text-white outline-none w-20"
-                            style={{ background:'rgba(255,255,255,0.07)', border:'1px solid rgba(245,193,24,0.4)' }} />
-                          <button onClick={saveSalary}><Check size={12} style={{ color:'#F5C118' }} /></button>
+                            style={{ background:'rgba(255,255,255,0.07)', border:'1px solid rgba(253,211,36,0.4)' }} />
+                          <button onClick={saveSalary}><Check size={12} style={{ color:'var(--yellow)' }} /></button>
                           <button onClick={() => setEditingSalary(false)}><X size={12} style={{ color:'rgba(255,255,255,0.3)' }} /></button>
                         </div>
                       ) : (
                         <button onClick={() => { setSalaryDraft(desiredSalary>0?String(desiredSalary):''); setEditingSalary(true); setTimeout(()=>salaryRef.current?.select(),50); }}
                           className="flex items-center gap-1 text-xs rounded-md px-2 py-0.5 transition hover:bg-white/08"
-                          style={{ border:'1px solid rgba(255,255,255,0.1)', color: desiredSalary>0?'#F5C118':'rgba(255,255,255,0.35)' }}>
+                          style={{ border:'1px solid rgba(255,255,255,0.1)', color: desiredSalary>0?'var(--yellow)':'rgba(255,255,255,0.35)' }}>
                           <Pencil size={9} />
                           {desiredSalary > 0 ? fmtILS(desiredSalary) : 'הגדר'}
                         </button>
@@ -925,7 +925,7 @@ export default function Analytics() {
                     {desiredSalary > 0 && (
                       <div className="flex items-center gap-1.5">
                         <span className="text-[11px]" style={{ color:'rgba(255,255,255,0.35)' }}>נשאר לעסק</span>
-                        <span className="text-base font-black" style={{ color: businessProfit>=0?'#4fc38a':'#ff5a72' }}>{fmtFull(businessProfit)}</span>
+                        <span className="text-base font-black" style={{ color: businessProfit>=0?'var(--st-good)':'var(--st-bad)' }}>{fmtFull(businessProfit)}</span>
                       </div>
                     )}
                   </div>
@@ -934,9 +934,9 @@ export default function Analytics() {
             })()}
 
             {/* Outstanding payments */}
-            <div className="rounded-2xl overflow-hidden" style={{
-              background: totalOutstanding > 0 ? 'rgba(239,68,68,0.04)' : 'rgb(var(--bg-surface))',
-              border: `1px solid ${totalOutstanding > 0 ? 'rgba(239,68,68,0.15)' : 'rgba(255,255,255,0.07)'}`,
+            <div className="rounded overflow-hidden" style={{
+              background: totalOutstanding > 0 ? 'rgba(239,79,64,0.04)' : 'rgb(var(--bg-surface))',
+              border: `1px solid ${totalOutstanding > 0 ? 'rgba(239,79,64,0.15)' : 'rgba(255,255,255,0.07)'}`,
             }}>
               <div className="px-5 pt-5 pb-3">
                 <h2 className="text-base font-bold text-white">תשלומים ממתינים</h2>
@@ -946,7 +946,7 @@ export default function Analytics() {
               </div>
               {outstandingItems.length === 0 ? (
                 <div className="px-5 pb-5 flex items-center gap-2">
-                  <CheckCircle2 size={16} style={{ color:'#4ade80' }} />
+                  <CheckCircle2 size={16} style={{ color:'var(--st-good)' }} />
                   <span className="text-base" style={{ color:'rgba(255,255,255,0.4)' }}>כל התשלומים הושלמו ✓</span>
                 </div>
               ) : (
@@ -959,15 +959,15 @@ export default function Analytics() {
                   {outstandingItems.map((item, i) => {
                     const overdue = item.date && new Date(item.date) < new Date();
                     return (
-                      <div key={i} className="grid px-5 py-2.5 items-center" style={{ gridTemplateColumns:'1fr 80px 88px', borderTop:'1px solid rgba(255,255,255,0.04)', background: overdue ? 'rgba(239,68,68,0.05)' : 'transparent' }}>
+                      <div key={i} className="grid px-5 py-2.5 items-center" style={{ gridTemplateColumns:'1fr 80px 88px', borderTop:'1px solid rgba(255,255,255,0.04)', background: overdue ? 'rgba(239,79,64,0.05)' : 'transparent' }}>
                         <div className="min-w-0">
                           <p className="text-base font-semibold text-white truncate">{item.clientName}</p>
                           <p className="text-[11px]" style={{ color:'rgba(255,255,255,0.28)' }}>{item.label}</p>
                         </div>
                         <p className="text-base font-bold" style={{ color:'#fcd34d' }}>{fmtFull(item.amount)}</p>
                         <div className="flex items-center gap-1">
-                          {overdue ? <AlertCircle size={10} style={{ color:'#fca5a5' }} /> : <Clock size={10} style={{ color:'rgba(255,255,255,0.2)' }} />}
-                          <span className="text-[11px]" style={{ color: overdue ? '#fca5a5' : 'rgba(255,255,255,0.38)' }}>{item.date ? fmtDate(item.date) : '—'}</span>
+                          {overdue ? <AlertCircle size={10} style={{ color:'var(--st-bad)' }} /> : <Clock size={10} style={{ color:'rgba(255,255,255,0.2)' }} />}
+                          <span className="text-[11px]" style={{ color: overdue ? 'var(--st-bad)' : 'rgba(255,255,255,0.38)' }}>{item.date ? fmtDate(item.date) : '—'}</span>
                         </div>
                       </div>
                     );
@@ -992,7 +992,7 @@ export default function Analytics() {
           />
 
           {/* Main chart: חשיפה + עוקבים */}
-          <div className="rounded-2xl overflow-hidden" style={{ background:'rgb(var(--bg-surface))', border }}>
+          <div className="rounded overflow-hidden" style={{ background:'rgb(var(--bg-surface))', border }}>
             <div className="flex items-center gap-3 px-5 py-4" style={{ borderBottom:'1px solid rgba(255,255,255,0.06)' }}>
               <div className="flex-1">
                 <div className="flex items-center gap-3">
@@ -1066,14 +1066,14 @@ export default function Analytics() {
           </div>
 
           {/* Secondary: פוסטים שפורסמו */}
-          <div className="rounded-2xl overflow-hidden" style={{ background:'rgb(var(--bg-surface))', border }}>
+          <div className="rounded overflow-hidden" style={{ background:'rgb(var(--bg-surface))', border }}>
             <div className="px-5 py-4" style={{ borderBottom:'1px solid rgba(255,255,255,0.06)' }}>
               <h2 className="text-base font-bold text-white">פוסטים שפורסמו</h2>
               <p className="text-[11px] mt-0.5" style={{ color:'rgba(255,255,255,0.28)' }}>כמה תוכן יצרת — הקשר להגדלת החשיפה</p>
             </div>
             <div className="p-5 pt-4">
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-5">
-                <MetricCard label="פוסטים בתקופה" value={postsInRange || '—'} color="#F5C118" sub={`${rangeN} חודשים`} />
+                <MetricCard label="פוסטים בתקופה" value={postsInRange || '—'} color="var(--yellow)" sub={`${rangeN} חודשים`} />
                 <MetricCard label="ממוצע חודשי" value={postsAvg || '—'} color="#a78bfa" sub="פוסטים לחודש" />
                 <MetricCard label="עוקבים נוכחיים" value={latest?.followers ? num(latest.followers).toLocaleString('he-IL') : '—'} color="#e1306c" sub={fmtMonth(latest?.month)} />
               </div>
@@ -1085,7 +1085,7 @@ export default function Analytics() {
                       <XAxis {...XAXIS_PROPS} />
                       <YAxis {...YCNT_PROPS} />
                       <Tooltip {...TIP} formatter={v=>[v,'פוסטים']} cursor={{ fill:'rgba(255,255,255,0.04)' }} />
-                      <Bar dataKey="פוסטים" fill="rgba(245,193,24,0.55)" radius={[4,4,0,0]} />
+                      <Bar dataKey="פוסטים" fill="rgba(253,211,36,0.55)" radius={[4,4,0,0]} />
                     </BarChart>
                   </ResponsiveContainer>
                 </div>
@@ -1107,7 +1107,7 @@ export default function Analytics() {
           />
 
           {/* Main chart: מדדי מכירות לאורך זמן */}
-          <div className="rounded-2xl overflow-hidden" style={{ background:'rgb(var(--bg-surface))', border }}>
+          <div className="rounded overflow-hidden" style={{ background:'rgb(var(--bg-surface))', border }}>
             <div className="flex items-center gap-3 px-5 py-4" style={{ borderBottom:'1px solid rgba(255,255,255,0.06)' }}>
               <div className="flex-1">
                 <div className="flex items-center gap-3">
@@ -1167,19 +1167,19 @@ export default function Analytics() {
             <MetricCard
               label="עסקאות שנסגרו"
               value={newClientsTotal || '—'}
-              color="#4ade80"
+              color="var(--st-good)"
               sub={`${rangeN} חודשים`}
             />
             <MetricCard
               label="אחוז סגירה"
               value={closingRate != null ? `${closingRate}%` : '—'}
-              color={closingRate != null && closingRate >= 30 ? '#4ade80' : closingRate != null ? '#fcd34d' : 'rgba(255,255,255,0.4)'}
+              color={closingRate != null && closingRate >= 30 ? 'var(--st-good)' : closingRate != null ? '#fcd34d' : 'rgba(255,255,255,0.4)'}
               sub="סגירות ÷ הגיעו לשיחה"
             />
             <MetricCard
               label="הצעות שהוצעו"
               value={leadTotals.proposals || '—'}
-              color="#F5C118"
+              color="var(--yellow)"
               sub={`${rangeN} חודשים`}
             />
           </div>
@@ -1195,7 +1195,7 @@ export default function Analytics() {
           />
 
           {/* Main chart: עסקאות חדשות vs הכנסה בפועל */}
-          <div className="rounded-2xl overflow-hidden" style={{ background:'rgb(var(--bg-surface))', border }}>
+          <div className="rounded overflow-hidden" style={{ background:'rgb(var(--bg-surface))', border }}>
             <div className="flex items-center gap-3 px-5 py-4" style={{ borderBottom:'1px solid rgba(255,255,255,0.06)' }}>
               <div className="flex-1">
                 <div className="flex items-center gap-3">
@@ -1249,9 +1249,9 @@ export default function Analytics() {
           </div>
 
           {/* Secondary: תשלומים פתוחים */}
-          <div className="rounded-2xl overflow-hidden" style={{
-            background: totalOutstanding > 0 ? 'rgba(239,68,68,0.04)' : 'rgb(var(--bg-surface))',
-            border: `1px solid ${totalOutstanding > 0 ? 'rgba(239,68,68,0.15)' : 'rgba(255,255,255,0.07)'}`,
+          <div className="rounded overflow-hidden" style={{
+            background: totalOutstanding > 0 ? 'rgba(239,79,64,0.04)' : 'rgb(var(--bg-surface))',
+            border: `1px solid ${totalOutstanding > 0 ? 'rgba(239,79,64,0.15)' : 'rgba(255,255,255,0.07)'}`,
           }}>
             <div className="px-5 py-4" style={{ borderBottom:'1px solid rgba(255,255,255,0.06)' }}>
               <div className="flex items-center justify-between">
@@ -1271,7 +1271,7 @@ export default function Analytics() {
 
             {outstandingItems.length === 0 ? (
               <div className="px-5 py-5 flex items-center gap-3">
-                <CheckCircle2 size={18} style={{ color:'#4ade80' }} />
+                <CheckCircle2 size={18} style={{ color:'var(--st-good)' }} />
                 <span className="text-base" style={{ color:'rgba(255,255,255,0.45)' }}>כל התשלומים הושלמו ✓</span>
               </div>
             ) : (
@@ -1284,15 +1284,15 @@ export default function Analytics() {
                 {outstandingItems.map((item, i) => {
                   const overdue = item.date && new Date(item.date) < new Date();
                   return (
-                    <div key={i} className="grid px-5 py-2.5 items-center" style={{ gridTemplateColumns:'1fr 80px 88px', borderTop:'1px solid rgba(255,255,255,0.04)', background: overdue ? 'rgba(239,68,68,0.05)' : 'transparent' }}>
+                    <div key={i} className="grid px-5 py-2.5 items-center" style={{ gridTemplateColumns:'1fr 80px 88px', borderTop:'1px solid rgba(255,255,255,0.04)', background: overdue ? 'rgba(239,79,64,0.05)' : 'transparent' }}>
                       <div className="min-w-0">
                         <p className="text-sm font-semibold text-white truncate">{item.clientName}</p>
                         <p className="text-[11px]" style={{ color:'rgba(255,255,255,0.28)' }}>{item.label}</p>
                       </div>
                       <p className="text-sm font-bold" style={{ color:'#fcd34d' }}>{fmtFull(item.amount)}</p>
                       <div className="flex items-center gap-1">
-                        {overdue ? <AlertCircle size={10} style={{ color:'#fca5a5' }} /> : <Clock size={10} style={{ color:'rgba(255,255,255,0.2)' }} />}
-                        <span className="text-[11px]" style={{ color: overdue ? '#fca5a5' : 'rgba(255,255,255,0.38)' }}>{item.date ? fmtDate(item.date) : '—'}</span>
+                        {overdue ? <AlertCircle size={10} style={{ color:'var(--st-bad)' }} /> : <Clock size={10} style={{ color:'rgba(255,255,255,0.2)' }} />}
+                        <span className="text-[11px]" style={{ color: overdue ? 'var(--st-bad)' : 'rgba(255,255,255,0.38)' }}>{item.date ? fmtDate(item.date) : '—'}</span>
                       </div>
                     </div>
                   );

@@ -1,24 +1,23 @@
-// Reusable KPI tile for the dashboard. Drop real values in from fetched data.
 export default function StatCard({
   label = '[Your metric label]',
   value = '[Your metric here]',
   delta = '[+0%]',
-  deltaTone = 'neutral', // 'positive' | 'negative' | 'neutral'
+  deltaTone = 'neutral',
 }) {
-  const toneClasses = {
-    positive: 'text-emerald-600',
-    negative: 'text-rose-600',
-    neutral: 'text-slate-500',
-  }[deltaTone];
+  const toneColor = {
+    positive: 'var(--st-good)',
+    negative: 'var(--st-bad)',
+    neutral:  'var(--gray)',
+  }[deltaTone] ?? 'var(--gray)';
 
   return (
-    <div className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
-      <div className="text-base font-medium text-slate-500">{label}</div>
-      <div className="mt-2 flex items-baseline gap-2">
-        <div className="text-2xl font-semibold tracking-tight text-slate-900">
-          {value}
-        </div>
-        <div className={`text-xs font-medium ${toneClasses}`}>{delta}</div>
+    <div style={{ background: 'var(--navy-light)', border: '1px solid var(--line)', borderRadius: 'var(--radius)', padding: '20px' }}>
+      <div style={{ fontSize: 13, color: 'var(--gray)', fontWeight: 600, marginBottom: 8 }}>{label}</div>
+      <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
+        <div style={{ fontSize: 24, fontWeight: 900, color: 'var(--white)' }}>{value}</div>
+        {delta && (
+          <div style={{ fontSize: 12, fontWeight: 700, color: toneColor }}>{delta}</div>
+        )}
       </div>
     </div>
   );

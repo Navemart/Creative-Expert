@@ -257,13 +257,13 @@ function LevelCard({ level, isAdmin, data, onSaveText, onUploadImage, onRemoveIm
   const pct = lessonCount > 0 ? Math.round((completedCount / lessonCount) * 100) : 0;
 
   return (
-    <div className="group relative rounded-2xl overflow-hidden flex flex-col"
+    <div className="group relative rounded overflow-hidden flex flex-col"
       onClick={() => !repoMode && !editMode && !locked && navigate(`/training/${level.key}`)}
       style={{ width: '100%', boxShadow: '0 4px 24px rgba(0,0,0,0.35)', border: locked ? '1px solid rgba(255,255,255,0.05)' : '1px solid rgba(255,255,255,0.08)', cursor: locked ? 'default' : (repoMode || editMode ? 'default' : 'pointer'), opacity: locked ? 0.5 : 1 }}>
 
       {/* ── Illustration area ── */}
       <div ref={imgAreaRef} className="relative overflow-hidden"
-        style={{ background: level.bg, cursor: repoMode ? (dragging ? 'grabbing' : 'grab') : 'pointer', aspectRatio: '4 / 3', containerType: 'inline-size' }}
+        style={{ background: level.bg, cursor: repoMode ? (dragging ? 'grabbing' : 'grab') : 'pointer', aspectRatio: '16 / 9', containerType: 'inline-size', overflow: 'hidden' }}
         onMouseDown={onMouseDown}>
 
         {locked && (
@@ -284,7 +284,18 @@ function LevelCard({ level, isAdmin, data, onSaveText, onUploadImage, onRemoveIm
         {customImg ? (
           <img src={customImg} alt={level.name}
             className="absolute inset-0 w-full h-full object-cover"
-            style={{ objectPosition: `${imgPos.x}% ${imgPos.y}%`, userSelect: 'none', pointerEvents: 'none' }}
+            style={{ objectPosition: `${imgPos.x}% ${imgPos.y}%`, userSelect: 'none', pointerEvents: 'none', transform: 'scaleX(-1) scale(1)', transition: 'transform 0.5s ease' }}
+            ref={el => {
+              if (!el) return;
+              const card = el.closest('.group');
+              if (!card) return;
+              const enter = () => { el.style.transform = 'scaleX(-1) scale(1.04)'; };
+              const leave = () => { el.style.transform = 'scaleX(-1) scale(1)'; };
+              card.removeEventListener('mouseenter', enter);
+              card.removeEventListener('mouseleave', leave);
+              card.addEventListener('mouseenter', enter);
+              card.addEventListener('mouseleave', leave);
+            }}
             draggable={false} />
         ) : level.type === 'game' ? (
           <>
@@ -318,17 +329,12 @@ function LevelCard({ level, isAdmin, data, onSaveText, onUploadImage, onRemoveIm
           </div>
         )}
 
-        {level.badge !== null && level.badge !== undefined && (
-          <div className="absolute top-3 right-3 flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold"
-            style={{ background: 'rgba(0,0,0,0.30)', backdropFilter: 'blur(6px)', color: 'white', border: '1px solid rgba(255,255,255,0.2)' }}>
-            Level {level.badge}
-          </div>
-        )}
+        {/* badge הוסר — הכותרת בתחתית כוללת Level X */}
 
         {repoMode && (
           <div className="absolute inset-0 flex items-center justify-center pointer-events-none"
             style={{ background: 'rgba(0,0,0,0.18)' }}>
-            <div className="flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold"
+            <div className="flex items-center gap-1.5 rounded px-3 py-1.5 text-xs font-semibold"
               style={{ background: 'rgba(0,0,0,0.55)', backdropFilter: 'blur(8px)', color: 'white', border: '1px solid rgba(255,255,255,0.2)' }}>
               <Move size={12} /> גרור להזזה
             </div>
@@ -338,7 +344,7 @@ function LevelCard({ level, isAdmin, data, onSaveText, onUploadImage, onRemoveIm
         {isAdmin && (repoMode ? (
           <button onClick={e => { e.stopPropagation(); setRepoMode(false); }}
             className="absolute bottom-2 left-2 flex items-center gap-1 rounded-lg px-3 py-1 text-xs font-bold transition hover:opacity-90"
-            style={{ background: 'rgba(34,197,94,0.85)', backdropFilter: 'blur(6px)', color: 'white' }}>
+            style={{ background: 'rgba(99,204,89,0.85)', backdropFilter: 'blur(6px)', color: 'white' }}>
             ✓ סיום
           </button>
         ) : (
@@ -396,38 +402,36 @@ function LevelCard({ level, isAdmin, data, onSaveText, onUploadImage, onRemoveIm
             </div>
             <button onClick={saveEdit}
               className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition hover:opacity-90 w-full justify-center"
-              style={{ background: 'rgba(34,197,94,0.2)', border: '1px solid rgba(34,197,94,0.4)', color: '#86efac' }}>
+              style={{ background: 'rgba(99,204,89,0.2)', border: '1px solid rgba(99,204,89,0.4)', color: 'var(--st-good)' }}>
               <Check size={13} /> שמור
             </button>
           </div>
         ) : (
           <>
-            <div className="px-4 pt-2.5 pb-3">
-              {level.badge !== null && level.badge !== undefined && (
-                <span className="text-[11px] font-medium block mb-0.5" style={{ color: 'rgba(255,255,255,0.35)' }}>
-                  Level {level.badge}
-                </span>
-              )}
+            <div className="px-4 pt-3 pb-4">
               <div className="flex items-center gap-2">
-                <span className="text-xl font-bold text-white leading-tight">{displayName}</span>
-                {level.dot && <span className="text-lg leading-none">{level.dot}</span>}
+                <span className="text-xl font-bold text-white leading-tight">
+                  {level.badge !== null && level.badge !== undefined ? (
+                    <><span style={{ fontSize: '1.1em', fontWeight: 900, letterSpacing: '0.02em' }}>LEVEL {level.badge}</span>{' — '}</>
+                  ) : ''}{displayName}
+                </span>
               </div>
-              <p className="text-xs mt-1 leading-snug" style={{ color: 'rgba(255,255,255,0.4)' }}>{displayDesc}</p>
+              <p className="text-xs mt-1.5 leading-snug" style={{ color: 'rgba(255,255,255,0.4)' }}>{displayDesc}</p>
 
-              <div className="mt-3">
-                <div className="flex items-center justify-between mb-1.5">
+              <div className="mt-4">
+                <div className="flex items-center justify-between mb-2">
                   <span className="text-xs" style={{ color: 'rgba(255,255,255,0.35)' }}>
                     {lessonCount > 0 ? `${completedCount}/${lessonCount} שיעורים` : '—'}
                   </span>
                   {lessonCount > 0 && (
-                    <span className="text-xs font-semibold" style={{ color: pct > 0 ? 'rgb(var(--accent))' : 'rgba(255,255,255,0.25)' }}>
+                    <span className="text-xs font-semibold" style={{ color: pct > 0 ? 'var(--yellow)' : 'rgba(255,255,255,0.25)' }}>
                       {pct}%
                     </span>
                   )}
                 </div>
-                <div className="h-1.5 rounded-full overflow-hidden" style={{ background: 'rgba(255,255,255,0.08)' }}>
-                  <div className="h-full rounded-full transition-all duration-500"
-                    style={{ width: `${pct}%`, background: 'rgb(var(--accent))' }} />
+                <div className="h-[6px] rounded-full relative" style={{ background: 'rgba(255,255,255,0.08)' }}>
+                  <div className="absolute top-0 right-0 h-full rounded-full transition-all duration-500"
+                    style={{ width: `${pct}%`, background: 'var(--yellow)' }} />
                 </div>
               </div>
             </div>
@@ -459,10 +463,10 @@ function AddLevelCard({ onClick }) {
   return (
     <button
       onClick={onClick}
-      className="group relative rounded-2xl flex flex-col items-center justify-center transition-all hover:border-white/20"
+      className="group relative rounded flex flex-col items-center justify-center transition-all hover:border-white/20"
       style={{ width: '100%', aspectRatio: '4 / 3', border: '2px dashed rgba(255,255,255,0.12)', background: 'rgba(255,255,255,0.02)', cursor: 'pointer' }}>
       <div className="flex flex-col items-center gap-3 transition-transform group-hover:scale-105">
-        <div className="w-12 h-12 rounded-2xl flex items-center justify-center"
+        <div className="w-12 h-12 rounded flex items-center justify-center"
           style={{ background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.12)' }}>
           <Plus size={22} style={{ color: 'rgba(255,255,255,0.4)' }} />
         </div>
@@ -493,7 +497,7 @@ function AddLevelModal({ onClose, onSave }) {
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4"
       style={{ background: 'rgba(0,0,0,0.65)' }}
       onClick={e => e.target === e.currentTarget && onClose()}>
-      <div className="w-full max-w-md rounded-2xl p-6 space-y-4" dir="rtl"
+      <div className="w-full max-w-md rounded p-6 space-y-4" dir="rtl"
         style={{ background: 'rgb(var(--bg-surface))', border: '1px solid rgba(255,255,255,0.12)' }}>
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-bold text-white">הוסף שלב חדש</h2>
@@ -520,11 +524,10 @@ function AddLevelModal({ onClose, onSave }) {
         </p>
         <div className="flex gap-2 pt-1">
           <button onClick={handleSave} disabled={!name.trim() || saving}
-            className="flex items-center gap-1.5 rounded-xl px-4 py-2 text-sm font-semibold disabled:opacity-40"
-            style={{ background: 'rgb(var(--accent))', color: 'rgb(var(--accent-foreground))' }}>
+            className="flex items-center gap-1.5 rounded px-4 py-2 text-sm font-semibold disabled:opacity-40 btn-primary">
             {saving ? <Loader size={13} className="animate-spin" /> : <Plus size={13} />} צור שלב
           </button>
-          <button onClick={onClose} className="rounded-xl px-4 py-2 text-sm"
+          <button onClick={onClose} className="rounded px-4 py-2 text-sm"
             style={{ color: 'rgba(255,255,255,0.4)' }}>ביטול</button>
         </div>
       </div>
@@ -708,9 +711,11 @@ export default function ContentLibrary() {
 
   return (
     <div className="w-full space-y-6" dir="rtl">
-      <div>
-        <h1 className="text-2xl font-bold text-white">ספריית תכנים</h1>
-        <p className="text-base mt-1" style={{ color: 'rgba(255,255,255,0.4)' }}>
+      <div className="mb-2">
+        <h1 style={{ fontSize: '2.2rem', fontWeight: 900, color: 'white', lineHeight: 1.1, letterSpacing: '-0.02em', marginBottom: 4 }}>
+          ספריית תכנים
+        </h1>
+        <p className="text-sm" style={{ color: 'rgba(255,255,255,0.35)' }}>
           בחר שלב כדי להיכנס לשיעורים
         </p>
       </div>
@@ -720,7 +725,7 @@ export default function ContentLibrary() {
           <Loader size={28} className="animate-spin" style={{ color: 'rgba(255,255,255,0.3)' }} />
         </div>
       ) : (
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 w-full" dir="ltr">
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 w-full" dir="rtl">
           {orderedLevels.map((level, idx) => (
             <LevelCard
               key={level.key}
@@ -748,7 +753,7 @@ export default function ContentLibrary() {
       {/* Fixed-position ⋯ dropdown — renders outside overflow-hidden cards */}
       {moreMenu && (
         <div
-          className="fixed z-50 rounded-xl shadow-xl py-1"
+          className="fixed z-50 rounded shadow-xl py-1"
           style={{ top: moreMenu.y, left: moreMenu.x, background: 'rgb(var(--bg-chrome))', border: '1px solid rgba(255,255,255,0.12)', minWidth: 170 }}
           onClick={e => e.stopPropagation()}>
           {orderedLevels.findIndex(l => l.key === moreMenu.key) > 0 && (
@@ -776,7 +781,7 @@ function MoreMenuBtn({ icon, label, danger, onClick }) {
   return (
     <button onClick={onClick}
       className="w-full flex items-center gap-2 px-3 py-1.5 text-sm text-right transition-colors hover:bg-white/5"
-      style={{ color: danger ? '#f87171' : 'rgba(255,255,255,0.75)' }}>
+      style={{ color: danger ? 'var(--st-bad)' : 'rgba(255,255,255,0.75)' }}>
       <span className="flex-none">{icon}</span>
       {label}
     </button>

@@ -43,12 +43,12 @@ function fmt(iso) {
 function badge(event) {
   const colors = {
     page_view:         { bg: 'rgba(99,102,241,0.15)',  color: '#818cf8' },
-    deal_submitted:    { bg: 'rgba(34,197,94,0.15)',   color: '#4ade80' },
+    deal_submitted:    { bg: 'rgba(99,204,89,0.15)',   color: 'var(--st-good)' },
     monthly_submitted: { bg: 'rgba(245,158,11,0.15)',  color: '#fbbf24' },
-    win_submitted:     { bg: 'rgba(245,193,24,0.15)',  color: '#F5C118' },
-    lead_added:        { bg: 'rgba(239,68,68,0.15)',   color: '#f87171' },
+    win_submitted:     { bg: 'rgba(253,211,36,0.15)',  color: 'var(--yellow)' },
+    lead_added:        { bg: 'rgba(239,79,64,0.15)',   color: 'var(--st-bad)' },
     task_created:      { bg: 'rgba(59,130,246,0.15)',  color: '#60a5fa' },
-    task_completed:    { bg: 'rgba(16,185,129,0.15)',  color: '#34d399' },
+    task_completed:    { bg: 'rgba(16,185,129,0.15)',  color: 'var(--st-good)' },
     recording_viewed:  { bg: 'rgba(168,85,247,0.15)', color: '#c084fc' },
     summary_opened:    { bg: 'rgba(236,72,153,0.15)', color: '#f472b6' },
   };
@@ -73,15 +73,15 @@ export default function AdminEvents() {
 
   const headers = { 'x-admin-id': user?.id || '' };
 
-  const load = useCallback(async () => {
+  // load מביא מהשרת לפי event/page/תאריכים בלבד — user מסונן client-side
+  const load = useCallback(async (f = filters) => {
     setLoading(true);
     const params = new URLSearchParams();
-    if (filters.user)  params.set('user',  filters.user);
-    if (filters.event) params.set('event', filters.event);
-    if (filters.page)  params.set('page',  filters.page);
-    if (filters.from)  params.set('from',  filters.from);
-    if (filters.to)    params.set('to',    filters.to);
-    params.set('limit', '300');
+    if (f.event) params.set('event', f.event);
+    if (f.page)  params.set('page',  f.page);
+    if (f.from)  params.set('from',  f.from);
+    if (f.to)    params.set('to',    f.to);
+    params.set('limit', '500');
 
     const [evRes, stRes] = await Promise.all([
       fetch(`/api/events?${params}`, { headers }),
@@ -92,7 +92,7 @@ export default function AdminEvents() {
     setEvents(evData.events || []);
     setStats(stData?.byEvent ? stData : null);
     setLoading(false);
-  }, [filters, user?.id]);
+  }, [user?.id]);
 
   useEffect(() => { if (isAdmin) load(); }, [isAdmin, load]);
 
@@ -107,7 +107,17 @@ export default function AdminEvents() {
 
   if (!isAdmin) return <div style={{ color: 'rgba(255,255,255,0.4)', padding: 40, textAlign: 'center' }}>גישה מוגבלת</div>;
 
-  const visibleEvents = hideAdmin ? events.filter(ev => ev.clerk_user_id !== ADMIN_ID) : events;
+  const visibleEvents = events.filter(ev => {
+    if (hideAdmin && ev.clerk_user_id === ADMIN_ID) return false;
+    if (filters.user) {
+      const q = filters.user.toLowerCase();
+      const matchId    = ev.clerk_user_id?.toLowerCase().includes(q);
+      const matchName  = ev.user_info?.name?.toLowerCase().includes(q);
+      const matchEmail = ev.user_info?.email?.toLowerCase().includes(q);
+      if (!matchId && !matchName && !matchEmail) return false;
+    }
+    return true;
+  });
 
   const cell = { padding: '10px 12px', fontSize: '0.75rem', color: 'rgba(255,255,255,0.75)', borderBottom: '1px solid rgba(255,255,255,0.05)', verticalAlign: 'middle', whiteSpace: 'nowrap' };
   const th   = { ...cell, color: 'rgba(255,255,255,0.35)', fontWeight: 600, fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.05em', background: 'rgb(var(--bg-elevated))' };
@@ -128,12 +138,12 @@ export default function AdminEvents() {
         <div className="flex items-center gap-2">
           {['table', 'stats'].map(t => (
             <button key={t} onClick={() => setTab(t)}
-              style={{ padding: '6px 14px', borderRadius: 8, fontSize: '0.875rem', fontWeight: 600, cursor: 'pointer', border: '1px solid rgba(255,255,255,0.12)', background: tab === t ? 'rgba(245,193,24,0.15)' : 'transparent', color: tab === t ? '#F5C118' : 'rgba(255,255,255,0.5)' }}>
+              style={{ padding: '6px 14px', borderRadius: 8, fontSize: '0.875rem', fontWeight: 600, cursor: 'pointer', border: '1px solid rgba(255,255,255,0.12)', background: tab === t ? 'rgba(253,211,36,0.15)' : 'transparent', color: tab === t ? 'var(--yellow)' : 'rgba(255,255,255,0.5)' }}>
               {t === 'table' ? 'טבלה' : 'סטטיסטיקות'}
             </button>
           ))}
             <button onClick={() => setHideAdmin(v => !v)}
-            style={{ padding: '6px 14px', borderRadius: 8, fontSize: '0.875rem', fontWeight: 600, cursor: 'pointer', border: '1px solid rgba(255,255,255,0.12)', background: hideAdmin ? 'rgba(239,68,68,0.12)' : 'transparent', color: hideAdmin ? '#f87171' : 'rgba(255,255,255,0.5)' }}>
+            style={{ padding: '6px 14px', borderRadius: 8, fontSize: '0.875rem', fontWeight: 600, cursor: 'pointer', border: '1px solid rgba(255,255,255,0.12)', background: hideAdmin ? 'rgba(239,79,64,0.12)' : 'transparent', color: hideAdmin ? 'var(--st-bad)' : 'rgba(255,255,255,0.5)' }}>
             {hideAdmin ? 'מסתיר אדמין' : 'הצג אדמין'}
           </button>
           <button onClick={load} style={{ padding: '6px 10px', borderRadius: 8, border: '1px solid rgba(255,255,255,0.12)', background: 'transparent', color: 'rgba(255,255,255,0.5)', cursor: 'pointer', display: 'flex', alignItems: 'center' }}>
@@ -145,7 +155,7 @@ export default function AdminEvents() {
       {/* Filters */}
       <div className="flex flex-wrap gap-2 mb-4">
         {[
-          { key: 'user',  placeholder: 'User ID', width: 220 },
+          { key: 'user',  placeholder: 'שם / אימייל / User ID', width: 220 },
           { key: 'event', placeholder: 'סוג אירוע', width: 160 },
           { key: 'page',  placeholder: 'עמוד (/path)', width: 160 },
           { key: 'from',  placeholder: 'מתאריך', type: 'date', width: 150 },
@@ -156,17 +166,17 @@ export default function AdminEvents() {
             style={{ width, padding: '6px 10px', borderRadius: 8, border: '1px solid rgba(255,255,255,0.12)', background: 'rgb(var(--bg-surface))', color: 'white', fontSize: '0.75rem', outline: 'none' }}
           />
         ))}
-        <button onClick={load} style={{ padding: '6px 14px', borderRadius: 8, background: '#F5C118', color: '#13152A', fontWeight: 700, fontSize: '0.75rem', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6 }}>
+        <button onClick={() => load(filters)} style={{ padding: '6px 14px', borderRadius: 8, background: 'var(--yellow)', color: 'var(--navy)', fontWeight: 700, fontSize: '0.75rem', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6 }}>
           <Filter size={13} /> סנן
         </button>
-        <button onClick={() => { setFilters({ user: '', event: '', page: '', from: '', to: '' }); setTimeout(load, 0); }}
+        <button onClick={() => { const empty = { user: '', event: '', page: '', from: '', to: '' }; setFilters(empty); load(empty); }}
           style={{ padding: '6px 10px', borderRadius: 8, border: '1px solid rgba(255,255,255,0.12)', background: 'transparent', color: 'rgba(255,255,255,0.4)', fontSize: '0.75rem', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 4 }}>
           <X size={12} /> נקה
         </button>
       </div>
 
       {tab === 'table' && (
-        <div style={{ borderRadius: 12, border: '1px solid rgba(255,255,255,0.08)', overflow: 'hidden' }}>
+        <div style={{ borderRadius: 8, border: '1px solid rgba(255,255,255,0.08)', overflow: 'hidden' }}>
           <div style={{ overflowX: 'auto' }}>
             <table style={{ width: '100%', borderCollapse: 'collapse' }}>
               <thead>
@@ -189,7 +199,7 @@ export default function AdminEvents() {
                         <div className="flex items-center gap-2">
                           {ev.user_info.photo
                             ? <img src={ev.user_info.photo} alt="" style={{ width: 24, height: 24, borderRadius: '50%', objectFit: 'cover', flexShrink: 0 }} />
-                            : <div style={{ width: 24, height: 24, borderRadius: '50%', background: 'rgba(245,193,24,0.2)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.625rem', fontWeight: 700, color: '#F5C118', flexShrink: 0 }}>
+                            : <div style={{ width: 24, height: 24, borderRadius: '50%', background: 'rgba(253,211,36,0.2)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.625rem', fontWeight: 700, color: 'var(--yellow)', flexShrink: 0 }}>
                                 {(ev.user_info.name || '?')[0].toUpperCase()}
                               </div>
                           }
@@ -205,7 +215,7 @@ export default function AdminEvents() {
                       )}
                     </td>
                     <td style={{ ...cell, textAlign: 'center' }}>
-                      <span style={{ color: ev.ignore_on ? '#f87171' : 'rgba(255,255,255,0.25)', fontSize: '0.75rem', fontFamily: 'monospace' }}>
+                      <span style={{ color: ev.ignore_on ? 'var(--st-bad)' : 'rgba(255,255,255,0.25)', fontSize: '0.75rem', fontFamily: 'monospace' }}>
                         {String(ev.ignore_on ?? false).toUpperCase()}
                       </span>
                     </td>
@@ -251,7 +261,7 @@ export default function AdminEvents() {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
 
           {/* By event */}
-          <div style={{ borderRadius: 12, border: '1px solid rgba(255,255,255,0.08)', overflow: 'hidden' }}>
+          <div style={{ borderRadius: 8, border: '1px solid rgba(255,255,255,0.08)', overflow: 'hidden' }}>
             <div style={{ padding: '14px 16px', borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
               <h3 style={{ fontSize: '0.875rem', fontWeight: 700, color: 'white' }}>לפי סוג אירוע</h3>
             </div>
@@ -268,7 +278,7 @@ export default function AdminEvents() {
           </div>
 
           {/* By page */}
-          <div style={{ borderRadius: 12, border: '1px solid rgba(255,255,255,0.08)', overflow: 'hidden' }}>
+          <div style={{ borderRadius: 8, border: '1px solid rgba(255,255,255,0.08)', overflow: 'hidden' }}>
             <div style={{ padding: '14px 16px', borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
               <h3 style={{ fontSize: '0.875rem', fontWeight: 700, color: 'white' }}>עמודים פופולריים</h3>
             </div>
@@ -282,7 +292,7 @@ export default function AdminEvents() {
                       <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'white' }}>{count}</span>
                     </div>
                     <div style={{ height: 3, borderRadius: 2, background: 'rgba(255,255,255,0.06)' }}>
-                      <div style={{ height: '100%', borderRadius: 2, background: '#F5C118', width: `${(count / max) * 100}%` }} />
+                      <div style={{ height: '100%', borderRadius: 2, background: 'var(--yellow)', width: `${(count / max) * 100}%` }} />
                     </div>
                   </div>
                 );
@@ -292,7 +302,7 @@ export default function AdminEvents() {
 
           {/* Daily views */}
           {stats.daily.length > 0 && (
-            <div style={{ borderRadius: 12, border: '1px solid rgba(255,255,255,0.08)', overflow: 'hidden', gridColumn: '1 / -1' }}>
+            <div style={{ borderRadius: 8, border: '1px solid rgba(255,255,255,0.08)', overflow: 'hidden', gridColumn: '1 / -1' }}>
               <div style={{ padding: '14px 16px', borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
                 <h3 style={{ fontSize: '0.875rem', fontWeight: 700, color: 'white' }}>צפיות יומיות — 30 ימים אחרונים</h3>
               </div>
@@ -300,7 +310,7 @@ export default function AdminEvents() {
                 {(() => {
                   const max = Math.max(...stats.daily.map(([, c]) => c), 1);
                   return stats.daily.map(([day, count]) => (
-                    <div key={day} title={`${day}: ${count}`} style={{ flex: 1, background: '#F5C118', borderRadius: '2px 2px 0 0', opacity: 0.7, height: `${(count / max) * 100}%`, minHeight: 2 }} />
+                    <div key={day} title={`${day}: ${count}`} style={{ flex: 1, background: 'var(--yellow)', borderRadius: '2px 2px 0 0', opacity: 0.7, height: `${(count / max) * 100}%`, minHeight: 2 }} />
                   ));
                 })()}
               </div>

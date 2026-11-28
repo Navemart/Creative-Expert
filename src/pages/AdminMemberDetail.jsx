@@ -10,11 +10,11 @@ import {
 const ADMIN_ID = import.meta.env.VITE_ADMIN_USER_ID;
 
 const STATUS_META = {
-  active:    { label: 'פעיל',   color: '#22c55e' },
+  active:    { label: 'פעיל',   color: 'var(--st-good)' },
   graduated: { label: 'בוגר',   color: '#06b6d4' },
-  churned:   { label: 'עזב',    color: '#eab308' },
-  ghosted:   { label: 'נעלם',   color: '#f97316' },
-  removed:   { label: 'הוצאתי', color: '#ef4444' },
+  churned:   { label: 'עזב',    color: 'var(--st-bad)' },
+  ghosted:   { label: 'נעלם',   color: 'var(--st-warn)' },
+  removed:   { label: 'הוצאתי', color: 'var(--st-bad)' },
 };
 
 const RANK_COLORS = {
@@ -34,6 +34,8 @@ const TABS = [
   { k: 'attendance',  l: 'פגישות' },
   { k: 'confidence',  l: 'ביטחון' },
   { k: 'roadmap',     l: 'רודמאפ' },
+  { k: 'posi',        l: 'שאלוני POSI' },
+  { k: 'access',      l: 'גישה לשלבים' },
 ];
 
 function num(v) { const n = Number(v); return isNaN(n) ? 0 : n; }
@@ -88,7 +90,7 @@ function Stat({ label, value, sub, valueColor }) {
 // ── Section wrapper ────────────────────────────────────────────
 function Section({ title, children, action }) {
   return (
-    <div style={{ borderRadius: 12, border, overflow: 'hidden' }}>
+    <div style={{ borderRadius: 8, border, overflow: 'hidden' }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 16px', borderBottom: border, background: 'rgba(255,255,255,0.02)' }}>
         <p style={{ fontSize: '0.75rem', fontWeight: 700, color: muted, textTransform: 'uppercase', letterSpacing: '0.07em', margin: 0 }}>{title}</p>
         {action}
@@ -117,9 +119,9 @@ function OverviewTab({ student, adminNotes, setAdminNotes, saveAdminNotes, savin
         {/* Big stats row */}
         <Section title="נתונים עסקיים — חודש אחרון">
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 20, paddingTop: 4 }}>
-            <Stat label="הכנסה" value={fmt(curIncome)} valueColor="#F5C118"
+            <Stat label="הכנסה" value={fmt(curIncome)} valueColor="var(--yellow)"
               sub={pct != null ? `${pct > 0 ? '↑' : '↓'} ${Math.abs(pct)}% מהחודש הקודם` : null} />
-            <Stat label="רווח נטו" value={fmt(curNet)} valueColor={curNet >= 0 ? '#4fc38a' : '#ff5a72'}
+            <Stat label="רווח נטו" value={fmt(curNet)} valueColor={curNet >= 0 ? 'var(--st-good)' : 'var(--st-bad)'}
               sub={`הוצאות: ${fmt(curExp)}`} />
             <Stat label="ממוצע" value={fmt(avgIncome)} sub={`${sorted.length} חודשים`} />
             <Stat label="שיא" value={fmt(Math.max(0, ...sorted.map(m => num(m.total_income || m.amount))))} />
@@ -133,7 +135,7 @@ function OverviewTab({ student, adminNotes, setAdminNotes, saveAdminNotes, savin
               <Stat label="לידים"        value={latest.leads              ?? '—'} />
               <Stat label="שיחות נקבעו"  value={latest.sales_calls_set    ?? '—'} />
               <Stat label="הגיעו"        value={latest.sales_calls_showed ?? '—'} />
-              <Stat label="נסגרו"        value={latest.closings_count     ?? '—'} valueColor="#F5C118" />
+              <Stat label="נסגרו"        value={latest.closings_count     ?? '—'} valueColor="var(--yellow)" />
             </div>
           </Section>
         )}
@@ -149,13 +151,13 @@ function OverviewTab({ student, adminNotes, setAdminNotes, saveAdminNotes, savin
                 return (
                   <div key={i} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '11px 0', borderBottom: i < 5 ? border : 'none' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                      <div style={{ width: 7, height: 7, borderRadius: '50%', background: '#4fc38a', flexShrink: 0 }} />
+                      <div style={{ width: 7, height: 7, borderRadius: '50%', background: 'var(--st-good)', flexShrink: 0 }} />
                       <span style={{ fontSize: '0.875rem', color: white }}>{fmtMonth(m.month)}</span>
-                      {m.current_rank && <span style={{ fontSize: '0.625rem', fontWeight: 700, color: RANK_COLORS[m.current_rank] || muted, background: (RANK_COLORS[m.current_rank] || muted) + '18', padding: '1px 7px', borderRadius: 10 }}>{m.current_rank}</span>}
+                      {m.current_rank && <span style={{ fontSize: '0.625rem', fontWeight: 700, color: RANK_COLORS[m.current_rank] || muted, background: (RANK_COLORS[m.current_rank] || muted) + '18', padding: '1px 7px', borderRadius: 8 }}>{m.current_rank}</span>}
                     </div>
                     <div style={{ display: 'flex', gap: 20, textAlign: 'left' }}>
-                      <span style={{ fontSize: '0.875rem', fontWeight: 700, color: '#F5C118' }}>{fmt(inc)}</span>
-                      <span style={{ fontSize: '0.75rem', color: net >= 0 ? '#4fc38a' : '#ff5a72', fontWeight: 600 }}>{fmt(net)} נטו</span>
+                      <span style={{ fontSize: '0.875rem', fontWeight: 700, color: 'var(--yellow)' }}>{fmt(inc)}</span>
+                      <span style={{ fontSize: '0.75rem', color: net >= 0 ? 'var(--st-good)' : 'var(--st-bad)', fontWeight: 600 }}>{fmt(net)} נטו</span>
                     </div>
                   </div>
                 );
@@ -181,7 +183,7 @@ function OverviewTab({ student, adminNotes, setAdminNotes, saveAdminNotes, savin
 
       {/* Right column: admin notes */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-        <Section title="הערות אדמין" action={<span style={{ fontSize: '0.625rem', color: savingNotes ? '#F5C118' : muted }}>{savingNotes ? 'שומר...' : 'פרטי — התלמיד לא רואה'}</span>}>
+        <Section title="הערות אדמין" action={<span style={{ fontSize: '0.625rem', color: savingNotes ? 'var(--yellow)' : muted }}>{savingNotes ? 'שומר...' : 'פרטי — התלמיד לא רואה'}</span>}>
           <textarea
             value={adminNotes}
             onChange={e => setAdminNotes(e.target.value)}
@@ -217,7 +219,7 @@ function MonthlyDetail({ sub }) {
       { label: 'הוצאות תוכנה',      value: fmt(sub.software_expenses) },
       { label: 'הוצאות משתנות',     value: fmt(sub.variable_expenses) },
       { label: 'פרסום ממומן',        value: fmt(sub.paid_ads) },
-      { label: 'רווח נטו',          value: fmt(net), highlight: net >= 0 ? '#4fc38a' : '#ff5a72' },
+      { label: 'רווח נטו',          value: fmt(net), highlight: net >= 0 ? 'var(--st-good)' : 'var(--st-bad)' },
     ]},
     { title: 'מכירות', items: [
       { label: 'לידים',              value: sub.leads ?? '—' },
@@ -263,7 +265,7 @@ function MonthlyDetail({ sub }) {
   ].filter(f => f.value);
 
   return (
-    <div style={{ padding: '20px 18px', background: 'rgba(245,193,24,0.03)', borderTop: '1px solid rgba(245,193,24,0.15)' }}>
+    <div style={{ padding: '20px 18px', background: 'rgba(253,211,36,0.03)', borderTop: '1px solid rgba(253,211,36,0.15)' }}>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 20, marginBottom: textFields.length ? 20 : 0 }}>
         {sections.map(sec => (
           <div key={sec.title}>
@@ -345,7 +347,7 @@ function MonthlyTab({ student }) {
   const COLS = ['חודש', 'הכנסה', 'הוצאות', 'רווח נטו', 'לידים', 'הגיעו', 'נסגרו', 'עוקבים', 'דרגה'];
 
   return (
-    <div style={{ borderRadius: 12, border, overflow: 'hidden' }}>
+    <div style={{ borderRadius: 8, border, overflow: 'hidden' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', padding: '12px 18px', borderBottom: border, background: 'rgba(255,255,255,0.02)' }}>
         <p style={{ fontSize: '0.75rem', fontWeight: 700, color: muted, textTransform: 'uppercase', letterSpacing: '0.07em', margin: 0 }}>נתונים חודשיים</p>
         <span style={{ fontSize: '0.75rem', color: muted }}>{submittedCount} / {expectedCount} הוגשו</span>
@@ -367,20 +369,20 @@ function MonthlyTab({ student }) {
           <div key={m} style={{ borderBottom: i < rows.length - 1 ? border : 'none' }}>
             <div
               onClick={() => hasSub && setExpandedMonth(isOpen ? null : m)}
-              style={{ display: 'grid', gridTemplateColumns: '150px repeat(8, 1fr)', padding: '12px 18px', background: isOpen ? 'rgba(245,193,24,0.05)' : missing ? 'rgba(239,68,68,0.03)' : 'transparent', alignItems: 'center', cursor: hasSub ? 'pointer' : 'default' }}
-              onMouseEnter={e => { if (hasSub) e.currentTarget.style.background = isOpen ? 'rgba(245,193,24,0.07)' : 'rgba(255,255,255,0.03)'; }}
-              onMouseLeave={e => { e.currentTarget.style.background = isOpen ? 'rgba(245,193,24,0.05)' : missing ? 'rgba(239,68,68,0.03)' : 'transparent'; }}
+              style={{ display: 'grid', gridTemplateColumns: '150px repeat(8, 1fr)', padding: '12px 18px', background: isOpen ? 'rgba(253,211,36,0.05)' : missing ? 'rgba(239,79,64,0.03)' : 'transparent', alignItems: 'center', cursor: hasSub ? 'pointer' : 'default' }}
+              onMouseEnter={e => { if (hasSub) e.currentTarget.style.background = isOpen ? 'rgba(253,211,36,0.07)' : 'rgba(255,255,255,0.03)'; }}
+              onMouseLeave={e => { e.currentTarget.style.background = isOpen ? 'rgba(253,211,36,0.05)' : missing ? 'rgba(239,79,64,0.03)' : 'transparent'; }}
             >
-              <span style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.875rem', fontWeight: 600, color: missing ? 'rgba(239,68,68,0.55)' : white }}>
+              <span style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.875rem', fontWeight: 600, color: missing ? 'rgba(239,79,64,0.55)' : white }}>
                 {hasSub && <ChevronRight size={13} style={{ transform: isOpen ? 'rotate(90deg)' : 'none', transition: 'transform 0.15s', color: muted, flexShrink: 0 }} />}
                 {fmtMonth(m)}
               </span>
               {missing
-                ? <span style={{ fontSize: '0.75rem', color: 'rgba(239,68,68,0.4)', gridColumn: '2 / -1' }}>לא הוגש</span>
+                ? <span style={{ fontSize: '0.75rem', color: 'rgba(239,79,64,0.4)', gridColumn: '2 / -1' }}>לא הוגש</span>
                 : <>
-                    <span style={{ fontSize: '0.875rem', fontWeight: 700, color: '#F5C118' }}>{fmt(income)}</span>
+                    <span style={{ fontSize: '0.875rem', fontWeight: 700, color: 'var(--yellow)' }}>{fmt(income)}</span>
                     <span style={{ fontSize: '0.875rem', color: dim }}>{fmt(exp)}</span>
-                    <span style={{ fontSize: '0.875rem', fontWeight: 600, color: net >= 0 ? '#4fc38a' : '#ff5a72' }}>{fmt(net)}</span>
+                    <span style={{ fontSize: '0.875rem', fontWeight: 600, color: net >= 0 ? 'var(--st-good)' : 'var(--st-bad)' }}>{fmt(net)}</span>
                     <span style={{ fontSize: '0.875rem', color: dim }}>{sub.leads ?? '—'}</span>
                     <span style={{ fontSize: '0.875rem', color: dim }}>{sub.sales_calls_showed ?? '—'}</span>
                     <span style={{ fontSize: '0.875rem', color: dim }}>{sub.closings_count ?? '—'}</span>
@@ -500,14 +502,14 @@ function WinsTab({ student }) {
   ].sort((a, b) => b.key.localeCompare(a.key));
 
   return (
-    <div style={{ borderRadius: 12, border, overflow: 'hidden' }}>
+    <div style={{ borderRadius: 8, border, overflow: 'hidden' }}>
       {/* Header */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 18px', borderBottom: border, background: 'rgba(255,255,255,0.02)' }}>
         <p style={{ fontSize: '0.75rem', fontWeight: 700, color: muted, textTransform: 'uppercase', letterSpacing: '0.07em', margin: 0 }}>נצחונות שבועיים</p>
         <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
-          <span style={{ fontSize: '0.75rem', color: '#4fc38a', fontWeight: 600 }}>{onTime} בזמן</span>
-          {late > 0 && <span style={{ fontSize: '0.75rem', color: '#f97316', fontWeight: 600 }}>{late} באיחור</span>}
-          {missing > 0 && <span style={{ fontSize: '0.75rem', color: 'rgba(239,68,68,0.7)', fontWeight: 600 }}>{missing} חסר</span>}
+          <span style={{ fontSize: '0.75rem', color: 'var(--st-good)', fontWeight: 600 }}>{onTime} בזמן</span>
+          {late > 0 && <span style={{ fontSize: '0.75rem', color: 'var(--st-warn)', fontWeight: 600 }}>{late} באיחור</span>}
+          {missing > 0 && <span style={{ fontSize: '0.75rem', color: 'rgba(239,79,64,0.7)', fontWeight: 600 }}>{missing} חסר</span>}
           <span style={{ fontSize: '0.75rem', color: muted }}>/ {weeks.length}</span>
         </div>
       </div>
@@ -536,8 +538,8 @@ function WinsTab({ student }) {
               // Skip: not yet past deadline, no submission, in expected range
               if (expected && !win && !pastDeadline) return null;
 
-              const rowBg = isMissing ? 'rgba(239,68,68,0.05)' : isExp ? 'rgba(245,193,24,0.06)' : 'transparent';
-              const sideBar = isMissing ? '3px solid rgba(239,68,68,0.5)' : isLate ? '3px solid rgba(249,115,22,0.5)' : isExp ? '3px solid rgba(245,193,24,0.5)' : '3px solid transparent';
+              const rowBg = isMissing ? 'rgba(239,79,64,0.05)' : isExp ? 'rgba(253,211,36,0.06)' : 'transparent';
+              const sideBar = isMissing ? '3px solid rgba(239,79,64,0.5)' : isLate ? '3px solid rgba(255,146,39,0.5)' : isExp ? '3px solid rgba(253,211,36,0.5)' : '3px solid transparent';
 
               return (
                 <>
@@ -545,16 +547,16 @@ function WinsTab({ student }) {
                     key={weekKey}
                     onClick={() => win && setExpandedIdx(isExp ? null : i)}
                     style={{ background: rowBg, cursor: win ? 'pointer' : 'default', borderBottom: (isExp && win) ? 'none' : border, borderRight: sideBar, transition: 'background 0.12s' }}
-                    onMouseEnter={e => { if (win) e.currentTarget.style.background = isExp ? 'rgba(245,193,24,0.08)' : 'rgba(255,255,255,0.03)'; }}
+                    onMouseEnter={e => { if (win) e.currentTarget.style.background = isExp ? 'rgba(253,211,36,0.08)' : 'rgba(255,255,255,0.03)'; }}
                     onMouseLeave={e => { e.currentTarget.style.background = rowBg; }}
                   >
-                    <td style={{ ...tdStyle, color: isMissing ? 'rgba(239,68,68,0.7)' : muted, fontWeight: 600, fontSize: '0.75rem', whiteSpace: 'nowrap' }}>
+                    <td style={{ ...tdStyle, color: isMissing ? 'rgba(239,79,64,0.7)' : muted, fontWeight: 600, fontSize: '0.75rem', whiteSpace: 'nowrap' }}>
                       {fmtWeek(weekKey)}
                     </td>
                     <td style={{ ...tdStyle }}>
-                      {isMissing && <span style={{ fontSize: '0.7rem', fontWeight: 700, color: 'rgba(239,68,68,0.7)', background: 'rgba(239,68,68,0.1)', padding: '2px 8px', borderRadius: 6 }}>חסר</span>}
-                      {isLate    && <span style={{ fontSize: '0.7rem', fontWeight: 700, color: '#f97316', background: 'rgba(249,115,22,0.1)', padding: '2px 8px', borderRadius: 6 }}>איחר</span>}
-                      {isOnTime  && <span style={{ fontSize: '0.7rem', fontWeight: 700, color: '#4fc38a', background: 'rgba(79,195,138,0.1)', padding: '2px 8px', borderRadius: 6 }}>✓</span>}
+                      {isMissing && <span style={{ fontSize: '0.7rem', fontWeight: 700, color: 'var(--st-bad)', background: 'rgba(239,79,64,0.1)', padding: '2px 8px', borderRadius: 8 }}>חסר</span>}
+                      {isLate    && <span style={{ fontSize: '0.7rem', fontWeight: 700, color: 'var(--st-warn)', background: 'rgba(255,146,39,0.1)', padding: '2px 8px', borderRadius: 8 }}>איחר</span>}
+                      {isOnTime  && <span style={{ fontSize: '0.7rem', fontWeight: 700, color: 'var(--st-good)', background: 'rgba(99,204,89,0.1)', padding: '2px 8px', borderRadius: 8 }}>✓</span>}
                       {!expected && win && <span style={{ fontSize: '0.7rem', fontWeight: 700, color: '#a78bfa', background: 'rgba(167,139,250,0.1)', padding: '2px 8px', borderRadius: 6 }}>בונוס</span>}
                     </td>
                     <td style={{ ...tdStyle, color: isMissing ? 'rgba(255,255,255,0.2)' : white }}>
@@ -568,7 +570,7 @@ function WinsTab({ student }) {
                     </td>
                   </tr>
                   {isExp && win && (
-                    <tr key={weekKey + '_exp'} style={{ background: 'rgba(245,193,24,0.04)', borderBottom: border }}>
+                    <tr key={weekKey + '_exp'} style={{ background: 'rgba(253,211,36,0.04)', borderBottom: border }}>
                       <td colSpan={5} style={{ padding: '14px 18px' }}>
                         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                           {[['נצחון 1', win.win_1], ['נצחון 2', win.win_2], ['נצחון 3', win.win_3], ['פוקוס שבוע הבא', win.focus_next_week], ['חוסם', win.blocker]]
@@ -600,10 +602,10 @@ function DealsTab({ student }) {
   if (!deals.length) return <Empty text="אין עסקאות עדיין" />;
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 0, borderRadius: 12, border, overflow: 'hidden' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 0, borderRadius: 8, border, overflow: 'hidden' }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 18px', borderBottom: border, background: 'rgba(255,255,255,0.02)' }}>
         <p style={{ fontSize: '0.75rem', fontWeight: 700, color: muted, textTransform: 'uppercase', letterSpacing: '0.07em', margin: 0 }}>עסקאות — {deals.length}</p>
-        <span style={{ fontSize: '0.875rem', fontWeight: 700, color: '#4fc38a' }}>סה״כ {fmt(total)}</span>
+        <span style={{ fontSize: '0.875rem', fontWeight: 700, color: 'var(--st-good)' }}>סה״כ {fmt(total)}</span>
       </div>
       {deals.map((d, i) => (
         <div key={i} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 18px', borderBottom: i < deals.length - 1 ? border : 'none' }}>
@@ -615,7 +617,7 @@ function DealsTab({ student }) {
             </div>
           </div>
           <div style={{ textAlign: 'left' }}>
-            <p style={{ fontSize: '1rem', fontWeight: 900, color: '#4fc38a', margin: 0 }}>{fmt(d.total_amount)}</p>
+            <p style={{ fontSize: '1rem', fontWeight: 900, color: 'var(--st-good)', margin: 0 }}>{fmt(d.total_amount)}</p>
             {d.received_amount && <p style={{ fontSize: '0.75rem', color: muted, margin: '2px 0 0' }}>נכנס: {fmt(d.received_amount)}</p>}
           </div>
         </div>
@@ -626,9 +628,9 @@ function DealsTab({ student }) {
 
 // ── Tab: ביטחון ─────────────────────────────────────────────────
 const CONFIDENCE_SERIES = [
-  { key: 'business_confidence', label: 'עסקי',    color: '#F5C118' },
+  { key: 'business_confidence', label: 'עסקי',    color: 'var(--yellow)' },
   { key: 'content_confidence',  label: 'תוכן',    color: '#3b82f6' },
-  { key: 'sales_confidence',    label: 'מכירות',  color: '#22c55e' },
+  { key: 'sales_confidence',    label: 'מכירות',  color: 'var(--st-good)' },
 ];
 
 const HE_MONTHS = ['ינו','פבר','מרץ','אפר','מאי','יונ','יול','אוג','ספט','אוק','נוב','דצ'];
@@ -642,7 +644,7 @@ function fmtReportMonth(m) {
 function CustomTooltip({ active, payload, label }) {
   if (!active || !payload?.length) return null;
   return (
-    <div style={{ background: 'rgb(30,32,50)', border: '1px solid rgba(255,255,255,0.12)', borderRadius: 10, padding: '10px 14px', direction: 'rtl' }}>
+    <div style={{ background: 'var(--navy-light)', border: '1px solid rgba(255,255,255,0.12)', borderRadius: 8, padding: '10px 14px', direction: 'rtl' }}>
       <p style={{ margin: '0 0 6px', fontSize: '0.75rem', color: 'rgba(255,255,255,0.5)' }}>{label}</p>
       {payload.map(p => (
         <div key={p.dataKey} style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 3 }}>
@@ -741,10 +743,10 @@ function ConfidenceTab({ student }) {
           const first = vals[0];
           const diff  = last - first;
           return (
-            <div key={s.key} style={{ background: 'rgba(255,255,255,0.04)', borderRadius: 12, padding: '16px 18px', border: `1px solid ${s.color}30` }}>
+            <div key={s.key} style={{ background: 'rgba(255,255,255,0.04)', borderRadius: 8, padding: '16px 18px', border: `1px solid ${s.color}30` }}>
               <p style={{ margin: '0 0 6px', fontSize: '0.75rem', color: 'rgba(255,255,255,0.4)' }}>{s.label}</p>
               <p style={{ margin: '0 0 4px', fontSize: '1.75rem', fontWeight: 700, color: s.color }}>{last}<span style={{ fontSize: '0.875rem', fontWeight: 400, color: 'rgba(255,255,255,0.3)' }}>/10</span></p>
-              <p style={{ margin: 0, fontSize: '0.75rem', color: diff > 0 ? '#22c55e' : diff < 0 ? '#ef4444' : 'rgba(255,255,255,0.3)' }}>
+              <p style={{ margin: 0, fontSize: '0.75rem', color: diff > 0 ? 'var(--st-good)' : diff < 0 ? 'var(--st-bad)' : 'rgba(255,255,255,0.3)' }}>
                 {diff > 0 ? `↑ +${diff}` : diff < 0 ? `↓ ${diff}` : '— ללא שינוי'} מאז ההתחלה
               </p>
             </div>
@@ -780,7 +782,7 @@ function AttendanceTab({ student }) {
     </div>
   );
   if (error) return (
-    <div style={{ padding: '60px 0', textAlign: 'center', color: 'rgba(239,68,68,0.6)', fontSize: '0.875rem' }}>{error}</div>
+    <div style={{ padding: '60px 0', textAlign: 'center', color: 'rgba(239,79,64,0.6)', fontSize: '0.875rem' }}>{error}</div>
   );
   if (!meetings?.length) return (
     <div style={{ padding: '60px 0', textAlign: 'center', color: muted, fontSize: '0.875rem' }}>אין פגישות מינואר 2026</div>
@@ -810,12 +812,12 @@ function AttendanceTab({ student }) {
       {/* Summary */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 12 }}>
         {[
-          { label: 'הגיע', value: attended, color: '#4fc38a' },
-          { label: 'לא הגיע', value: missed,   color: '#ef4444' },
+          { label: 'הגיע', value: attended, color: 'var(--st-good)' },
+          { label: 'לא הגיע', value: missed,   color: 'var(--st-bad)' },
           { label: 'סה״כ',   value: meetings.length - unknown, color: white },
-          { label: 'אחוז נוכחות', value: `${pct}%`, color: pct >= 70 ? '#4fc38a' : pct >= 40 ? '#f97316' : '#ef4444' },
+          { label: 'אחוז נוכחות', value: `${pct}%`, color: pct >= 70 ? 'var(--st-good)' : pct >= 40 ? 'var(--st-warn)' : 'var(--st-bad)' },
         ].map(({ label, value, color }) => (
-          <div key={label} style={{ borderRadius: 12, border, padding: '14px 18px', background: 'rgba(255,255,255,0.02)' }}>
+          <div key={label} style={{ borderRadius: 8, border, padding: '14px 18px', background: 'rgba(255,255,255,0.02)' }}>
             <p style={{ fontSize: '0.75rem', color: muted, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', margin: '0 0 6px' }}>{label}</p>
             <p style={{ fontSize: '1.5rem', fontWeight: 900, color, margin: 0, lineHeight: 1 }}>{value}</p>
           </div>
@@ -823,7 +825,7 @@ function AttendanceTab({ student }) {
       </div>
 
       {/* Table */}
-      <div style={{ borderRadius: 12, border, overflow: 'hidden' }}>
+      <div style={{ borderRadius: 8, border, overflow: 'hidden' }}>
         <div style={{ overflowX: 'auto' }}>
           <table style={{ width: '100%', borderCollapse: 'collapse' }}>
             <thead>
@@ -837,8 +839,8 @@ function AttendanceTab({ student }) {
               {meetings.filter(m => m.attended !== null).map((m, i, arr) => {
                 const isAtt    = m.attended === true;
                 const isMissed = m.attended === false;
-                const rowBg    = isMissed ? 'rgba(239,68,68,0.04)' : 'transparent';
-                const sideBar  = isMissed ? '3px solid rgba(239,68,68,0.4)' : '3px solid rgba(79,195,138,0.4)';
+                const rowBg    = isMissed ? 'rgba(239,79,64,0.04)' : 'transparent';
+                const sideBar  = isMissed ? '3px solid rgba(239,79,64,0.4)' : '3px solid rgba(99,204,89,0.4)';
                 const date     = new Date(m.start_time).toLocaleDateString('he-IL', { day: 'numeric', month: 'numeric', year: '2-digit' });
 
                 return (
@@ -846,8 +848,8 @@ function AttendanceTab({ student }) {
                     <td style={{ ...tdStyle, color: muted, fontSize: '0.75rem', whiteSpace: 'nowrap' }}>{date}</td>
                     <td style={{ ...tdStyle, color: white }}>{m.topic}</td>
                     <td style={tdStyle}>
-                      {isAtt    && <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#4fc38a', background: 'rgba(79,195,138,0.1)', padding: '2px 10px', borderRadius: 6 }}>הגיע ✓</span>}
-                      {isMissed && <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#ef4444', background: 'rgba(239,68,68,0.1)', padding: '2px 10px', borderRadius: 6 }}>לא הגיע</span>}
+                      {isAtt    && <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--st-good)', background: 'rgba(99,204,89,0.1)', padding: '2px 10px', borderRadius: 8 }}>הגיע ✓</span>}
+                      {isMissed && <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--st-bad)', background: 'rgba(239,79,64,0.1)', padding: '2px 10px', borderRadius: 8 }}>לא הגיע</span>}
                     </td>
                   </tr>
                 );
@@ -879,18 +881,18 @@ function RoadmapTab({ student, roadmap }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
       {/* Overall */}
-      <div style={{ padding: '14px 18px', borderRadius: 12, border, background: 'rgba(255,255,255,0.02)' }}>
+      <div style={{ padding: '14px 18px', borderRadius: 8, border, background: 'rgba(255,255,255,0.02)' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 10 }}>
           <span style={{ fontSize: '0.75rem', fontWeight: 700, color: muted, textTransform: 'uppercase', letterSpacing: '0.07em' }}>התקדמות כללית</span>
           <span style={{ fontSize: '0.875rem', fontWeight: 700, color: white }}>{totalDone}/{allTasks.length} ({totalPct}%)</span>
         </div>
         <div style={{ height: 4, borderRadius: 2, background: 'rgba(255,255,255,0.08)' }}>
-          <div style={{ height: '100%', borderRadius: 2, background: '#F5C118', width: `${totalPct}%`, transition: 'width 0.4s' }} />
+          <div style={{ height: '100%', borderRadius: 2, background: 'var(--yellow)', width: `${totalPct}%`, transition: 'width 0.4s' }} />
         </div>
       </div>
 
       {/* Phases */}
-      <div style={{ borderRadius: 12, border, overflow: 'hidden' }}>
+      <div style={{ borderRadius: 8, border, overflow: 'hidden' }}>
         {phases.map((phase, pi) => {
           const weeks    = [...(weeksMap[phase.id] || [])].sort((a, b) => a.sort_order - b.sort_order);
           const pTasks   = weeks.flatMap(w => tasksMap[w.id] || []);
@@ -905,7 +907,7 @@ function RoadmapTab({ student, roadmap }) {
                   {isOpen ? <ChevronDown size={13} style={{ color: muted }} /> : <ChevronRight size={13} style={{ color: muted }} />}
                   <span style={{ fontSize: '0.875rem', fontWeight: 700, color: white }}>{phase.title}</span>
                 </div>
-                <span style={{ fontSize: '0.75rem', color: pDone === pTasks.length && pTasks.length > 0 ? '#4fc38a' : muted, fontWeight: 600 }}>
+                <span style={{ fontSize: '0.75rem', color: pDone === pTasks.length && pTasks.length > 0 ? 'var(--st-good)' : muted, fontWeight: 600 }}>
                   {pDone}/{pTasks.length}
                 </span>
               </button>
@@ -921,7 +923,7 @@ function RoadmapTab({ student, roadmap }) {
                         return (
                           <div key={task.id} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                             {done
-                              ? <CheckSquare size={13} style={{ color: '#4fc38a', flexShrink: 0 }} />
+                              ? <CheckSquare size={13} style={{ color: 'var(--st-good)', flexShrink: 0 }} />
                               : <Square size={13} style={{ color: 'rgba(255,255,255,0.15)', flexShrink: 0 }} />}
                             <span style={{ fontSize: '0.75rem', color: done ? dim : 'rgba(255,255,255,0.3)' }}>{task.title}</span>
                           </div>
@@ -954,13 +956,13 @@ function RankPicker({ value, autoRank, onChange, saving }) {
   return (
     <div style={{ position: 'relative' }}>
       <button onClick={() => setOpen(o => !o)} disabled={saving}
-        style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '5px 12px', borderRadius: 20, border: `1px solid ${color}55`, background: color + '18', cursor: 'pointer' }}>
+        style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '5px 12px', borderRadius: 8, border: `1px solid ${color}55`, background: color + '18', cursor: 'pointer' }}>
         <span style={{ fontSize: '0.75rem', fontWeight: 700, color }}>{saving ? 'שומר...' : display}</span>
         {isAuto && <span style={{ fontSize: '0.5625rem', color: color + 'aa', fontWeight: 600 }}>אוטו׳</span>}
         <ChevronDown size={11} style={{ color: color + '80' }} />
       </button>
       {open && (
-        <div style={{ position: 'absolute', top: 'calc(100% + 6px)', right: 0, background: 'rgb(var(--bg-chrome))', border: '1px solid rgba(255,255,255,0.12)', borderRadius: 10, minWidth: 180, boxShadow: '0 12px 40px rgba(0,0,0,0.7)', zIndex: 200, overflow: 'hidden' }}>
+        <div style={{ position: 'absolute', top: 'calc(100% + 6px)', right: 0, background: 'rgb(var(--bg-chrome))', border: '1px solid rgba(255,255,255,0.12)', borderRadius: 8, minWidth: 180, boxShadow: 'var(--shadow)', zIndex: 200, overflow: 'hidden' }}>
           <button onClick={() => { onChange(null); setOpen(false); }}
             style={{ width: '100%', textAlign: 'right', padding: '10px 14px', fontSize: '0.75rem', color: 'rgba(255,255,255,0.4)', background: !value ? 'rgba(255,255,255,0.05)' : 'transparent', border: 'none', cursor: 'pointer', borderBottom: '1px solid rgba(255,255,255,0.05)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <span>אוטומטי ({autoRank || 'TRAINEE'})</span>
@@ -989,13 +991,13 @@ function StatusPicker({ value, onChange, saving }) {
   return (
     <div style={{ position: 'relative' }}>
       <button onClick={() => setOpen(o => !o)} disabled={saving}
-        style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '5px 12px', borderRadius: 20, border: `1px solid ${cur.color}55`, background: cur.color + '18', cursor: 'pointer' }}>
+        style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '5px 12px', borderRadius: 8, border: `1px solid ${cur.color}55`, background: cur.color + '18', cursor: 'pointer' }}>
         <span style={{ width: 6, height: 6, borderRadius: '50%', background: cur.color }} />
         <span style={{ fontSize: '0.75rem', fontWeight: 700, color: cur.color }}>{saving ? 'שומר...' : cur.label}</span>
         <ChevronDown size={11} style={{ color: cur.color + '80' }} />
       </button>
       {open && (
-        <div style={{ position: 'absolute', top: 'calc(100% + 6px)', right: 0, background: 'rgb(var(--bg-chrome))', border: '1px solid rgba(255,255,255,0.12)', borderRadius: 10, minWidth: 130, boxShadow: '0 12px 40px rgba(0,0,0,0.7)', zIndex: 200, overflow: 'hidden' }}>
+        <div style={{ position: 'absolute', top: 'calc(100% + 6px)', right: 0, background: 'rgb(var(--bg-chrome))', border: '1px solid rgba(255,255,255,0.12)', borderRadius: 8, minWidth: 130, boxShadow: 'var(--shadow)', zIndex: 200, overflow: 'hidden' }}>
           {Object.entries(STATUS_META).map(([k, v]) => (
             <button key={k} onClick={() => { onChange(k); setOpen(false); }}
               style={{ width: '100%', textAlign: 'right', padding: '10px 14px', fontSize: '0.75rem', fontWeight: 700, color: v.color, background: k === value ? v.color + '12' : 'transparent', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 8, borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
@@ -1155,7 +1157,7 @@ export default function AdminMemberDetail() {
       {/* Header */}
       <div style={{ display: 'flex', alignItems: 'flex-start', gap: 20, marginBottom: 28, paddingBottom: 24, borderBottom: border }}>
         {/* Photo */}
-        <div style={{ width: 88, height: 88, borderRadius: 12, overflow: 'hidden', flexShrink: 0, border }}>
+        <div style={{ width: 88, height: 88, borderRadius: 8, overflow: 'hidden', flexShrink: 0, border }}>
           <Photo name={student.name} src={photoSrc} />
         </div>
 
@@ -1180,7 +1182,7 @@ export default function AdminMemberDetail() {
               />
               {savingEnrolled && <span style={{ fontSize: '0.625rem', color: muted }}>שומר...</span>}
             </span>
-            {student.total_paid  && <span style={{ fontSize: '0.75rem', color: '#4fc38a', fontWeight: 700 }}>שילם {fmt(student.total_paid)}</span>}
+            {student.total_paid  && <span style={{ fontSize: '0.75rem', color: 'var(--st-good)', fontWeight: 700 }}>שילם {fmt(student.total_paid)}</span>}
           </div>
         </div>
 
@@ -1189,9 +1191,9 @@ export default function AdminMemberDetail() {
           const trackedDeals = (student.deals || []).filter(d => (d.created_at || '') >= '2025-12');
           const totalIncome = trackedDeals.reduce((s, d) => s + num(d.total_amount), 0);
           return (
-            <div style={{ flexShrink: 0, padding: '14px 18px', borderRadius: 10, border, minWidth: 160 }}>
+            <div style={{ flexShrink: 0, padding: '14px 18px', borderRadius: 8, border, minWidth: 160 }}>
               <p style={{ fontSize: '0.625rem', fontWeight: 700, color: muted, textTransform: 'uppercase', letterSpacing: '0.07em', margin: '0 0 10px' }}>סה״כ מאז הצטרפות</p>
-              <p style={{ fontSize: '1.5rem', fontWeight: 900, color: '#F5C118', margin: '0 0 4px' }}>{fmt(totalIncome)}</p>
+              <p style={{ fontSize: '1.5rem', fontWeight: 900, color: 'var(--yellow)', margin: '0 0 4px' }}>{fmt(totalIncome)}</p>
               <p style={{ fontSize: '0.75rem', color: muted, margin: 0 }}>{trackedDeals.length} עסקאות (דצמבר 25 →)</p>
             </div>
           );
@@ -1203,8 +1205,8 @@ export default function AdminMemberDetail() {
         {TABS.map(t => (
           <button key={t.k} onClick={() => setTab(t.k)}
             style={{ padding: '9px 18px', fontSize: '0.875rem', fontWeight: tab === t.k ? 700 : 500, background: 'none', border: 'none', cursor: 'pointer',
-              borderBottom: `2px solid ${tab === t.k ? '#F5C118' : 'transparent'}`,
-              color: tab === t.k ? '#F5C118' : muted,
+              borderBottom: `2px solid ${tab === t.k ? 'var(--yellow)' : 'transparent'}`,
+              color: tab === t.k ? 'var(--yellow)' : muted,
               marginBottom: -1, transition: 'all 0.12s' }}>
             {t.l}
           </button>
@@ -1219,6 +1221,367 @@ export default function AdminMemberDetail() {
       {tab === 'attendance'  && <AttendanceTab  student={student} />}
       {tab === 'confidence'  && <ConfidenceTab  student={student} />}
       {tab === 'roadmap'    && <RoadmapTab    student={student} roadmap={roadmap} />}
+      {tab === 'posi'       && <POSITab       student={student} />}
+      {tab === 'access'     && <ModuleAccessPanel student={student} />}
     </div>
   );
 }
+
+// ── Tab: שאלוני POSI + גישה לשלבים ───────────────────────────────────────
+
+const SOURCE_LABELS = {
+  initial:       'ברירת מחדל',
+  posi_approval: 'אישור POSI',
+  manual:        'ידני',
+  migration:     'מיגרציה',
+};
+
+function ModuleAccessPanel({ student }) {
+  const [data,     setData]    = useState(null);
+  const [loading,  setLoading] = useState(true);
+  const [toggling, setToggling] = useState({});
+
+  useEffect(() => { load(); }, [student?.id]);
+
+  async function load() {
+    setLoading(true);
+    const res = await fetch(`/api/posi/admin/student/${student.id}/access`, {
+      headers: { 'x-admin-id': ADMIN_ID || '' },
+    });
+    setLoading(false);
+    if (!res.ok) return;
+    setData(await res.json());
+  }
+
+  async function enablePOSI() {
+    const firstMod = data?.modules?.[0];
+    if (!firstMod) return;
+    setToggling(t => ({ ...t, [firstMod.key]: true }));
+    await fetch(`/api/posi/admin/grant/${student.id}/${firstMod.key}`, {
+      method: 'POST',
+      headers: { 'x-admin-id': ADMIN_ID || '', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ reason: 'initial' }),
+    });
+    setToggling(t => ({ ...t, [firstMod.key]: false }));
+    load();
+  }
+
+  async function toggle(moduleKey, currentlyGranted) {
+    setToggling(t => ({ ...t, [moduleKey]: true }));
+    if (currentlyGranted) {
+      await fetch(`/api/posi/admin/grant/${student.id}/${moduleKey}`, {
+        method: 'DELETE', headers: { 'x-admin-id': ADMIN_ID || '' },
+      });
+    } else {
+      await fetch(`/api/posi/admin/grant/${student.id}/${moduleKey}`, {
+        method: 'POST',
+        headers: { 'x-admin-id': ADMIN_ID || '', 'Content-Type': 'application/json' },
+        body: JSON.stringify({ reason: 'manual' }),
+      });
+    }
+    setToggling(t => ({ ...t, [moduleKey]: false }));
+    load();
+  }
+
+  if (loading) return <div style={{ padding: '16px 0', color: 'rgba(255,255,255,0.3)', fontSize: 13 }}>טוען...</div>;
+  if (!data) return null;
+
+  const { legacy, access, modules } = data;
+  const accessMap = Object.fromEntries((access || []).map(a => [a.module_key, a]));
+  const openCount = (access || []).length;
+
+  return (
+    <div>
+      {/* Mode bar */}
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16, padding: '10px 14px', borderRadius: 8, background: legacy ? 'rgba(255,255,255,0.03)' : 'rgba(253,211,36,0.06)', border: `1px solid ${legacy ? 'rgba(255,255,255,0.08)' : 'rgba(253,211,36,0.2)'}` }}>
+        <div>
+          <span style={{ fontSize: 13, fontWeight: 700, color: legacy ? 'rgba(255,255,255,0.5)' : 'var(--yellow)' }}>
+            {legacy ? 'משתמש legacy — רואה הכל' : 'מצב POSI פעיל'}
+          </span>
+          <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.3)', marginTop: 2 }}>
+            {legacy ? 'אין שורות בטבלת module_access — גישה חופשית לכל השלבים' : `${openCount} שלבים פתוחים מתוך ${modules.length}`}
+          </div>
+        </div>
+        {legacy && (
+          <button onClick={enablePOSI}
+            style={{ padding: '7px 14px', borderRadius: 8, background: 'rgba(253,211,36,0.15)', border: '1px solid rgba(253,211,36,0.35)', color: 'var(--yellow)', cursor: 'pointer', fontSize: 12, fontWeight: 700, whiteSpace: 'nowrap' }}>
+            הפעל מצב POSI
+          </button>
+        )}
+      </div>
+
+      {/* Compact table */}
+      {!legacy && (
+        <div>
+          {/* Column headers */}
+          <div style={{ display: 'grid', gridTemplateColumns: '32px 1fr 110px 68px 48px', gap: 0, padding: '0 12px 6px', fontSize: 11, color: 'rgba(255,255,255,0.28)', fontWeight: 600, letterSpacing: 0.3, direction: 'rtl' }}>
+            <span style={{ textAlign: 'center' }}>#</span>
+            <span>שלב</span>
+            <span>מקור הגישה</span>
+            <span style={{ textAlign: 'center' }}>מצב</span>
+            <span></span>
+          </div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            {modules.map((mod, idx) => {
+              const acc       = accessMap[mod.key];
+              const isGranted = !!acc;
+              const isBusy    = toggling[mod.key];
+              const source    = acc ? (SOURCE_LABELS[acc.granted_reason] || acc.granted_reason) : '—';
+              return (
+                <div key={mod.key} style={{ display: 'grid', gridTemplateColumns: '32px 1fr 110px 68px 48px', gap: 0, alignItems: 'center', minHeight: 56, padding: '0 12px', borderRadius: 8, background: isGranted ? 'rgba(99,204,89,0.04)' : 'rgba(255,255,255,0.02)', border: `1px solid ${isGranted ? 'rgba(99,204,89,0.1)' : 'rgba(255,255,255,0.05)'}`, transition: 'background 0.15s', direction: 'rtl' }}>
+                  {/* Row number */}
+                  <span style={{ fontSize: 12, fontWeight: 700, color: 'rgba(255,255,255,0.22)', textAlign: 'center' }}>{idx + 1}</span>
+                  {/* Module name */}
+                  <div style={{ fontSize: 13, fontWeight: 600, color: isGranted ? 'rgba(255,255,255,0.88)' : 'rgba(255,255,255,0.38)', paddingRight: 4, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    {mod.title}
+                  </div>
+                  {/* Source */}
+                  <span style={{ fontSize: 11, color: acc ? 'rgba(255,255,255,0.4)' : 'rgba(255,255,255,0.18)', paddingRight: 4 }}>{source}</span>
+                  {/* Status badge */}
+                  <div style={{ display: 'flex', justifyContent: 'center' }}>
+                    <span style={{ fontSize: 11, fontWeight: 700, padding: '2px 8px', borderRadius: 8, background: isGranted ? 'rgba(99,204,89,0.15)' : 'rgba(255,255,255,0.06)', color: isGranted ? 'var(--st-good)' : 'rgba(255,255,255,0.28)', border: `1px solid ${isGranted ? 'rgba(99,204,89,0.28)' : 'rgba(255,255,255,0.08)'}` }}>
+                      {isGranted ? 'פתוח' : 'נעול'}
+                    </span>
+                  </div>
+                  {/* Toggle switch */}
+                  <div style={{ display: 'flex', justifyContent: 'center' }}>
+                    <button
+                      onClick={() => toggle(mod.key, isGranted)}
+                      disabled={isBusy}
+                      title={isGranted ? 'נעל שלב' : 'פתח שלב'}
+                      style={{ width: 36, height: 20, borderRadius: 999, border: 'none', cursor: isBusy ? 'default' : 'pointer', opacity: isBusy ? 0.4 : 1, background: isGranted ? 'var(--st-good)' : 'rgba(255,255,255,0.14)', position: 'relative', transition: 'background 0.2s', flexShrink: 0, padding: 0 }}>
+                      <div style={{ width: 14, height: 14, borderRadius: '50%', background: 'white', position: 'absolute', top: 3, right: isGranted ? 3 : 19, transition: 'right 0.2s' }} />
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {legacy && (
+        <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.3)', lineHeight: 1.6, padding: '10px 0' }}>
+          לחץ "הפעל מצב POSI" כדי לעבור למצב שבו הגישה לשלבים נשלטת ידנית. <br />
+          פעולה זו תפתח אוטומטית את השלב הראשון ותנעל את השאר.
+        </div>
+      )}
+    </div>
+  );
+}
+
+const POSI_STATUS_META = {
+  not_started: { label: 'לא התחיל',      color: 'rgba(255,255,255,0.3)',  bg: 'rgba(255,255,255,0.05)' },
+  draft:       { label: 'טיוטה',          color: 'var(--yellow)',          bg: 'rgba(253,211,36,0.1)'  },
+  submitted:   { label: 'ממתין לבדיקה',  color: '#60a5fa',                bg: 'rgba(96,165,250,0.1)'  },
+  approved:    { label: 'אושר',           color: 'var(--st-good)',         bg: 'rgba(99,204,89,0.1)'   },
+  rejected:    { label: 'הוחזר לתיקון',  color: 'var(--st-bad)',          bg: 'rgba(239,79,64,0.1)'   },
+};
+
+function POSITab({ student }) {
+  const [submissions, setSubmissions] = useState([]);
+  const [loading, setLoading]         = useState(true);
+  const [selected, setSelected]       = useState(null); // { submissionId } for review panel
+  const [submDetail, setSubmDetail]   = useState(null);
+  const [loadingDetail, setLoadingDetail] = useState(false);
+  const [feedback, setFeedback]       = useState('');
+  const [showFeedback, setShowFeedback] = useState(false);
+  const [acting, setActing]           = useState(false);
+  const [pendingCount, setPendingCount] = useState(0);
+
+  useEffect(() => { load(); }, [student?.id]);
+
+  async function load() {
+    setLoading(true);
+    const res = await fetch(`/api/posi/admin/student/${student.id}/submissions`, {
+      headers: { 'x-admin-id': ADMIN_ID || '' },
+    });
+    setLoading(false);
+    if (!res.ok) return;
+    const data = await res.json();
+    setSubmissions(data.submissions || []);
+    setPendingCount((data.submissions || []).filter(s => s.status === 'submitted').length);
+  }
+
+  async function openSubmission(subId) {
+    setLoadingDetail(true);
+    setSelected(subId);
+    setShowFeedback(false);
+    setFeedback('');
+    const res = await fetch(`/api/posi/admin/submission/${subId}`, {
+      headers: { 'x-admin-id': ADMIN_ID || '' },
+    });
+    setLoadingDetail(false);
+    if (!res.ok) return;
+    const data = await res.json();
+    setSubmDetail(data);
+  }
+
+  async function approve() {
+    if (!selected || acting) return;
+    setActing(true);
+    await fetch(`/api/posi/admin/submission/${selected}/approve`, {
+      method: 'POST', headers: { 'x-admin-id': ADMIN_ID || '', 'Content-Type': 'application/json' },
+    });
+    setActing(false);
+    setSelected(null);
+    setSubmDetail(null);
+    load();
+  }
+
+  async function reject() {
+    if (!selected || acting) return;
+    setActing(true);
+    await fetch(`/api/posi/admin/submission/${selected}/reject`, {
+      method: 'POST',
+      headers: { 'x-admin-id': ADMIN_ID || '', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ feedback }),
+    });
+    setActing(false);
+    setSelected(null);
+    setSubmDetail(null);
+    load();
+  }
+
+  async function grantAccess(moduleKey) {
+    await fetch(`/api/posi/admin/grant/${student.id}/${moduleKey}`, {
+      method: 'POST', headers: { 'x-admin-id': ADMIN_ID || '' },
+    });
+  }
+
+  if (loading) return <div style={{ padding: 24, color: 'rgba(255,255,255,0.3)', fontSize: 14 }}>טוען...</div>;
+
+  const muted = 'rgba(255,255,255,0.4)';
+  const border = '1px solid rgba(255,255,255,0.08)';
+
+  return (
+    <div>
+      <div style={{ display: 'flex', gap: 20, minHeight: 300 }}>
+      {/* List */}
+      <div style={{ flex: 1, minWidth: 0 }}>
+        {submissions.length === 0 ? (
+          <p style={{ color: muted, fontSize: 14 }}>אין שאלונים עדיין לתלמיד זה.</p>
+        ) : (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            {submissions.map(s => {
+              const meta = POSI_STATUS_META[s.status] || POSI_STATUS_META.not_started;
+              return (
+                <div key={s.module_key}
+                  style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 14px', borderRadius: 8, background: 'rgba(255,255,255,0.03)', border }}>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ fontSize: 14, fontWeight: 600, color: 'white', marginBottom: 2 }}>{s.module_title}</div>
+                    {s.submission?.submitted_at && (
+                      <div style={{ fontSize: 12, color: muted }}>
+                        הוגש: {new Date(s.submission.submitted_at).toLocaleDateString('he-IL')}
+                        {s.submission.attempt_number > 1 && ` · ניסיון ${s.submission.attempt_number}`}
+                      </div>
+                    )}
+                  </div>
+                  <span style={{ padding: '3px 10px', borderRadius: 8, fontSize: 11, fontWeight: 700, background: meta.bg, color: meta.color, border: `1px solid ${meta.color}30` }}>
+                    {meta.label}
+                  </span>
+                  {s.submission && (
+                    <button onClick={() => openSubmission(s.submission.id)}
+                      style={{ padding: '5px 12px', borderRadius: 7, background: 'rgba(255,255,255,0.07)', color: 'white', border, cursor: 'pointer', fontSize: 12, fontWeight: 600, whiteSpace: 'nowrap' }}>
+                      צפה בתשובות
+                    </button>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      {/* Detail panel */}
+      {selected && (
+        <div style={{ width: 420, flexShrink: 0, background: 'rgba(255,255,255,0.03)', border, borderRadius: 8, padding: 20, maxHeight: 600, overflowY: 'auto' }}>
+          {loadingDetail ? (
+            <p style={{ color: muted, fontSize: 14 }}>טוען...</p>
+          ) : submDetail ? (
+            <>
+              <div style={{ marginBottom: 16 }}>
+                <div style={{ fontSize: 15, fontWeight: 700, color: 'white' }}>{submDetail.module_title}</div>
+                <div style={{ fontSize: 12, color: muted, marginTop: 2 }}>
+                  {new Date(submDetail.submission.submitted_at).toLocaleDateString('he-IL', { day: 'numeric', month: 'long', year: 'numeric' })}
+                </div>
+              </div>
+
+              {/* Q&A */}
+              {(submDetail.questions || []).map((q, i) => {
+                const ans = submDetail.submission.answers?.[q.id];
+                return (
+                  <div key={q.id} style={{ marginBottom: 14, paddingBottom: 14, borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
+                    <p style={{ fontSize: 13, fontWeight: 700, color: 'rgba(255,255,255,0.75)', margin: '0 0 8px' }}>
+                      {i + 1}. {q.question_text}
+                    </p>
+                    {q.question_type === 'text' && (
+                      <p style={{ fontSize: 13, color: 'rgba(255,255,255,0.6)', margin: 0, padding: '8px 10px', background: 'rgba(255,255,255,0.04)', borderRadius: 7 }}>
+                        {ans || '—'}
+                      </p>
+                    )}
+                    {['radio','checkbox'].includes(q.question_type) && (
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
+                        {(q.options || []).map(opt => {
+                          const selected = q.question_type === 'radio' ? ans === opt.id : (Array.isArray(ans) && ans.includes(opt.id));
+                          return (
+                            <div key={opt.id} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '5px 8px', borderRadius: 6, background: selected ? 'rgba(253,211,36,0.08)' : 'transparent' }}>
+                              <div style={{ width: 10, height: 10, borderRadius: q.question_type === 'radio' ? '50%' : 2, flexShrink: 0, background: selected ? 'var(--yellow)' : 'rgba(255,255,255,0.15)' }} />
+                              <span style={{ fontSize: 13, color: selected ? 'var(--yellow)' : 'rgba(255,255,255,0.5)' }}>{opt.text}</span>
+                              {opt.correct && <span style={{ fontSize: 10, color: 'var(--st-good)', marginRight: 'auto' }}>✓ נכון</span>}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+
+              {/* Actions */}
+              {submDetail.submission.status === 'submitted' && (
+                <div style={{ marginTop: 16 }}>
+                  {showFeedback ? (
+                    <div style={{ marginBottom: 12 }}>
+                      <textarea value={feedback} onChange={e => setFeedback(e.target.value)}
+                        placeholder="כתוב משוב לתלמיד..." dir="rtl" rows={3}
+                        style={{ width: '100%', boxSizing: 'border-box', background: 'rgba(255,255,255,0.05)', border, borderRadius: 8, padding: '8px 10px', fontSize: 13, color: 'white', outline: 'none', fontFamily: 'inherit', resize: 'vertical' }} />
+                      <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
+                        <button onClick={reject} disabled={acting}
+                          style={{ flex: 1, padding: '9px', borderRadius: 8, background: 'rgba(239,79,64,0.15)', color: 'var(--st-bad)', border: '1px solid rgba(239,79,64,0.3)', cursor: 'pointer', fontSize: 13, fontWeight: 700 }}>
+                          החזר לתיקון
+                        </button>
+                        <button onClick={() => setShowFeedback(false)}
+                          style={{ padding: '9px 14px', borderRadius: 8, background: 'rgba(255,255,255,0.05)', color: muted, border, cursor: 'pointer', fontSize: 13 }}>
+                          ביטול
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div style={{ display: 'flex', gap: 8 }}>
+                      <button onClick={approve} disabled={acting}
+                        style={{ flex: 1, padding: '10px', borderRadius: 8, background: 'rgba(99,204,89,0.15)', color: 'var(--st-good)', border: '1px solid rgba(99,204,89,0.3)', cursor: 'pointer', fontSize: 13, fontWeight: 700 }}>
+                        ✓ אשר שלב ופתח הבא
+                      </button>
+                      <button onClick={() => setShowFeedback(true)}
+                        style={{ padding: '10px 14px', borderRadius: 8, background: 'rgba(239,79,64,0.1)', color: 'var(--st-bad)', border: '1px solid rgba(239,79,64,0.2)', cursor: 'pointer', fontSize: 13, fontWeight: 600 }}>
+                        החזר
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              <button onClick={() => { setSelected(null); setSubmDetail(null); }}
+                style={{ marginTop: 12, width: '100%', padding: '7px', borderRadius: 7, background: 'transparent', color: muted, border, cursor: 'pointer', fontSize: 12 }}>
+                סגור
+              </button>
+            </>
+          ) : null}
+        </div>
+      )}
+    </div>
+    </div>
+  );
+}
+

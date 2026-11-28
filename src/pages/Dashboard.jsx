@@ -15,10 +15,10 @@ import {
 
 // ── Rank / segment config ─────────────────────────────────────
 const SEGMENTS = [
-  { label: 'TRAINEE',        min: 0,     max: 5000,  color: '#ef4444' },
-  { label: 'CREW',           min: 5000,  max: 10000, color: '#f97316' },
+  { label: 'TRAINEE',        min: 0,     max: 5000,  color: 'var(--st-bad)' },
+  { label: 'CREW',           min: 5000,  max: 10000, color: 'var(--st-warn)' },
   { label: 'SECOND OFFICER', min: 10000, max: 15000, color: '#eab308' },
-  { label: 'CO-PILOT',       min: 15000, max: 20000, color: '#22c55e' },
+  { label: 'CO-PILOT',       min: 15000, max: 20000, color: 'var(--st-good)' },
   { label: 'CAPTAIN',        min: 20000, max: 30000, color: '#06b6d4' },
   { label: 'EXPERT',         min: 30000, max: 35000, color: '#a855f7' },
 ];
@@ -26,7 +26,7 @@ const MAX_BAR = 35000;
 
 const FLYWHEEL_STAGES = [
   {
-    key: 'building', label: 'בונה', dots: '🔴🔴', color: '#ef4444',
+    key: 'building', label: 'בונה', dots: '🔴🔴', color: 'var(--st-bad)',
     subtitle: 'אין עדיין הצעה שמוכרת ואין עדיין זרימת פניות',
     requirements: [{ label: 'הצעה שמוכרת', ok: false }, { label: 'זרימת פניות', ok: false }],
     tags: ['הצעה אחת', 'מכירה ראשונה', 'תיעוד'],
@@ -38,7 +38,7 @@ const FLYWHEEL_STAGES = [
     tags: ['ערוץ אחד', 'פעולה שבועית', 'מעקב'],
   },
   {
-    key: 'spinning', label: 'מסתובב', dots: '🟢🟢', color: '#22c55e',
+    key: 'spinning', label: 'מסתובב', dots: '🟢🟢', color: 'var(--st-good)',
     subtitle: 'הצעה שעובדת וגם זרימת פניות',
     requirements: [{ label: 'הצעה שמוכרת', ok: true }, { label: 'זרימת פניות', ok: true }],
     tags: ['מיפוי תהליך', 'תבנות עבודה', 'תקרת לקוחות'],
@@ -112,7 +112,7 @@ function contrastText(hex) {
   const g = parseInt(hex.slice(3,5),16);
   const b = parseInt(hex.slice(5,7),16);
   const luminance = (0.299*r + 0.587*g + 0.114*b) / 255;
-  return luminance > 0.55 ? '#13152A' : '#ffffff';
+  return luminance > 0.55 ? 'var(--navy)' : '#ffffff';
 }
 
 function getSegmentFill(segment, current) {
@@ -142,7 +142,7 @@ function ProgressBar({ current, best, rankAmount, monthsCount, sectionLabel, cur
 
   return (
     <div
-      className="rounded-2xl px-6 py-4"
+      className="rounded px-6 py-4"
       style={{ background: 'rgb(var(--bg-surface))', border: '1px solid rgba(255,255,255,0.08)' }}
     >
       {/* Header */}
@@ -164,8 +164,8 @@ function ProgressBar({ current, best, rankAmount, monthsCount, sectionLabel, cur
             )}
             {best > 0 && best !== current && (
               <div className="absolute bottom-0 flex flex-col items-center" style={{ left: `${bestPct}%`, transform: 'translateX(-50%)' }}>
-                <span className="text-xs font-bold leading-none" style={{ color: '#F5C118' }}>₪{(best / 1000).toFixed(1)}K</span>
-                <div className="h-2 w-px mt-0.5" style={{ background: '#F5C118', opacity: 0.7 }} />
+                <span className="text-xs font-bold leading-none" style={{ color: 'var(--yellow)' }}>₪{(best / 1000).toFixed(1)}K</span>
+                <div className="h-2 w-px mt-0.5" style={{ background: 'var(--yellow)', opacity: 0.7 }} />
               </div>
             )}
           </div>
@@ -183,9 +183,9 @@ function ProgressBar({ current, best, rankAmount, monthsCount, sectionLabel, cur
         {/* Best dot — מאחורה */}
         {best > 0 && best !== current && (
           <div className="absolute top-1/2 group" style={{ left: `${bestPct}%`, transform: 'translate(-50%, -50%)', zIndex: 1 }}>
-            <div className="h-5 w-5 rounded-full border-2 shadow-lg cursor-default" style={{ background: '#F5C118', borderColor: '#F5C118' }} />
+            <div className="h-5 w-5 rounded-full border-2 shadow-lg cursor-default" style={{ background: 'var(--yellow)', borderColor: 'var(--yellow)' }} />
             <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-2 py-1 rounded-md text-[11px] font-semibold whitespace-nowrap opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity"
-              style={{ background: '#1c1c2e', border: '1px solid rgba(255,255,255,0.15)', color: 'rgba(255,255,255,0.85)' }}>
+              style={{ background: 'var(--navy-light)', border: '1px solid rgba(255,255,255,0.15)', color: 'rgba(255,255,255,0.85)' }}>
               {bestLabel}
             </div>
           </div>
@@ -196,7 +196,7 @@ function ProgressBar({ current, best, rankAmount, monthsCount, sectionLabel, cur
           <div className="absolute top-1/2 group" style={{ left: `${currentPct}%`, transform: 'translate(-50%, -50%)', zIndex: 2 }}>
             <div className="h-6 w-6 rounded-full border-2 border-white shadow-lg cursor-default" style={{ background: currentRankDisplay.color }} />
             <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-2 py-1 rounded-md text-[11px] font-semibold whitespace-nowrap opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity"
-              style={{ background: '#1c1c2e', border: '1px solid rgba(255,255,255,0.15)', color: 'rgba(255,255,255,0.85)' }}>
+              style={{ background: 'var(--navy-light)', border: '1px solid rgba(255,255,255,0.15)', color: 'rgba(255,255,255,0.85)' }}>
               {currentLabel}
             </div>
           </div>
@@ -248,9 +248,9 @@ const minput = {
   outline: 'none', fontFamily: 'inherit', boxSizing: 'border-box',
 };
 
-function MSection({ icon, label, color = '#F5C118', children }) {
+function MSection({ icon, label, color = 'var(--yellow)', children }) {
   return (
-    <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.07)', borderRadius: 16, padding: '20px 20px 16px', marginBottom: 0 }}>
+    <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.07)', borderRadius: 8, padding: '20px 20px 16px', marginBottom: 0 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 16 }}>
         <span style={{ fontSize: '1.125rem' }}>{icon}</span>
         <span style={{ fontSize: '0.8125rem', fontWeight: 700, color, textTransform: 'uppercase', letterSpacing: '0.05em' }}>{label}</span>
@@ -273,7 +273,7 @@ function MField({ label, hint, required, children, full }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 5, gridColumn: full ? '1 / -1' : undefined }}>
       <label style={{ fontSize: '1rem', fontWeight: 400, color: 'rgba(255,255,255,0.82)' }}>
-        {label}{required && <span style={{ color: '#f87171', marginRight: 3 }}>*</span>}
+        {label}{required && <span style={{ color: 'var(--st-bad)', marginRight: 3 }}>*</span>}
       </label>
       {hint && <p style={{ fontSize: '0.6875rem', color: 'rgba(255,255,255,0.25)', marginTop: -2 }}>{hint}</p>}
       {children}
@@ -303,7 +303,7 @@ function MRow({ label, hint, required, children }) {
     <div style={{ display: 'grid', gridTemplateColumns: '1fr minmax(80px, 128px)', alignItems: 'center', gap: 12 }}>
       <div>
         <p style={{ fontSize: '1rem', fontWeight: 400, color: 'rgba(255,255,255,0.82)', margin: 0 }}>
-          {label}{required && <span style={{ color: '#f87171', marginRight: 3 }}>*</span>}
+          {label}{required && <span style={{ color: 'var(--st-bad)', marginRight: 3 }}>*</span>}
         </p>
         {hint && <p style={{ fontSize: '0.6875rem', color: 'rgba(255,255,255,0.35)', margin: '2px 0 0' }}>{hint}</p>}
       </div>
@@ -322,26 +322,26 @@ if (typeof document !== 'undefined' && !document.getElementById('mslider-style')
     .mslider { -webkit-appearance:none; appearance:none; width:100%; height:6px;
       border-radius:99px; outline:none; cursor:pointer; }
     .mslider::-webkit-slider-thumb { -webkit-appearance:none; appearance:none;
-      width:22px; height:22px; border-radius:50%; background:#F5C118;
-      border:3px solid #fff; box-shadow:0 0 14px rgba(245,193,24,0.65),0 2px 6px rgba(0,0,0,0.4);
+      width:22px; height:22px; border-radius:50%; background:#FDD324;
+      border:3px solid #fff; box-shadow:0 0 14px rgba(253,211,36,0.65),0 2px 6px rgba(0,0,0,0.4);
       cursor:pointer; transition:transform 0.1s; }
     .mslider::-webkit-slider-thumb:hover { transform:scale(1.15); }
     .mslider::-moz-range-thumb { width:22px; height:22px; border-radius:50%;
-      background:#F5C118; border:3px solid #fff; box-shadow:0 0 14px rgba(245,193,24,0.65);
+      background:#FDD324; border:3px solid #fff; box-shadow:0 0 14px rgba(253,211,36,0.65);
       cursor:pointer; }
   `;
   document.head.appendChild(s);
 }
 
 function sliderColor(v, min, max) {
-  if (v <= 0) return '#ef4444';
+  if (v <= 0) return 'var(--st-bad)';
   const t = (v - min) / (max - min); // 0→1
   // red → yellow → orange → green
   const stops = [
-    [0,    [239, 68,  68 ]],  // red
-    [0.33, [249,115,  22 ]],  // orange
-    [0.66, [234,179,   8 ]],  // yellow
-    [1,    [ 34,197,  94 ]],  // green
+    [0,    [239,  79,  64]],  // --st-bad
+    [0.33, [255, 146,  39]],  // --st-warn
+    [0.66, [253, 211,  36]],  // --yellow
+    [1,    [ 99, 204,  89]],  // --st-good
   ];
   let lo = stops[0], hi = stops[stops.length - 1];
   for (let i = 0; i < stops.length - 1; i++) {
@@ -358,7 +358,7 @@ function MSlider({ value, onChange, min = 1, max = 10 }) {
   const pct = v > 0 ? ((v - min) / (max - min)) * 100 : 0;
   const trackRef = useRef(null);
   const color = sliderColor(v, min, max);
-  const ACCENT = v > 0 ? color : '#F5C118';
+  const ACCENT = v > 0 ? color : 'var(--yellow)';
 
   function calcValue(clientX) {
     const rect = trackRef.current?.getBoundingClientRect();
@@ -475,8 +475,8 @@ function RatingRow({ value, onChange }) {
         <button key={n} type="button" onClick={() => onChange(String(n))}
           className="h-8 w-8 rounded-md text-sm font-semibold transition"
           style={{
-            background: String(value) === String(n) ? '#F5C118' : 'rgb(var(--bg-elevated))',
-            color:      String(value) === String(n) ? '#13152A'  : 'rgba(255,255,255,0.5)',
+            background: String(value) === String(n) ? 'var(--yellow)' : 'rgb(var(--bg-elevated))',
+            color:      String(value) === String(n) ? 'var(--navy)'  : 'rgba(255,255,255,0.5)',
             border:     '1px solid rgba(255,255,255,0.1)',
           }}>
           {n}
@@ -550,14 +550,14 @@ function RankInfoButton() {
         title="לחץ למידע על הדרגות"
         className="group"
         style={{ width: 16, height: 16, borderRadius: '50%', border: '1.5px solid #F5C118', background: 'transparent', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, transition: 'background 0.15s' }}
-        onMouseEnter={e => { e.currentTarget.style.background = '#F5C118'; e.currentTarget.querySelector('span').style.color = '#13152A'; }}
-        onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.querySelector('span').style.color = '#F5C118'; }}
+        onMouseEnter={e => { e.currentTarget.style.background = 'var(--yellow)'; e.currentTarget.querySelector('span').style.color = 'var(--navy)'; }}
+        onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.querySelector('span').style.color = 'var(--yellow)'; }}
       >
-        <span style={{ fontSize: '0.5625rem', fontWeight: 800, color: '#F5C118', lineHeight: 1 }}>?</span>
+        <span style={{ fontSize: '0.5625rem', fontWeight: 800, color: 'var(--yellow)', lineHeight: 1 }}>?</span>
       </button>
       {open && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.65)', backdropFilter: 'blur(6px)' }} onClick={() => setOpen(false)}>
-          <div dir="rtl" className="rounded-2xl p-6 w-full max-w-md" style={{ background: 'rgb(var(--bg-elevated))', border: '1px solid rgba(255,255,255,0.12)', boxShadow: '0 24px 60px rgba(0,0,0,0.7)' }} onClick={e => e.stopPropagation()}>
+          <div dir="rtl" className="rounded p-6 w-full max-w-md" style={{ background: 'rgb(var(--bg-elevated))', border: '1px solid rgba(255,255,255,0.12)', boxShadow: '0 24px 60px rgba(0,0,0,0.7)' }} onClick={e => e.stopPropagation()}>
             {/* Header */}
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
               <h3 style={{ fontSize: '0.9375rem', fontWeight: 800, color: 'white', margin: 0 }}>איך עובדות הדרגות?</h3>
@@ -581,10 +581,10 @@ function RankInfoButton() {
             <p style={{ fontSize: '0.6875rem', fontWeight: 700, color: 'rgba(255,255,255,0.3)', textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 10 }}>טבלת הדרגות</p>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
               {[
-                { label: 'TRAINEE',        range: '₪0 – ₪5K',    color: '#ef4444' },
-                { label: 'CREW',           range: '₪5K – ₪10K',  color: '#f97316' },
+                { label: 'TRAINEE',        range: '₪0 – ₪5K',    color: 'var(--st-bad)' },
+                { label: 'CREW',           range: '₪5K – ₪10K',  color: 'var(--st-warn)' },
                 { label: 'SECOND OFFICER', range: '₪10K – ₪15K', color: '#eab308' },
-                { label: 'CO-PILOT',       range: '₪15K – ₪20K', color: '#22c55e' },
+                { label: 'CO-PILOT',       range: '₪15K – ₪20K', color: 'var(--st-good)' },
                 { label: 'CAPTAIN',        range: '₪20K – ₪30K', color: '#06b6d4' },
                 { label: 'EXPERT',         range: '₪30K+',        color: '#a855f7' },
               ].map(({ label, range, color }) => (
@@ -605,7 +605,7 @@ function SubmitBtn({ onClick, children }) {
   return (
     <button
       onClick={onClick}
-      className="w-full rounded-lg py-2.5 text-sm font-semibold transition hover:opacity-90 bg-accent text-accent-foreground"
+      className="w-full rounded-lg py-2.5 text-sm font-semibold transition hover:opacity-90 btn-yellow"
     >
       {children}
     </button>
@@ -674,7 +674,7 @@ function FormConfigEditor({ onClose }) {
 
   return (
     <div style={{ position:'fixed', inset:0, zIndex:200, background:'rgba(0,0,0,0.85)', display:'flex', alignItems:'center', justifyContent:'center', padding:16 }}>
-      <div style={{ width:'100%', maxWidth:560, maxHeight:'90vh', display:'flex', flexDirection:'column', background:'rgb(var(--bg-surface))', border:'1px solid rgba(255,255,255,0.12)', borderRadius:20 }}>
+      <div style={{ width:'100%', maxWidth:560, maxHeight:'90vh', display:'flex', flexDirection:'column', background:'rgb(var(--bg-surface))', border:'1px solid rgba(255,255,255,0.12)', borderRadius:8 }}>
         {/* Header */}
         <div style={{ padding:'18px 20px 14px', borderBottom:'1px solid rgba(255,255,255,0.07)', display:'flex', alignItems:'center', justifyContent:'space-between', flexShrink:0 }}>
           <div>
@@ -698,7 +698,7 @@ function FormConfigEditor({ onClose }) {
                     opacity: field.enabled ? 1 : 0.5,
                   }}>
                     {/* Toggle */}
-                    <button type="button" onClick={() => toggle(field.key)} style={{ background:'none', border:'none', cursor:'pointer', color: field.enabled ? '#F5C118' : 'rgba(255,255,255,0.25)', display:'flex', flexShrink:0, padding:0 }}>
+                    <button type="button" onClick={() => toggle(field.key)} style={{ background:'none', border:'none', cursor:'pointer', color: field.enabled ? 'var(--yellow)' : 'rgba(255,255,255,0.25)', display:'flex', flexShrink:0, padding:0 }}>
                       {field.enabled ? <ToggleRight size={22} /> : <ToggleLeft size={22} />}
                     </button>
                     {/* Label */}
@@ -707,7 +707,7 @@ function FormConfigEditor({ onClose }) {
                         <input autoFocus value={draft} onChange={e => setDraft(e.target.value)}
                           onKeyDown={e => { if(e.key==='Enter') saveEdit(field.key); if(e.key==='Escape') setEditingKey(null); }}
                           onBlur={() => saveEdit(field.key)}
-                          style={{ width:'100%', background:'rgba(255,255,255,0.07)', border:'1px solid rgba(245,193,24,0.4)', borderRadius:6, padding:'3px 8px', fontSize:'0.8125rem', color:'white', outline:'none', fontFamily:'inherit' }} />
+                          style={{ width:'100%', background:'rgba(255,255,255,0.07)', border:'1px solid rgba(253,211,36,0.4)', borderRadius:6, padding:'3px 8px', fontSize:'0.8125rem', color:'white', outline:'none', fontFamily:'inherit' }} />
                       ) : (
                         <span style={{ fontSize:'0.8125rem', color: field.enabled ? 'rgba(255,255,255,0.85)' : 'rgba(255,255,255,0.35)', cursor:'text' }}
                           onClick={() => startEdit(field.key, field.label)}>
@@ -732,7 +732,7 @@ function FormConfigEditor({ onClose }) {
           <button onClick={reset} style={{ padding:'9px 16px', borderRadius:8, background:'rgba(255,255,255,0.06)', border:'1px solid rgba(255,255,255,0.1)', color:'rgba(255,255,255,0.5)', cursor:'pointer', fontFamily:'inherit', fontSize:'0.8125rem' }}>
             איפוס לברירת מחדל
           </button>
-          <button onClick={save} style={{ flex:1, padding:'9px 16px', borderRadius:8, background:'#F5C118', border:'none', color:'#13152A', fontWeight:800, cursor:'pointer', fontFamily:'inherit', fontSize:'0.8125rem' }}>
+          <button onClick={save} style={{ flex:1, padding:'9px 16px', borderRadius:8, background:'var(--yellow)', border:'none', color:'var(--navy)', fontWeight:800, cursor:'pointer', fontFamily:'inherit', fontSize:'0.8125rem' }}>
             שמור שינויים ✓
           </button>
         </div>
@@ -742,7 +742,7 @@ function FormConfigEditor({ onClose }) {
 }
 
 // ── Confetti ──────────────────────────────────────────────────
-const CONFETTI_COLORS = ['#F5C118','#ef4444','#f97316','#eab308','#22c55e','#06b6d4','#a855f7','#ec4899'];
+const CONFETTI_COLORS = ['var(--yellow)','var(--st-bad)','var(--st-warn)','#eab308','var(--st-good)','#06b6d4','#a855f7','#ec4899'];
 
 function Confetti({ active, onDone }) {
   const [pieces] = useState(() =>
@@ -802,14 +802,14 @@ function RankUpBanner({ rank, onClose }) {
       style={{ zIndex: 201, background: 'rgba(0,0,0,0.65)' }}
     >
       <div
-        className="w-full max-w-sm rounded-2xl p-8 text-center shadow-2xl"
+        className="w-full max-w-sm rounded p-8 text-center shadow-2xl"
         style={{ background: 'rgb(var(--bg-surface))', border: `2px solid ${rank.color}` }}
       >
         <div className="text-6xl mb-4">🎉</div>
         <h2 className="text-2xl font-bold text-white mb-1">מזל טוב!</h2>
         <p className="text-white/50 text-sm mb-5">עלית דרגה!</p>
         <div
-          className="inline-block rounded-xl px-5 py-2.5 text-lg font-bold mb-7"
+          className="inline-block rounded px-5 py-2.5 text-lg font-bold mb-7"
           style={{ background: rank.color + '22', color: rank.color, border: `1.5px solid ${rank.color}` }}
         >
           {rank.label}
@@ -820,7 +820,7 @@ function RankUpBanner({ rank, onClose }) {
         <button
           onClick={onClose}
           className="w-full rounded-lg py-2.5 text-sm font-semibold transition hover:opacity-80"
-          style={{ background: rank.color, color: '#13152A' }}
+          style={{ background: rank.color, color: 'var(--navy)' }}
         >
           יאללה קדימה! 🚀
         </button>
@@ -877,7 +877,7 @@ function EditableText({ labelKey, labels, onSave, editMode, className, style, as
           ...style,
           background: 'transparent',
           border: 'none',
-          outline: '1px solid rgba(245,193,24,0.6)',
+          outline: '1px solid rgba(253,211,36,0.6)',
           borderRadius: 4,
           padding: '1px 6px',
           minWidth: 80,
@@ -894,7 +894,7 @@ function EditableText({ labelKey, labels, onSave, editMode, className, style, as
         ...style,
         ...(editMode ? {
           cursor: 'text',
-          borderBottom: '1px dashed rgba(245,193,24,0.4)',
+          borderBottom: '1px dashed rgba(253,211,36,0.4)',
           paddingBottom: 1,
         } : {}),
       }}
@@ -1365,8 +1365,8 @@ export default function Dashboard() {
 
     if (ok) {
       // 🎉 קונפטי
-      confettiLib({ particleCount: 120, spread: 70, origin: { x: 0.5, y: 0.55 }, colors: ['#F5C118', '#22c55e', '#60a5fa', '#f472b6', '#a78bfa', '#fb923c'], scalar: 1.1 });
-      setTimeout(() => confettiLib({ particleCount: 60, angle: 60,  spread: 55, origin: { x: 0, y: 0.6 }, colors: ['#F5C118', '#22c55e', '#60a5fa'] }), 150);
+      confettiLib({ particleCount: 120, spread: 70, origin: { x: 0.5, y: 0.55 }, colors: ['var(--yellow)', 'var(--st-good)', '#60a5fa', '#f472b6', '#a78bfa', '#fb923c'], scalar: 1.1 });
+      setTimeout(() => confettiLib({ particleCount: 60, angle: 60,  spread: 55, origin: { x: 0, y: 0.6 }, colors: ['var(--yellow)', 'var(--st-good)', '#60a5fa'] }), 150);
       setTimeout(() => confettiLib({ particleCount: 60, angle: 120, spread: 55, origin: { x: 1, y: 0.6 }, colors: ['#f472b6', '#a78bfa', '#fb923c'] }), 300);
       setTimeout(() => setDealProjectModal({ totalAmount: submittedAmount, receivedAmount: submittedReceived }), 600);
     }
@@ -1725,7 +1725,7 @@ export default function Dashboard() {
         <div className="flex flex-col gap-4 w-full sm:w-[37%] sm:flex-none order-2 sm:order-1">
 
           {/* חדשות ועדכונים */}
-          <div className="rounded-2xl p-5 flex flex-col gap-3 flex-1" style={{ background: 'rgb(var(--bg-surface))', border: '1px solid rgba(255,255,255,0.08)' }}>
+          <div className="rounded p-5 flex flex-col gap-3 flex-1" style={{ background: 'rgb(var(--bg-surface))', border: '1px solid rgba(255,255,255,0.08)' }}>
             <div className="flex items-center justify-between">
               <span className="eyebrow">חדשות ועדכונים</span>
             </div>
@@ -1736,20 +1736,20 @@ export default function Dashboard() {
                 </div>
               )}
               {newsItems.map(item => (
-                <div key={item.id} className="flex items-start gap-3 rounded-xl p-3" style={{ background: 'rgb(var(--bg-elevated))', border: item.pinned ? '1px solid rgba(245,193,24,0.25)' : '1px solid rgba(255,255,255,0.06)' }}>
-                  <div className="flex-none h-9 w-9 rounded-xl flex items-center justify-center text-lg" style={{ background: 'rgba(255,255,255,0.07)' }}>{item.emoji || '📢'}</div>
+                <div key={item.id} className="flex items-start gap-3 rounded p-3" style={{ background: 'rgb(var(--bg-elevated))', border: item.pinned ? '1px solid rgba(253,211,36,0.25)' : '1px solid rgba(255,255,255,0.06)' }}>
+                  <div className="flex-none h-9 w-9 rounded flex items-center justify-center text-lg" style={{ background: 'rgba(255,255,255,0.07)' }}>{item.emoji || '📢'}</div>
                   <div className="flex-1 min-w-0">
                     <p style={{ fontSize: 'var(--t-card)', fontWeight: 700, color: 'white', lineHeight: 1.3 }}>{item.title}</p>
                     {item.body && <p style={{ fontSize: 'var(--t-caption)', marginTop: 4, color: 'rgba(255,255,255,0.45)', lineHeight: 1.5 }}>{item.body}</p>}
                   </div>
-                  {item.pinned && <div className="flex-none mt-0.5" style={{ fontSize: 10, color: '#F5C118', fontWeight: 700, letterSpacing: '0.05em' }}>PIN</div>}
+                  {item.pinned && <div className="flex-none mt-0.5" style={{ fontSize: 10, color: 'var(--yellow)', fontWeight: 700, letterSpacing: '0.05em' }}>PIN</div>}
                 </div>
               ))}
             </div>
           </div>
 
           {/* סטריק נצחונות */}
-          <div className="rounded-2xl p-5 space-y-3" style={{ background: 'rgb(var(--bg-surface))', border: '1px solid rgba(255,255,255,0.08)' }}>
+          <div className="rounded p-5 space-y-3" style={{ background: 'rgb(var(--bg-surface))', border: '1px solid rgba(255,255,255,0.08)' }}>
             <div className="flex items-center justify-between">
               <EditableText labelKey="section_streak" labels={labels} onSave={saveLabel} editMode={labelEditMode} className="text-xs uppercase tracking-widest" style={{ color: 'rgba(255,255,255,0.4)', fontWeight: 600 }} />
               <Trophy size={15} className="text-white/25" />
@@ -1760,7 +1760,7 @@ export default function Dashboard() {
             </div>
             <div dir="ltr" style={{ display: 'flex', gap: 4 }}>
               {cycleDots.map((hasWin, i) => (
-                <div key={i} style={{ flex: 1, height: 8, borderRadius: 99, background: hasWin ? '#F5C118' : 'rgba(255,255,255,0.08)', transition: 'background 0.25s' }} />
+                <div key={i} style={{ flex: 1, height: 8, borderRadius: 99, background: hasWin ? 'var(--yellow)' : 'rgba(255,255,255,0.08)', transition: 'background 0.25s' }} />
               ))}
             </div>
             {cyclesCompleted > 0 && (
@@ -1773,7 +1773,7 @@ export default function Dashboard() {
         </div>
 
         {/* שמאל: גרף הכנסות */}
-        <div className="flex-1 rounded-2xl p-6 flex flex-col order-1 sm:order-2" style={{ minHeight: 280, background: 'rgb(var(--bg-surface))', border: '1px solid rgba(255,255,255,0.08)' }}>
+        <div className="flex-1 rounded p-6 flex flex-col order-1 sm:order-2" style={{ minHeight: 280, background: 'rgb(var(--bg-surface))', border: '1px solid rgba(255,255,255,0.08)' }}>
           {(() => {
             const rangeTotal = chartData.reduce((s, d) => s + (d.revenue || 0), 0);
             const rangeLabel = chartRange === 'all' ? 'כל הזמן' : chartRange === '1M' ? 'חודש אחרון' : chartRange === '3M' ? '3 חודשים' : '6 חודשים';
@@ -1800,15 +1800,15 @@ export default function Dashboard() {
                 <AreaChart data={chartData} margin={{ top: 4, right: 4, left: 0, bottom: 4 }}>
                   <defs>
                     <linearGradient id="revenueGrad" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#F5C118" stopOpacity={0.25} />
-                      <stop offset="100%" stopColor="#F5C118" stopOpacity={0} />
+                      <stop offset="0%" stopColor="var(--yellow)" stopOpacity={0.25} />
+                      <stop offset="100%" stopColor="var(--yellow)" stopOpacity={0} />
                     </linearGradient>
                   </defs>
                   <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.04)" vertical={false} />
                   <XAxis dataKey="month" tick={{ fill: 'rgba(255,255,255,0.30)', fontSize: 10 }} axisLine={false} tickLine={false} interval={0} padding={{ left: 8, right: 8 }} />
                   <YAxis tick={{ fill: 'rgba(255,255,255,0.30)', fontSize: 11 }} axisLine={false} tickLine={false} tickFormatter={v => v === 0 ? '₪0' : `₪${v/1000}K`} width={46} />
                   <Tooltip contentStyle={{ background: 'rgb(19,21,40)', border: '1px solid rgba(255,255,255,0.12)', borderRadius: 10, color: 'white', fontSize: 13 }} formatter={v => [`₪${v.toLocaleString()}`, 'הכנסה']} cursor={{ stroke: 'rgba(255,255,255,0.1)', strokeWidth: 1 }} />
-                  <Area type="monotone" dataKey="revenue" stroke="#F5C118" strokeWidth={2.5} fill="url(#revenueGrad)" dot={false} activeDot={{ r: 5, fill: '#F5C118', stroke: '#fff', strokeWidth: 2 }} />
+                  <Area type="monotone" dataKey="revenue" stroke="var(--yellow)" strokeWidth={2.5} fill="url(#revenueGrad)" dot={false} activeDot={{ r: 5, fill: 'var(--yellow)', stroke: '#fff', strokeWidth: 2 }} />
                 </AreaChart>
               </ResponsiveContainer>
             </div>
@@ -1824,7 +1824,7 @@ export default function Dashboard() {
       <div className="flex gap-5 max-sm:flex-col">
 
         {/* ימין: פגישות קרובות */}
-        <div className="rounded-2xl p-5 flex flex-col gap-4 w-full sm:w-[37%] sm:flex-none" style={{ background: 'rgb(var(--bg-surface))', border: '1px solid rgba(255,255,255,0.08)' }}>
+        <div className="rounded p-5 flex flex-col gap-4 w-full sm:w-[37%] sm:flex-none" style={{ background: 'rgb(var(--bg-surface))', border: '1px solid rgba(255,255,255,0.08)' }}>
           <div className="flex items-center justify-between">
             <span className="text-xs uppercase tracking-widest font-semibold" style={{ color: 'rgba(255,255,255,0.4)' }}>הפגישות הבאות</span>
             <button onClick={() => navigate('/zoom')} className="flex items-center gap-1 text-xs font-medium hover:text-white transition" style={{ color: 'rgba(255,255,255,0.3)' }}>
@@ -1835,7 +1835,7 @@ export default function Dashboard() {
             {upcomingMeetings === null && <div className="flex-1 flex items-center justify-center"><p className="text-xs" style={{ color: 'rgba(255,255,255,0.18)' }}>טוען...</p></div>}
             {upcomingMeetings?.length === 0 && <div className="flex-1 flex items-center justify-center"><p className="text-xs text-center" style={{ color: 'rgba(255,255,255,0.2)' }}>אין פגישות קרובות</p></div>}
             {upcomingMeetings?.map(m => {
-              const dotColor = m.topic?.includes('מעבדת') ? '#67e8f9' : '#F5C118';
+              const dotColor = m.topic?.includes('מעבדת') ? '#67e8f9' : 'var(--yellow)';
               let dateLine = '', timeLine = '';
               if (m.start_time) {
                 const start = new Date(m.start_time);
@@ -1843,8 +1843,8 @@ export default function Dashboard() {
                 timeLine = start.toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jerusalem' }) + (m.duration ? ` · ${m.duration} דק׳` : '');
               } else { timeLine = m.duration ? `${m.duration} דק׳` : ''; }
               return (
-                <div key={m.id} className="flex items-center gap-3 rounded-xl p-3" style={{ background: 'rgb(var(--bg-elevated))', border: '1px solid rgba(255,255,255,0.06)' }}>
-                  <div className="flex-none h-9 w-9 rounded-xl flex items-center justify-center" style={{ background: 'rgba(255,255,255,0.05)' }}><Video size={15} style={{ color: 'rgba(255,255,255,0.4)' }} /></div>
+                <div key={m.id} className="flex items-center gap-3 rounded p-3" style={{ background: 'rgb(var(--bg-elevated))', border: '1px solid rgba(255,255,255,0.06)' }}>
+                  <div className="flex-none h-9 w-9 rounded flex items-center justify-center" style={{ background: 'rgba(255,255,255,0.05)' }}><Video size={15} style={{ color: 'rgba(255,255,255,0.4)' }} /></div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 mb-0.5">
                       <span className="h-1.5 w-1.5 rounded-full flex-none" style={{ background: dotColor }} />
@@ -1853,7 +1853,7 @@ export default function Dashboard() {
                     {dateLine && <p className="text-xs" style={{ color: 'rgba(255,255,255,0.5)', paddingRight: '14px' }}>{dateLine}</p>}
                     {timeLine && <p className="text-xs mt-0.5" style={{ color: 'rgba(255,255,255,0.28)', paddingRight: '14px' }}>{timeLine}</p>}
                   </div>
-                  {m.join_url && <a href={m.join_url} target="_blank" rel="noopener noreferrer" className="flex-none rounded-lg px-3 py-1.5 text-xs font-semibold hover:opacity-80" style={{ background: 'rgba(255,255,255,0.08)', color: 'rgba(255,255,255,0.75)', border: '1px solid rgba(255,255,255,0.1)' }}>הצטרף</a>}
+                  {m.join_url && <a href={m.join_url} target="_blank" rel="noopener noreferrer" className="flex-none rounded-lg px-3 py-1.5 text-xs font-semibold hover:opacity-80" style={{ background: 'rgba(255,255,255,0.07)', color: 'rgba(255,255,255,0.65)', border: '1px solid rgba(255,255,255,0.12)' }}>הצטרף</a>}
                 </div>
               );
             })}
@@ -1883,7 +1883,7 @@ export default function Dashboard() {
           const doneCount = allOrderedTasks.filter(t => rdDone.has(t.id)).length;
           const pct = allOrderedTasks.length > 0 ? Math.round(doneCount / allOrderedTasks.length * 100) : 0;
           return (
-            <div className="flex-1 rounded-2xl p-5 flex flex-col gap-3 min-h-0" style={{ background: 'rgb(var(--bg-surface))', border: '1px solid rgba(255,255,255,0.08)', overflow: 'hidden' }}>
+            <div className="flex-1 rounded p-5 flex flex-col gap-3 min-h-0" style={{ background: 'rgb(var(--bg-surface))', border: '1px solid rgba(255,255,255,0.08)', overflow: 'hidden' }}>
               <div className="flex flex-col gap-1.5 sm:flex-row sm:items-start sm:justify-between">
                 <div className="min-w-0">
                   <div className="flex items-center justify-between gap-2">
@@ -1905,7 +1905,7 @@ export default function Dashboard() {
               {/* Progress bar */}
               <div className="flex items-center gap-2">
                 <div className="flex-1 h-1.5 rounded-full overflow-hidden" style={{ background: 'rgba(255,255,255,0.07)' }}>
-                  <div className="h-full rounded-full transition-all" style={{ width: `${pct}%`, background: '#F5C118' }} />
+                  <div className="h-full rounded-full transition-all" style={{ width: `${pct}%`, background: 'var(--yellow)' }} />
                 </div>
                 <span className="text-[11px] font-semibold flex-none" style={{ color: 'rgba(255,255,255,0.35)' }}>{doneCount}/{allOrderedTasks.length}</span>
               </div>
@@ -1921,17 +1921,17 @@ export default function Dashboard() {
                   const isCur   = allOrderedTasks.indexOf(task) === anchor && currentIdx !== -1;
                   return (
                     <div key={task.id}
-                      className="flex items-center gap-3 py-2 px-2.5 rounded-xl transition group"
+                      className="flex items-center gap-3 py-2 px-2.5 rounded transition group"
                       style={{
-                        background: isCur ? 'rgba(245,193,24,0.08)' : 'transparent',
-                        border: isCur ? '1px solid rgba(245,193,24,0.2)' : '1px solid transparent',
+                        background: isCur ? 'rgba(253,211,36,0.08)' : 'transparent',
+                        border: isCur ? '1px solid rgba(253,211,36,0.2)' : '1px solid transparent',
                       }}>
                       <div className="flex-none h-5 w-5 rounded-full flex items-center justify-center" style={{
-                        background: done ? '#F5C118' : isCur ? 'rgba(245,193,24,0.15)' : 'transparent',
-                        border: done ? 'none' : isCur ? '1.5px solid rgba(245,193,24,0.6)' : '1.5px solid rgba(255,255,255,0.18)',
+                        background: done ? 'var(--yellow)' : isCur ? 'rgba(253,211,36,0.15)' : 'transparent',
+                        border: done ? 'none' : isCur ? '1.5px solid rgba(253,211,36,0.6)' : '1.5px solid rgba(255,255,255,0.18)',
                       }}>
-                        {done && <span className="text-[11px] font-bold" style={{ color: '#13152A' }}>✓</span>}
-                        {isCur && !done && <span className="h-1.5 w-1.5 rounded-full" style={{ background: '#F5C118', display:'block' }} />}
+                        {done && <span className="text-[11px] font-bold" style={{ color: 'var(--navy)' }}>✓</span>}
+                        {isCur && !done && <span className="h-1.5 w-1.5 rounded-full" style={{ background: 'var(--yellow)', display:'block' }} />}
                       </div>
                       <span className="flex-1 text-sm leading-snug" style={{
                         color: done ? 'rgba(255,255,255,0.25)' : isCur ? 'rgba(255,255,255,0.95)' : 'rgba(255,255,255,0.55)',
@@ -1958,13 +1958,13 @@ export default function Dashboard() {
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4"
           style={{ background: 'rgba(0,0,0,0.65)', backdropFilter: 'blur(6px)' }}
           onClick={() => setDealProjectModal(null)}>
-          <div className="rounded-2xl p-6 w-full max-w-sm space-y-5 text-right"
+          <div className="rounded p-6 w-full max-w-sm space-y-5 text-right"
             style={{ background: 'rgb(var(--bg-elevated))', border: '1px solid rgba(255,255,255,0.12)', boxShadow: '0 24px 60px rgba(0,0,0,0.7)' }}
             onClick={e => e.stopPropagation()}>
 
             <div className="flex items-center gap-3">
-              <div className="h-11 w-11 rounded-xl flex items-center justify-center flex-none"
-                style={{ background: 'rgba(245,193,24,0.15)', border: '1px solid rgba(245,193,24,0.3)' }}>
+              <div className="h-11 w-11 rounded flex items-center justify-center flex-none"
+                style={{ background: 'rgba(253,211,36,0.15)', border: '1px solid rgba(253,211,36,0.3)' }}>
                 <span className="text-xl">🎉</span>
               </div>
               <div>
@@ -1989,13 +1989,13 @@ export default function Dashboard() {
                   }});
                   setDealProjectModal(null);
                 }}
-                className="flex-1 flex items-center justify-center gap-2 rounded-xl py-2.5 text-sm font-bold transition hover:opacity-90"
-                style={{ background: '#F5C118', color: '#13152a', boxShadow: '0 4px 16px rgba(245,193,24,0.35)' }}>
+                className="flex-1 flex items-center justify-center gap-2 rounded py-2.5 text-sm font-bold transition hover:opacity-90"
+                style={{ background: 'var(--yellow)', color: '#13152a', boxShadow: '0 4px 16px rgba(253,211,36,0.35)' }}>
                 <FolderPlus size={15} /> כן, פתח פרויקט
               </button>
               <button
                 onClick={() => setDealProjectModal(null)}
-                className="rounded-xl px-4 py-2.5 text-sm font-semibold transition hover:bg-white/10"
+                className="rounded px-4 py-2.5 text-sm font-semibold transition hover:bg-white/10"
                 style={{ color: 'rgba(255,255,255,0.5)', border: '1px solid rgba(255,255,255,0.1)' }}>
                 לא עכשיו
               </button>
@@ -2024,7 +2024,7 @@ export default function Dashboard() {
                     <ChevronDown size={12} style={{ color: 'rgba(255,255,255,0.4)' }} />
                   </button>
                   {dealForm._datePicker && (
-                    <div className="absolute top-full mt-2 right-0 z-50 rounded-xl p-4 shadow-2xl"
+                    <div className="absolute top-full mt-2 right-0 z-50 rounded p-4 shadow-2xl"
                       style={{ background: 'rgb(var(--bg-surface))', border: '1px solid rgba(255,255,255,0.15)', minWidth: 220 }}>
                       <p style={{ fontSize: '0.75rem', fontWeight: 600, color: 'rgba(255,255,255,0.5)', marginBottom: 8 }}>מתי נסגרה העסקה?</p>
                       <input type="date" value={dealForm.deal_date}
@@ -2057,7 +2057,7 @@ export default function Dashboard() {
                 {/* שווי העסקה */}
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr minmax(80px, 128px)', alignItems: 'center', gap: 12 }}>
                   <p style={{ fontSize: '1rem', fontWeight: 400, color: 'rgba(255,255,255,0.82)', margin: 0 }}>
-                    סה״כ שווי העסקה <span style={{ color: '#f87171' }}>*</span>
+                    סה״כ שווי העסקה <span style={{ color: 'var(--st-bad)' }}>*</span>
                   </p>
                   <div style={{ display: 'flex', alignItems: 'center', borderRadius: 8, overflow: 'hidden', background: 'rgb(var(--bg-elevated))', border: '1px solid rgba(255,255,255,0.1)' }}>
                     <span style={{ padding: '0 10px', fontSize: '0.875rem', color: 'rgba(255,255,255,0.35)', borderLeft: '1px solid rgba(255,255,255,0.08)' }}>₪</span>
@@ -2072,7 +2072,7 @@ export default function Dashboard() {
                 {/* כסף שנכנס */}
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr minmax(80px, 128px)', alignItems: 'center', gap: 12 }}>
                   <p style={{ fontSize: '1rem', fontWeight: 400, color: 'rgba(255,255,255,0.82)', margin: 0 }}>
-                    כסף שנכנס בפועל <span style={{ color: '#f87171' }}>*</span>
+                    כסף שנכנס בפועל <span style={{ color: 'var(--st-bad)' }}>*</span>
                   </p>
                   <div style={{ display: 'flex', alignItems: 'center', borderRadius: 8, overflow: 'hidden', background: 'rgb(var(--bg-elevated))', border: '1px solid rgba(255,255,255,0.1)' }}>
                     <span style={{ padding: '0 10px', fontSize: '0.875rem', color: 'rgba(255,255,255,0.35)', borderLeft: '1px solid rgba(255,255,255,0.08)' }}>₪</span>
@@ -2089,7 +2089,7 @@ export default function Dashboard() {
                   <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                     <p style={{ fontSize: '1rem', fontWeight: 400, color: 'rgba(255,255,255,0.82)', margin: 0 }}>מה הדרגה הבאה שאתה מכוון אליה?</p>
                     {storedRank && (
-                      <span style={{ fontSize: '0.75rem', fontWeight: 700, padding: '2px 10px', borderRadius: 20, background: (storedRank.color || '#9ca3af') + '22', color: storedRank.color || '#9ca3af', border: `1px solid ${storedRank.color || '#9ca3af'}44`, whiteSpace: 'nowrap' }}>
+                      <span style={{ fontSize: '0.75rem', fontWeight: 700, padding: '2px 10px', borderRadius: 8, background: (storedRank.color || '#9ca3af') + '22', color: storedRank.color || '#9ca3af', border: `1px solid ${storedRank.color || '#9ca3af'}44`, whiteSpace: 'nowrap' }}>
                         עכשיו: {storedRank.label}
                       </span>
                     )}
@@ -2121,14 +2121,14 @@ export default function Dashboard() {
               <button onClick={() => setModal(null)} style={{ color: 'rgba(255,255,255,0.55)', background: 'transparent', border: 'none', cursor: 'pointer', borderRadius: 8, padding: '8px 16px' }}
                 className="hover:bg-white/10 transition">ביטול</button>
               <button onClick={submitDeal} disabled={!dealForm.total_amount || dealSubmitting}
-                style={{ display: 'flex', alignItems: 'center', gap: 8, background: '#22c55e', color: '#0f2d0f', border: 'none', borderRadius: 8, padding: '9px 20px', fontWeight: 700, cursor: (dealForm.total_amount && !dealSubmitting) ? 'pointer' : 'not-allowed', opacity: (dealForm.total_amount && !dealSubmitting) ? 1 : 0.4 }}
+                style={{ display: 'flex', alignItems: 'center', gap: 8, background: 'var(--st-good)', color: '#0f2d0f', border: 'none', borderRadius: 8, padding: '9px 20px', fontWeight: 700, cursor: (dealForm.total_amount && !dealSubmitting) ? 'pointer' : 'not-allowed', opacity: (dealForm.total_amount && !dealSubmitting) ? 1 : 0.4 }}
                 className="transition hover:opacity-90">{dealSubmitting ? 'שולח...' : 'שלח עסקה ✓'}</button>
             </div>
           </div>
       </Modal>
 
       {modal === 'win' && (() => {
-        const STEP_COLORS = { 1: '#F5C118', 2: '#f97316' };
+        const STEP_COLORS = { 1: 'var(--yellow)', 2: 'var(--st-warn)' };
         const accent = STEP_COLORS[winStep];
         const fieldBg = 'rgb(var(--bg-elevated))';
         const fieldBorder = '1px solid rgba(255,255,255,0.1)';
@@ -2151,7 +2151,7 @@ export default function Dashboard() {
                       <ChevronDown size={12} style={{ color: 'rgba(255,255,255,0.4)' }} />
                     </button>
                     {winForm._datePicker && (
-                      <div className="absolute top-full mt-2 right-0 z-50 rounded-xl p-4 shadow-2xl"
+                      <div className="absolute top-full mt-2 right-0 z-50 rounded p-4 shadow-2xl"
                         style={{ background: 'rgb(var(--bg-surface))', border: '1px solid rgba(255,255,255,0.15)', minWidth: 220 }}>
                         <p style={{ fontSize: '0.75rem', fontWeight: 600, color: 'rgba(255,255,255,0.5)', marginBottom: 8 }}>על איזה שבוע הנצחונות?</p>
                         <input type="date" value={winForm.week_date}
@@ -2212,21 +2212,21 @@ export default function Dashboard() {
                     <>
                       <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                         <label style={{ fontSize: '1rem', fontWeight: 400, color: 'rgba(255,255,255,0.82)' }}>הנצחון הגדול ביותר</label>
-                        <input style={{ background: fBg2, border: winForm.win_1 ? `1px solid ${accent}66` : fBorder2, borderRadius: 8, padding: '8px 12px', fontSize: '0.875rem', color: 'white', outline: 'none', fontFamily: 'inherit' }}
+                        <input className="input-ds"
                           placeholder="הנצחון הכי גדול שלך..." value={winForm.win_1}
                           onChange={e => setWinForm(f => ({ ...f, win_1: e.target.value }))} />
                       </div>
                       <div style={{ height: 1, background: 'rgba(255,255,255,0.06)' }} />
                       <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                         <label style={{ fontSize: '1rem', fontWeight: 400, color: 'rgba(255,255,255,0.82)' }}>הנצחון השני</label>
-                        <input style={{ background: fBg2, border: fBorder2, borderRadius: 8, padding: '8px 12px', fontSize: '0.875rem', color: 'white', outline: 'none', fontFamily: 'inherit' }}
+                        <input className="input-ds"
                           placeholder="עוד משהו טוב שקרה..." value={winForm.win_2}
                           onChange={e => setWinForm(f => ({ ...f, win_2: e.target.value }))} />
                       </div>
                       <div style={{ height: 1, background: 'rgba(255,255,255,0.06)' }} />
                       <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                         <label style={{ fontSize: '1rem', fontWeight: 400, color: 'rgba(255,255,255,0.82)' }}>הנצחון השלישי</label>
-                        <input style={{ background: fBg2, border: fBorder2, borderRadius: 8, padding: '8px 12px', fontSize: '0.875rem', color: 'white', outline: 'none', fontFamily: 'inherit' }}
+                        <input className="input-ds"
                           placeholder="ועוד אחד..." value={winForm.win_3}
                           onChange={e => setWinForm(f => ({ ...f, win_3: e.target.value }))} />
                       </div>
@@ -2236,7 +2236,7 @@ export default function Dashboard() {
                       <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                         <label style={{ fontSize: '1rem', fontWeight: 400, color: 'rgba(255,255,255,0.82)' }}>״הדבר האחד״ שתתמקד בו</label>
                         <p style={{ fontSize: '0.875rem', color: 'rgba(255,255,255,0.35)', margin: 0 }}>המוקד הכי חשוב לשבוע הקרוב.</p>
-                        <input style={{ background: fBg2, border: winForm.focus_next_week ? `1px solid ${accent}66` : fBorder2, borderRadius: 8, padding: '8px 12px', fontSize: '0.875rem', color: 'white', outline: 'none', fontFamily: 'inherit' }}
+                        <input className="input-ds"
                           placeholder="הדבר האחד שהכי חשוב..." value={winForm.focus_next_week}
                           onChange={e => setWinForm(f => ({ ...f, focus_next_week: e.target.value }))} />
                       </div>
@@ -2244,7 +2244,7 @@ export default function Dashboard() {
                       <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                         <label style={{ fontSize: '1rem', fontWeight: 400, color: 'rgba(255,255,255,0.82)' }}>המעצור הכי גדול שלך</label>
                         <p style={{ fontSize: '0.875rem', color: 'rgba(255,255,255,0.35)', margin: 0 }}>מה מרגיש כמו חסם? מה אנחנו יכולים לעזור לך לפתור?</p>
-                        <textarea style={{ background: fBg2, border: fBorder2, borderRadius: 8, padding: '8px 12px', fontSize: '0.875rem', color: 'white', outline: 'none', resize: 'none', fontFamily: 'inherit' }}
+                        <textarea className="textarea-ds" style={{ resize: 'none' }}
                           placeholder="איפה אתה צריך תמיכה?" rows={4} value={winForm.blocker}
                           onChange={e => setWinForm(f => ({ ...f, blocker: e.target.value }))} />
                       </div>
@@ -2289,7 +2289,7 @@ export default function Dashboard() {
       {modal === 'monthly' && (() => {
         try {
         // Progress bar keeps a gradient for visual progress; all UI uses accent yellow
-        const MSTEP_COLORS = { 1: '#f97316', 2: '#eab308', 3: '#22c55e', 4: '#3b82f6', 5: '#F5C118' };
+        const MSTEP_COLORS = { 1: 'var(--st-warn)', 2: '#eab308', 3: 'var(--st-good)', 4: '#3b82f6', 5: 'var(--yellow)' };
         const MSTEP_META = [
           { n: 1, label: 'לבלוט',   desc: 'נתוני תוכן — עוקבים, חשיפה וביצועי פוסטים' },
           { n: 2, label: 'להוביל',  desc: 'נתוני מכירות — לידים, שיחות ועסקאות' },
@@ -2297,7 +2297,7 @@ export default function Dashboard() {
           { n: 4, label: 'לספק',    desc: 'נתונים עסקיים — הכנסות, הוצאות ודרגה' },
           { n: 5, label: 'פידבק',   desc: 'סיכום החודש — נצחונות, פוקוס ופידבק' },
         ];
-        const ACCENT   = '#F5C118';
+        const ACCENT   = 'var(--yellow)';
         const BTN_TEXT = '#0f172a';
         const fBg      = 'rgb(var(--bg-elevated))';
         const fBorder  = '1px solid rgba(255,255,255,0.1)';
@@ -2338,7 +2338,7 @@ export default function Dashboard() {
           const label = lastSub?.current_rank;
           const seg = SEGMENTS.find(s => s.label === label);
           return (
-            <div className="rounded-xl p-4 flex items-center gap-3" style={{ background: 'rgba(245,193,24,0.06)', border: '1px solid rgba(245,193,24,0.15)' }}>
+            <div className="rounded p-4 flex items-center gap-3" style={{ background: 'rgba(253,211,36,0.06)', border: '1px solid rgba(253,211,36,0.15)' }}>
               <span className="text-2xl">🏅</span>
               <div>
                 <p className="text-sm font-semibold" style={{ color: 'rgba(255,255,255,0.85)' }}>הדרגה תחושב אוטומטית</p>
@@ -2504,7 +2504,7 @@ export default function Dashboard() {
                       <ChevronDown size={12} style={{ color: 'rgba(255,255,255,0.4)' }} />
                     </button>
                     {monthlyForm._datePicker && (
-                      <div className="absolute top-full mt-1 right-0 z-10 rounded-xl p-3 space-y-2 shadow-xl"
+                      <div className="absolute top-full mt-1 right-0 z-10 rounded p-3 space-y-2 shadow-xl"
                         style={{ background: 'rgb(var(--bg-surface))', border: '1px solid rgba(255,255,255,0.12)', minWidth: 220 }}>
                         <p className="text-xs font-medium mb-2" style={{ color: 'rgba(255,255,255,0.4)' }}>על איזה חודש מדווחים?</p>
                         <select value={rmMonth}
@@ -2642,7 +2642,7 @@ export default function Dashboard() {
             <div dir="rtl" className="p-2">
               <p className="text-white font-bold mb-2">שגיאה בטעינת הטופס</p>
               <p className="text-sm mb-4" style={{ color: 'rgba(255,255,255,0.5)' }}>{e?.message}</p>
-              <button onClick={() => setModal(null)} className="rounded-lg px-4 py-2 text-sm" style={{ background: '#F5C118', color: '#13152A', fontWeight: 700 }}>סגור</button>
+              <button onClick={() => setModal(null)} className="rounded-lg px-4 py-2 text-sm" style={{ background: 'var(--yellow)', color: 'var(--navy)', fontWeight: 700 }}>סגור</button>
             </div>
           </Modal>;
         }
@@ -2691,7 +2691,7 @@ export default function Dashboard() {
                     if (m) { openEditMonth(m); setEditSelectedId(''); }
                   }}
                   className="flex-1 rounded-lg py-2.5 text-sm font-semibold transition hover:opacity-90 disabled:opacity-30"
-                  style={{ background: '#F5C118', color: '#13152A' }}
+                  style={{ background: 'var(--yellow)', color: 'var(--navy)' }}
                 >
                   עריכה
                 </button>
@@ -2730,7 +2730,7 @@ export default function Dashboard() {
               style={{ width: '100%', padding: '12px 0', fontWeight: 700 }}
               onClick={() => {
                 setStreakCelebration(false);
-                confettiLib({ particleCount: 150, spread: 80, origin: { x: 0.5, y: 0.5 }, colors: ['#F5C118', '#22c55e', '#60a5fa', '#f472b6', '#a78bfa'] });
+                confettiLib({ particleCount: 150, spread: 80, origin: { x: 0.5, y: 0.5 }, colors: ['var(--yellow)', 'var(--st-good)', '#60a5fa', '#f472b6', '#a78bfa'] });
               }}
             >
               🎉 כן!

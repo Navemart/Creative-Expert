@@ -16,7 +16,7 @@ function fmtDate(d) { if (!d) return ''; return new Date(d).toLocaleDateString('
 // ── Alert row ──────────────────────────────────────────────────
 function AlertRow({ item, type, onDismiss }) {
   const isOverdue = type === 'overdue';
-  const color = isOverdue ? '#ef4444' : '#f97316';
+  const color = isOverdue ? 'var(--st-bad)' : 'var(--st-warn)';
   const daysLabel = isOverdue
     ? `${Math.abs(item.diff)} י׳ באיחור`
     : item.diff === 0 ? 'היום!' : `${item.diff} ימים`;
@@ -47,13 +47,13 @@ function NpsAlertRow({ item, onDismiss }) {
   return (
     <div className="group flex items-center gap-3 px-4 py-3 transition-colors hover:bg-white/[0.03]"
       style={{ borderBottom: '1px solid rgba(255,255,255,0.04)' }}>
-      <div className="h-2 w-2 rounded-full flex-none" style={{ background: '#ef4444', boxShadow: '0 0 6px #ef444455' }} />
+      <div className="h-2 w-2 rounded-full flex-none" style={{ background: 'var(--st-bad)', boxShadow: '0 0 6px rgba(239,79,64,0.33)' }} />
       <div className="flex-1 min-w-0">
         <div className="text-xs font-semibold truncate" style={{ color: 'rgba(255,255,255,0.88)' }}>{item.name}</div>
         <div className="text-[11px]" style={{ color: 'rgba(255,255,255,0.38)' }}>NPS {item.nps}/10 · {item.month}</div>
       </div>
       <span className="text-[11px] font-bold flex-none rounded-md px-2 py-0.5"
-        style={{ background: 'rgba(239,68,68,0.18)', color: '#f87171', border: '1px solid rgba(239,68,68,0.35)' }}>
+        style={{ background: 'rgba(239,79,64,0.18)', color: 'var(--st-bad)', border: '1px solid rgba(239,79,64,0.35)' }}>
         ⚠️ {item.nps}
       </span>
       <button onClick={e => { e.stopPropagation(); onDismiss(item.id); }}
@@ -69,8 +69,8 @@ function NpsAlertRow({ item, onDismiss }) {
 
 // ── Rank upgrade row ──────────────────────────────────────────
 const RANK_COLORS = {
-  'TRAINEE': '#9ca3af', 'CREW': '#f97316', 'SECOND OFFICER': '#eab308',
-  'CO-PILOT': '#22c55e', 'CAPTAIN': '#06b6d4', 'EXPERT': '#a855f7',
+  'TRAINEE': '#9ca3af', 'CREW': 'var(--st-warn)', 'SECOND OFFICER': '#eab308',
+  'CO-PILOT': 'var(--st-good)', 'CAPTAIN': '#06b6d4', 'EXPERT': '#a855f7',
 };
 function fmtK(n) { const v = Number(n); if (!v) return '—'; return v >= 1000 ? `₪${Math.round(v/1000)}K` : '₪'+Math.round(v).toLocaleString('he-IL'); }
 
@@ -104,7 +104,7 @@ function RankUpgradeRow({ item, onApprove, onReject }) {
         <span>{fmtK(item.month_1_income)}</span>
         <span>·</span>
         <span>{fmtK(item.month_2_income)}</span>
-        <span style={{ marginRight: 'auto', color: '#4fc38a', fontWeight: 700 }}>ממוצע {fmtK(item.avg_income)}</span>
+        <span style={{ marginRight: 'auto', color: 'var(--st-good)', fontWeight: 700 }}>ממוצע {fmtK(item.avg_income)}</span>
       </div>
       <div style={{ display: 'flex', gap: 8 }}>
         <button onClick={() => handle(onReject)} disabled={loading}
@@ -112,7 +112,7 @@ function RankUpgradeRow({ item, onApprove, onReject }) {
           דחה
         </button>
         <button onClick={() => handle(onApprove)} disabled={loading}
-          style={{ flex: 2, padding: '6px 0', borderRadius: 8, border: 'none', background: toColor, color: '#13152A', fontSize: '0.75rem', fontWeight: 700, cursor: 'pointer' }}>
+          style={{ flex: 2, padding: '6px 0', borderRadius: 8, border: 'none', background: toColor, color: 'var(--navy)', fontSize: '0.75rem', fontWeight: 700, cursor: 'pointer' }}>
           {loading ? '...' : `✓ אשר — ${item.proposed_rank}`}
         </button>
       </div>
@@ -142,13 +142,13 @@ function SlackFailureRow({ item, onPost }) {
   if (done) return null;
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 16px', borderBottom: '1px solid rgba(255,255,255,0.04)' }}>
-      <div style={{ width: 8, height: 8, borderRadius: '50%', flexShrink: 0, background: '#f97316', boxShadow: '0 0 6px #f9731655' }} />
+      <div style={{ width: 8, height: 8, borderRadius: '50%', flexShrink: 0, background: 'var(--st-warn)', boxShadow: '0 0 6px rgba(255,146,39,0.33)' }} />
       <div style={{ flex: 1, minWidth: 0 }}>
         <p style={{ margin: 0, fontSize: '0.875rem', fontWeight: 600, color: 'rgba(255,255,255,0.85)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{label}</p>
         <p style={{ margin: '2px 0 0', fontSize: '0.75rem', color: 'rgba(255,255,255,0.35)' }}>לא פורסם בסלאק</p>
       </div>
       <button onClick={handlePost} disabled={loading}
-        style={{ display: 'flex', alignItems: 'center', gap: 5, padding: '5px 11px', borderRadius: 8, border: 'none', background: '#f97316', color: 'white', fontSize: '0.75rem', fontWeight: 700, cursor: loading ? 'not-allowed' : 'pointer', flexShrink: 0, opacity: loading ? 0.6 : 1 }}>
+        style={{ display: 'flex', alignItems: 'center', gap: 5, padding: '5px 11px', borderRadius: 8, border: 'none', background: 'var(--st-warn)', color: 'var(--white)', fontSize: '0.75rem', fontWeight: 700, cursor: loading ? 'not-allowed' : 'pointer', flexShrink: 0, opacity: loading ? 0.6 : 1 }}>
         <Send size={12} />
         {loading ? '...' : 'שלח'}
       </button>
@@ -175,7 +175,7 @@ function AttendanceAlertRow({ item, onDismiss }) {
         </div>
         <div style={{ flex: 1, minWidth: 0, textAlign: 'right' }}>
           <p style={{ margin: 0, fontSize: '0.875rem', fontWeight: 600, color: 'rgba(255,255,255,0.85)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item.name}</p>
-          <p style={{ margin: '2px 0 0', fontSize: '0.75rem', color: '#ef4444' }}>
+          <p style={{ margin: '2px 0 0', fontSize: '0.75rem', color: 'var(--st-bad)' }}>
             לא הגיע ל-3 פגישות ברצף {item.missed_since ? `· מ-${fmtDate(item.missed_since)}` : ''}
           </p>
         </div>
@@ -209,14 +209,14 @@ function CheckinAlertRow({ student, onDismiss }) {
         </div>
         <div style={{ flex: 1, minWidth: 0, textAlign: 'right' }}>
           <p style={{ margin: 0, fontSize: '0.875rem', fontWeight: 600, color: 'rgba(255,255,255,0.85)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{student.name}</p>
-          <p style={{ margin: '2px 0 0', fontSize: '0.75rem', color: isOverdue ? '#ef4444' : '#f59e0b' }}>
+          <p style={{ margin: '2px 0 0', fontSize: '0.75rem', color: isOverdue ? 'var(--st-bad)' : 'var(--st-warn)' }}>
             {isOverdue
               ? student.days_since ? `פנייה לפני ${student.days_since} ימים` : 'מעולם לא נפנה'
               : 'צ׳קאין בקרוב'}
           </p>
         </div>
         {student.phase && (
-          <span style={{ fontSize: '0.625rem', fontWeight: 600, padding: '2px 7px', borderRadius: 20, background: 'rgba(245,193,24,0.1)', color: 'rgba(245,193,24,0.6)', flexShrink: 0 }}>{student.phase}</span>
+          <span style={{ fontSize: '0.625rem', fontWeight: 600, padding: '2px 7px', borderRadius: 8, background: 'rgba(253,211,36,0.1)', color: 'rgba(253,211,36,0.6)', flexShrink: 0 }}>{student.phase}</span>
         )}
       </button>
       <button onClick={e => { e.stopPropagation(); onDismiss('checkin', student.id); }}
@@ -256,8 +256,8 @@ function NotificationPanel({ upcoming, overdue, onDismiss, npsAlerts, dismissNps
   const slackTotal = (slackFailures?.deals?.length || 0) + (slackFailures?.wins?.length || 0);
   const total    = payTotal + npsAlerts.length + visCheckinOverdue.length + visCheckinUpcoming.length + rankUpgrades.length + visAttendance.length + slackTotal;
   return (
-    <div className="fixed inset-x-2 sm:inset-x-auto sm:absolute sm:left-0 top-16 sm:top-full sm:mt-2 z-50 overflow-hidden rounded-2xl"
-      style={{ width: 340, maxWidth: 'calc(100vw - 1rem)', background: 'rgb(var(--bg-elevated))', border: '1px solid rgba(255,255,255,0.12)', boxShadow: '0 20px 60px rgba(0,0,0,0.65)' }}>
+    <div className="fixed inset-x-2 sm:inset-x-auto sm:absolute sm:left-0 top-16 sm:top-full sm:mt-2 z-50 overflow-hidden rounded"
+      style={{ width: 340, maxWidth: 'calc(100vw - 1rem)', background: 'var(--navy-light)', border: '1px solid var(--line-strong)', boxShadow: '0 24px 48px -28px rgba(0,0,0,0.55)' }}>
       <div className="flex items-center justify-between px-4 py-3" style={{ borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
         <span className="text-base font-bold text-white">התראות</span>
         <span className="text-xs" style={{ color: 'rgba(255,255,255,0.3)' }}>{total === 0 ? 'הכל תקין ✓' : `${total} התראות`}</span>
@@ -273,7 +273,7 @@ function NotificationPanel({ upcoming, overdue, onDismiss, npsAlerts, dismissNps
           {slackTotal > 0 && (
             <>
               <div className="flex items-center gap-1.5 px-4 py-2 text-[11px] font-bold uppercase tracking-widest"
-                style={{ background: 'rgba(249,115,22,0.08)', color: '#f97316' }}>
+                style={{ background: 'rgba(255,146,39,0.08)', color: 'var(--st-warn)' }}>
                 <AlertCircle size={11} /> שגיאות סלאק — {slackTotal}
               </div>
               {[...(slackFailures.deals || []), ...(slackFailures.wins || [])].map(item => (
@@ -285,7 +285,7 @@ function NotificationPanel({ upcoming, overdue, onDismiss, npsAlerts, dismissNps
           {visAttendance.length > 0 && (
             <>
               <div className="flex items-center gap-1.5 px-4 py-2 text-[11px] font-bold uppercase tracking-widest"
-                style={{ background: 'rgba(239,68,68,0.07)', color: '#ef4444' }}>
+                style={{ background: 'rgba(239,79,64,0.07)', color: 'var(--st-bad)' }}>
                 <AlertCircle size={11} /> היעדרויות ברצף — {visAttendance.length}
               </div>
               {visAttendance.map(item => <AttendanceAlertRow key={item.id} item={item} onDismiss={dismissLocal} />)}
@@ -309,7 +309,7 @@ function NotificationPanel({ upcoming, overdue, onDismiss, npsAlerts, dismissNps
           {visCheckinOverdue.length > 0 && (
             <>
               <div className="flex items-center gap-1.5 px-4 py-2 text-[11px] font-bold uppercase tracking-widest"
-                style={{ background: 'rgba(239,68,68,0.07)', color: '#ef4444' }}>
+                style={{ background: 'rgba(239,79,64,0.07)', color: 'var(--st-bad)' }}>
                 <AlertCircle size={11} /> צ׳קאין באיחור — {visCheckinOverdue.length}
               </div>
               {visCheckinOverdue.map(s => <CheckinAlertRow key={s.id} student={s} onDismiss={dismissLocal} />)}
@@ -319,7 +319,7 @@ function NotificationPanel({ upcoming, overdue, onDismiss, npsAlerts, dismissNps
           {visCheckinUpcoming.length > 0 && (
             <>
               <div className="flex items-center gap-1.5 px-4 py-2 text-[11px] font-bold uppercase tracking-widest"
-                style={{ background: 'rgba(245,193,24,0.06)', color: '#f59e0b' }}>
+                style={{ background: 'rgba(253,211,36,0.06)', color: 'var(--yellow)' }}>
                 <Clock size={11} /> צ׳קאין בקרוב — {visCheckinUpcoming.length}
               </div>
               {visCheckinUpcoming.map(s => <CheckinAlertRow key={s.id} student={s} onDismiss={dismissLocal} />)}
@@ -329,7 +329,7 @@ function NotificationPanel({ upcoming, overdue, onDismiss, npsAlerts, dismissNps
           {npsAlerts.length > 0 && (
             <>
               <div className="flex items-center gap-1.5 px-4 py-2 text-[11px] font-bold uppercase tracking-widest"
-                style={{ background: 'rgba(239,68,68,0.07)', color: '#ef4444' }}>
+                style={{ background: 'rgba(239,79,64,0.07)', color: 'var(--st-bad)' }}>
                 <AlertCircle size={11} /> NPS נמוך — {npsAlerts.length}
               </div>
               {npsAlerts.map(item => <NpsAlertRow key={item.id} item={item} onDismiss={dismissNps} />)}
@@ -339,7 +339,7 @@ function NotificationPanel({ upcoming, overdue, onDismiss, npsAlerts, dismissNps
           {overdue.length > 0 && (
             <>
               <div className="flex items-center gap-1.5 px-4 py-2 text-[11px] font-bold uppercase tracking-widest"
-                style={{ background: 'rgba(239,68,68,0.07)', color: '#ef4444' }}>
+                style={{ background: 'rgba(239,79,64,0.07)', color: 'var(--st-bad)' }}>
                 <AlertCircle size={11} /> תשלומים באיחור — {overdue.length}
               </div>
               {overdue.map((item, i) => <AlertRow key={i} item={item} type="overdue" onDismiss={onDismiss} />)}
@@ -349,7 +349,7 @@ function NotificationPanel({ upcoming, overdue, onDismiss, npsAlerts, dismissNps
           {upcoming.length > 0 && (
             <>
               <div className="flex items-center gap-1.5 px-4 py-2 text-[11px] font-bold uppercase tracking-widest"
-                style={{ background: 'rgba(249,115,22,0.07)', color: '#f97316' }}>
+                style={{ background: 'rgba(255,146,39,0.07)', color: 'var(--st-warn)' }}>
                 <Clock size={11} /> קרוב לפירעון — {upcoming.length}
               </div>
               {upcoming.map((item, i) => <AlertRow key={i} item={item} type="upcoming" onDismiss={onDismiss} />)}
@@ -406,9 +406,9 @@ function loadStreak() {
 }
 
 const LEVELS = [
-  { v: 1, label: 'מעט',   dot: '#f97316' },
-  { v: 2, label: 'חלקי',  dot: '#F5C118' },
-  { v: 3, label: 'מושלם', dot: '#4ade80' },
+  { v: 1, label: 'מעט',   dot: 'var(--st-warn)' },
+  { v: 2, label: 'חלקי',  dot: 'var(--yellow)' },
+  { v: 3, label: 'מושלם', dot: 'var(--st-good)' },
 ];
 
 function DailyPanel({ onClose }) {
@@ -420,18 +420,18 @@ function DailyPanel({ onClose }) {
   const pct         = Math.round((totalScore / maxScore) * 100);
   const allDone     = DAILY_ITEMS.every(i => (scores[i.id] || 0) > 0);
   const allPerfect  = DAILY_ITEMS.every(i => scores[i.id] === 3);
-  const barColor    = pct >= 100 ? '#4ade80' : pct >= 60 ? '#F5C118' : '#f97316';
+  const barColor    = pct >= 100 ? 'var(--st-good)' : pct >= 60 ? 'var(--yellow)' : 'var(--st-warn)';
 
   return (
-    <div className="fixed inset-x-2 sm:inset-x-auto sm:absolute sm:left-0 top-16 sm:top-full sm:mt-2 z-50 rounded-2xl overflow-hidden" dir="rtl"
-      style={{ width: 270, maxWidth: 'calc(100vw - 1rem)', background: 'rgb(var(--bg-elevated))', border: '1px solid rgba(255,255,255,0.12)', boxShadow: '0 20px 60px rgba(0,0,0,0.65)' }}>
+    <div className="fixed inset-x-2 sm:inset-x-auto sm:absolute sm:left-0 top-16 sm:top-full sm:mt-2 z-50 rounded overflow-hidden" dir="rtl"
+      style={{ width: 270, maxWidth: 'calc(100vw - 1rem)', background: 'var(--navy-light)', border: '1px solid var(--line-strong)', boxShadow: '0 24px 48px -28px rgba(0,0,0,0.55)' }}>
 
       {/* Header */}
       <div className="flex items-center justify-between px-4 py-3" style={{ borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
         <div className="flex items-center gap-2">
           <p className="text-xs font-bold uppercase tracking-widest" style={{ color: 'rgba(255,255,255,0.35)' }}>סטנדרט יומי</p>
           {streak.count > 0 && (
-            <span className="flex items-center gap-0.5 text-[11px] font-bold" style={{ color: '#F5C118' }}>
+            <span className="flex items-center gap-0.5 text-[11px] font-bold" style={{ color: 'var(--yellow)' }}>
               <Flame size={11} /> {streak.count}
             </span>
           )}
@@ -483,7 +483,7 @@ function DailyPanel({ onClose }) {
                     className="h-3 w-3 rounded-full transition-all hover:scale-125"
                     style={{
                       background: v >= l.v ? l.dot : 'rgba(255,255,255,0.1)',
-                      boxShadow: v === l.v && l.v === 3 ? '0 0 6px #4ade8088' : 'none',
+                      boxShadow: v === l.v && l.v === 3 ? '0 0 6px rgba(99,204,89,0.53)' : 'none',
                     }}
                   />
                 ))}
@@ -495,7 +495,7 @@ function DailyPanel({ onClose }) {
 
       {/* Footer */}
       {allDone && (
-        <div className="px-4 py-2.5 text-center text-xs font-semibold" style={{ borderTop: '1px solid rgba(255,255,255,0.06)', color: allPerfect ? '#4ade80' : '#F5C118' }}>
+        <div className="px-4 py-2.5 text-center text-xs font-semibold" style={{ borderTop: '1px solid rgba(255,255,255,0.06)', color: allPerfect ? 'var(--st-good)' : 'var(--yellow)' }}>
           {allPerfect ? '🔥 יום מושלם!' : '✅ סיימת את הסטנדרט היומי'}
         </div>
       )}
@@ -523,11 +523,11 @@ function ToolsPanel({ onClose, isAdmin }) {
   }
 
   const visible = editMode ? tools : tools.filter(t => t.enabled);
-  const inp = { background:'rgba(255,255,255,0.08)', border:'1px solid rgba(245,193,24,0.4)', borderRadius:6, padding:'3px 8px', fontSize:'0.75rem', color:'white', outline:'none', fontFamily:'inherit', width:'100%' };
+  const inp = { background:'rgba(255,255,255,0.08)', border:'1px solid rgba(253,211,36,0.4)', borderRadius:8, padding:'3px 8px', fontSize:'0.75rem', color:'white', outline:'none', fontFamily:'inherit', width:'100%' };
 
   return (
-    <div className="fixed inset-x-2 sm:inset-x-auto sm:absolute sm:left-0 top-16 sm:top-full sm:mt-2 z-50 rounded-2xl overflow-hidden"
-      style={{ width: 280, maxWidth: 'calc(100vw - 1rem)', background:'rgb(var(--bg-elevated))', border:'1px solid rgba(255,255,255,0.12)', boxShadow:'0 20px 60px rgba(0,0,0,0.65)' }}>
+    <div className="fixed inset-x-2 sm:inset-x-auto sm:absolute sm:left-0 top-16 sm:top-full sm:mt-2 z-50 rounded overflow-hidden"
+      style={{ width: 280, maxWidth: 'calc(100vw - 1rem)', background: 'var(--navy-light)', border: '1px solid var(--line-strong)', boxShadow: '0 24px 48px -28px rgba(0,0,0,0.55)' }}>
 
       {/* Header */}
       <div className="flex items-center justify-between px-4 py-3" style={{ borderBottom:'1px solid rgba(255,255,255,0.08)' }}>
@@ -535,7 +535,7 @@ function ToolsPanel({ onClose, isAdmin }) {
         {isAdmin && (
           <button onClick={() => setEditMode(e => !e)}
             className="flex items-center gap-1 text-[11px] font-semibold rounded-md px-2 py-0.5 transition hover:bg-white/10"
-            style={{ color: editMode ? '#F5C118' : 'rgba(255,255,255,0.4)', border:`1px solid ${editMode?'rgba(245,193,24,0.3)':'rgba(255,255,255,0.1)'}` }}>
+            style={{ color: editMode ? 'var(--yellow)' : 'rgba(255,255,255,0.4)', border:`1px solid ${editMode?'rgba(253,211,36,0.3)':'rgba(255,255,255,0.1)'}` }}>
             <Pencil size={10} /> {editMode ? 'סיום' : 'ערוך'}
           </button>
         )}
@@ -546,7 +546,7 @@ function ToolsPanel({ onClose, isAdmin }) {
         {visible.map(t => (
           <div key={t.id} className="flex items-center gap-2 px-3 py-2 group hover:bg-white/04 transition-colors">
             {editMode && (
-              <button onClick={() => toggle(t.id)} style={{ color: t.enabled?'#F5C118':'rgba(255,255,255,0.25)', flexShrink:0, background:'none', border:'none', cursor:'pointer', display:'flex', padding:0 }}>
+              <button onClick={() => toggle(t.id)} style={{ color: t.enabled?'var(--yellow)':'rgba(255,255,255,0.25)', flexShrink:0, background:'none', border:'none', cursor:'pointer', display:'flex', padding:0 }}>
                 {t.enabled ? <ToggleRight size={18}/> : <ToggleLeft size={18}/>}
               </button>
             )}
@@ -560,7 +560,7 @@ function ToolsPanel({ onClose, isAdmin }) {
                 <input value={draft.href} onChange={e=>setDraft(d=>({...d,href:e.target.value}))} placeholder="קישור או /נתיב" style={inp} dir="ltr" />
                 <div className="flex gap-1.5 justify-end">
                   <button onClick={()=>setEditingId(null)} style={{background:'none',border:'none',cursor:'pointer',color:'rgba(255,255,255,0.3)',fontSize:'0.6875rem'}}>ביטול</button>
-                  <button onClick={()=>saveEdit(t.id)} style={{background:'#F5C118',border:'none',borderRadius:5,cursor:'pointer',color:'#13152A',fontSize:'0.6875rem',fontWeight:700,padding:'2px 10px'}}>שמור</button>
+                  <button onClick={()=>saveEdit(t.id)} style={{background:'var(--yellow)',border:'none',borderRadius:8,cursor:'pointer',color:'var(--navy)',fontSize:'0.6875rem',fontWeight:700,padding:'2px 10px'}}>שמור</button>
                 </div>
               </div>
             ) : (
@@ -609,7 +609,7 @@ function ToolsPanel({ onClose, isAdmin }) {
               <input value={newItem.href} onChange={e=>setNewItem(n=>({...n,href:e.target.value}))} placeholder="https://... או /נתיב" style={inp} dir="ltr" />
               <div className="flex gap-1.5 justify-end">
                 <button onClick={()=>setAddingNew(false)} style={{background:'none',border:'none',cursor:'pointer',color:'rgba(255,255,255,0.3)',fontSize:'0.6875rem'}}>ביטול</button>
-                <button onClick={addTool} style={{background:'#F5C118',border:'none',borderRadius:5,cursor:'pointer',color:'#13152A',fontSize:'0.6875rem',fontWeight:700,padding:'2px 10px'}}>הוסף</button>
+                <button onClick={addTool} style={{background:'var(--yellow)',border:'none',borderRadius:8,cursor:'pointer',color:'var(--navy)',fontSize:'0.6875rem',fontWeight:700,padding:'2px 10px'}}>הוסף</button>
               </div>
             </div>
           ) : (
@@ -634,13 +634,13 @@ function ProfileAvatar() {
   const firstName = user?.firstName || '';
   return (
     <button onClick={() => navigate('/settings')} title="פרופיל"
-      className="flex items-center gap-2 rounded-xl px-2.5 py-1.5 transition hover:bg-white/[0.06]"
+      className="flex items-center gap-2 rounded px-2.5 py-1.5 transition hover:bg-white/[0.06]"
       style={{ border: '1px solid rgba(255,255,255,0.1)' }}>
       <div className="flex-none rounded-full overflow-hidden" style={{ width: 26, height: 26 }}>
         {photo
           ? <img src={photo} alt="avatar" style={{ width: 26, height: 26, objectFit: 'cover' }} />
           : <div className="w-full h-full flex items-center justify-center text-xs font-bold"
-              style={{ background: 'rgba(245,193,24,0.2)', color: '#F5C118' }}>{initial}</div>
+              style={{ background: 'rgba(253,211,36,0.2)', color: 'var(--yellow)' }}>{initial}</div>
         }
       </div>
       {firstName && <span className="text-base font-medium" style={{ color: 'rgba(255,255,255,0.75)' }}>{firstName}</span>}
@@ -709,7 +709,7 @@ export default function Header({ onOpenMobile }) {
   const slackTotal = slackFailures.deals.length + slackFailures.wins.length;
   const total      = payTotal + npsTotal + checkinTotal + rankUpgradeTotal + attendanceAlerts.length + slackTotal;
   const hasOverdue = overdue.length > 0 || npsTotal > 0 || checkinOverdue.length > 0;
-  const badgeColor = hasOverdue ? '#ef4444' : rankUpgradeTotal > 0 ? '#a855f7' : slackTotal > 0 ? '#f97316' : '#f97316';
+  const badgeColor = hasOverdue ? 'var(--st-bad)' : rankUpgradeTotal > 0 ? '#a855f7' : slackTotal > 0 ? 'var(--st-warn)' : 'var(--st-warn)';
 
   useEffect(() => { if (bellOpen) { reload(); reloadCheckins(); reloadRankUpgrades(); reloadAttendance(); reloadSlackFailures(); } }, [bellOpen]);
 
@@ -725,7 +725,7 @@ export default function Header({ onOpenMobile }) {
 
   return (
     <header className="sticky top-0 z-20 flex h-16 flex-none items-center gap-3 px-4 sm:px-6"
-      style={{ background: 'rgb(var(--bg-chrome))', borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
+      style={{ background: 'var(--navy)', borderBottom: '1px solid var(--line)' }}>
 
       {/* Mobile hamburger */}
       <button type="button" onClick={onOpenMobile}
@@ -766,7 +766,7 @@ export default function Header({ onOpenMobile }) {
         <div ref={dailyRef} className="relative">
           <button type="button" onClick={() => setDailyOpen(o => !o)}
             className="rounded-md p-2 hover:bg-white/10 transition-colors"
-            style={{ color: dailyOpen ? '#F5C118' : 'rgba(255,255,255,0.75)' }}
+            style={{ color: dailyOpen ? 'var(--yellow)' : 'rgba(255,255,255,0.75)' }}
             title="סטנדרט יומי">
             <Flame size={18} />
           </button>

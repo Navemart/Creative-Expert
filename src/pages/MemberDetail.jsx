@@ -64,7 +64,7 @@ function ProgressBar({ now, best }) {
 
   return (
     <div className="relative">
-      <div className="flex h-2 overflow-hidden rounded-full bg-slate-100">
+      <div className="flex progress-track">
         <div className="h-full bg-rose-300" style={{ width: '20%' }} />
         <div className="h-full bg-amber-300" style={{ width: '25%' }} />
         <div className="h-full bg-emerald-300" style={{ width: '30%' }} />
@@ -76,10 +76,10 @@ function ProgressBar({ now, best }) {
         className="absolute -top-1 -translate-x-1/2"
         style={{ left: `${nowPct}%` }}
       >
-        <div className="h-4 w-1 rounded-full bg-slate-900" />
+        <div className="h-4 w-1 rounded-full" style={{ background: 'var(--white)' }} className="" />
       </div>
       <div
-        className="absolute top-4 -translate-x-1/2 whitespace-nowrap text-[11px] font-medium text-slate-900"
+        className="absolute top-4 -translate-x-1/2 whitespace-nowrap text-[11px] font-medium "
         style={{ left: `${nowPct}%` }}
       >
         Now: ${(now / 1000).toFixed(1)}K
@@ -90,10 +90,10 @@ function ProgressBar({ now, best }) {
         className="absolute -top-1 -translate-x-1/2"
         style={{ left: `${bestPct}%` }}
       >
-        <div className="h-4 w-1 rounded-full bg-slate-400" />
+        <div className="h-4 w-1 rounded-full" style={{ background: 'var(--gray)' }} className="" />
       </div>
       <div
-        className="absolute top-4 -translate-x-1/2 whitespace-nowrap text-[11px] text-slate-500"
+        className="absolute top-4 -translate-x-1/2 whitespace-nowrap text-[11px] "
         style={{ left: `${bestPct}%` }}
       >
         Best: ${(best / 1000).toFixed(1)}K
@@ -104,9 +104,9 @@ function ProgressBar({ now, best }) {
 
 function StatTile({ label, value }) {
   return (
-    <div className="rounded-lg border border-slate-200 bg-white p-4">
-      <div className="text-xs font-medium text-slate-500">{label}</div>
-      <div className="mt-1 text-xl font-semibold tracking-tight text-slate-900">
+    <div style={{ background: 'var(--navy-light)', border: '1px solid var(--line)', borderRadius: 'var(--radius)', padding: 16 }}>
+      <div style={{ fontSize: 12, color: 'var(--gray)', fontWeight: 600 }}>{label}</div>
+      <div style={{ marginTop: 4, fontSize: 20, fontWeight: 700, color: 'var(--white)' }}>
         {value}
       </div>
     </div>
@@ -115,28 +115,28 @@ function StatTile({ label, value }) {
 
 function ProgressCard({ title, percent, subtitle }) {
   return (
-    <div className="rounded-lg border border-slate-200 bg-white p-5">
+    <div style={{ background: 'var(--navy-light)', border: '1px solid var(--line)', borderRadius: 'var(--radius)', padding: 20 }}>
       <div className="flex items-baseline justify-between">
-        <h3 className="text-base font-medium text-slate-900">{title}</h3>
-        <span className="text-2xl font-semibold tracking-tight text-slate-900">
+        <h3 style={{ fontSize: 15, fontWeight: 500, color: 'var(--white)' }}>{title}</h3>
+        <span style={{ fontSize: 24, fontWeight: 700, color: 'var(--white)' }}>
           {percent}%
         </span>
       </div>
-      <div className="mt-3 h-2 overflow-hidden rounded-full bg-slate-100">
+      <div className="mt-3 progress-track">
         <div
-          className="h-full bg-accent"
+          className="progress-fill"
           style={{ width: `${Math.min(100, percent)}%` }}
         />
       </div>
-      <div className="mt-2 text-xs text-slate-500">{subtitle}</div>
+      <div className="mt-2 text-xs ">{subtitle}</div>
     </div>
   );
 }
 
 function InfoItem({ icon: Icon, children }) {
   return (
-    <div className="flex items-center gap-2 text-base text-slate-600">
-      <Icon size={14} className="flex-none text-slate-400" />
+    <div className="flex items-center gap-2 text-base ">
+      <Icon size={14} className="flex-none " />
       <span className="truncate">{children}</span>
     </div>
   );
@@ -150,8 +150,8 @@ export default function MemberDetail() {
   if (!base) {
     return (
       <div className="mx-auto max-w-3xl space-y-4 py-12 text-center">
-        <p className="text-base text-slate-500">Member not found.</p>
-        <Link to="/members" className="text-base text-slate-900 underline">
+        <p className="text-base ">Member not found.</p>
+        <Link to="/members" className="text-base  underline">
           Back to Members
         </Link>
       </div>
@@ -171,14 +171,14 @@ export default function MemberDetail() {
     <div className="w-full space-y-8">
       <Link
         to="/members"
-        className="inline-flex items-center gap-1.5 text-base text-slate-500 hover:text-slate-900"
+        className="inline-flex items-center gap-1.5 text-base  hover:"
       >
         <ArrowLeft size={14} />
         Back to Members
       </Link>
 
       {/* Header */}
-      <div className="flex flex-col gap-6 border-b border-slate-200 pb-6 lg:flex-row lg:items-start lg:justify-between">
+      <div className="flex flex-col gap-6 pb-6 lg:flex-row lg:items-start lg:justify-between" style={{ borderBottom: '1px solid var(--line)' }}>
         <div className="flex items-start gap-4">
           <div
             className={`flex h-16 w-16 flex-none items-center justify-center rounded-full text-xl font-semibold ${avatarColor(avatarIdx)}`}
@@ -187,7 +187,7 @@ export default function MemberDetail() {
           </div>
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
+              <h1 className="text-2xl font-semibold tracking-tight ">
                 {member.name}
               </h1>
               <span
@@ -195,12 +195,12 @@ export default function MemberDetail() {
               >
                 {member.tier}
               </span>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700">
+              <span className="badge badge-default">
                 <span className={`h-1.5 w-1.5 rounded-full ${status.dot}`} />
                 {status.label}
               </span>
               {member.monthlyValue && (
-                <span className="text-base text-slate-600">
+                <span className="text-base ">
                   · ${member.monthlyValue.toLocaleString()}/mo
                 </span>
               )}
@@ -216,14 +216,14 @@ export default function MemberDetail() {
             <div className="mt-3 flex items-center gap-2">
               <a
                 href="#"
-                className="inline-flex h-7 w-7 items-center justify-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-slate-700"
+                className="ibtn ibtn-sm"
                 aria-label="Instagram"
               >
                 <Instagram size={15} />
               </a>
               <a
                 href="#"
-                className="inline-flex h-7 w-7 items-center justify-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-slate-700"
+                className="ibtn ibtn-sm"
                 aria-label="YouTube"
               >
                 <Youtube size={15} />
@@ -233,20 +233,20 @@ export default function MemberDetail() {
         </div>
 
         <div className="max-w-sm lg:text-right">
-          <div className="text-xs text-slate-500">Started: {member.startedAt}</div>
-          <p className="mt-1 text-base text-slate-600">{member.bio}</p>
+          <div className="text-xs ">Started: {member.startedAt}</div>
+          <p className="mt-1 text-base ">{member.bio}</p>
         </div>
       </div>
 
       {/* Progress bar */}
       <section>
         <div className="mb-3 flex items-baseline justify-between">
-          <h2 className="text-base font-semibold tracking-tight text-slate-900">
+          <h2 className="text-base font-semibold tracking-tight ">
             Revenue Progress
           </h2>
-          <span className="text-xs text-slate-400">MRR journey</span>
+          <span className="text-xs ">MRR journey</span>
         </div>
-        <div className="rounded-lg border border-slate-200 bg-white px-6 pt-6 pb-10">
+        <div style={{ background: 'var(--navy-light)', border: '1px solid var(--line)', borderRadius: 'var(--radius)', padding: '24px 24px 40px' }}>
           <ProgressBar now={member.progressNow} best={member.progressBest} />
         </div>
       </section>
@@ -264,30 +264,21 @@ export default function MemberDetail() {
 
       {/* Tabs */}
       <section>
-        <div className="border-b border-slate-200">
-          <div className="-mb-px flex flex-wrap gap-x-1 overflow-x-auto">
-            {TABS.map((tab) => {
-              const selected = tab === activeTab;
-              return (
-                <button
-                  key={tab}
-                  type="button"
-                  onClick={() => setActiveTab(tab)}
-                  className={
-                    selected
-                      ? 'whitespace-nowrap border-b-2 border-slate-900 px-3 py-2 text-base font-medium text-slate-900'
-                      : 'whitespace-nowrap border-b-2 border-transparent px-3 py-2 text-base text-slate-500 hover:text-slate-700'
-                  }
-                >
-                  {tab}
-                </button>
-              );
-            })}
-          </div>
+        <div className="tabs-ds">
+          {TABS.map((tab) => (
+            <button
+              key={tab}
+              type="button"
+              onClick={() => setActiveTab(tab)}
+              className={`tab-item${tab === activeTab ? ' active' : ''}`}
+            >
+              {tab}
+            </button>
+          ))}
         </div>
-        <div className="mt-4 rounded-lg border border-dashed border-slate-200 bg-white p-10 text-center">
-          <p className="text-base text-slate-500">
-            [Data for <span className="font-medium text-slate-700">{activeTab}</span> will display here]
+        <div className="mt-4 p-10 text-center" style={{ background: 'var(--navy-light)', border: '1px dashed var(--line-strong)', borderRadius: 'var(--radius)' }}>
+          <p className="text-base ">
+            [Data for <span className="font-medium ">{activeTab}</span> will display here]
           </p>
         </div>
       </section>
@@ -304,16 +295,16 @@ export default function MemberDetail() {
           percent={trainingPct}
           subtitle={`${member.training.done}/${member.training.total}`}
         />
-        <div className="rounded-lg border border-slate-200 bg-white p-5">
-          <h3 className="text-base font-medium text-slate-900">Last Submissions</h3>
-          <ul className="mt-3 divide-y divide-slate-100">
+        <div style={{ background: 'var(--navy-light)', border: '1px solid var(--line)', borderRadius: 'var(--radius)', padding: 20 }}>
+          <h3 className="text-base font-medium" style={{ color: 'var(--white)' }}>Last Submissions</h3>
+          <ul className="mt-3" style={{ listStyle: 'none', padding: 0, margin: 0 }}>
             {member.submissions.map((sub) => (
               <li
                 key={sub.label}
                 className="flex items-center justify-between py-2 text-base"
               >
-                <span className="text-slate-700">{sub.label}</span>
-                <span className="text-slate-500">{sub.when}</span>
+                <span className="">{sub.label}</span>
+                <span className="">{sub.when}</span>
               </li>
             ))}
           </ul>
@@ -322,8 +313,8 @@ export default function MemberDetail() {
 
       {/* Recent activity */}
       <section>
-        <div className="mb-3 flex items-baseline justify-between border-b border-slate-200 pb-2">
-          <h2 className="text-base font-semibold tracking-tight text-slate-900">
+        <div className="mb-3 flex items-baseline justify-between pb-2" style={{ borderBottom: '1px solid var(--line)' }}>
+          <h2 className="text-base font-semibold tracking-tight ">
             Recent Activity
           </h2>
         </div>
@@ -331,14 +322,14 @@ export default function MemberDetail() {
           {member.activity.map((item, i) => (
             <li
               key={i}
-              className="flex items-start gap-3 rounded-md border border-slate-200 bg-white px-4 py-3"
+              style={{ display: 'flex', alignItems: 'flex-start', gap: 12, background: 'var(--navy-light)', border: '1px solid var(--line)', borderRadius: 'var(--radius)', padding: '12px 16px' }}
             >
-              <span className="mt-1.5 h-1.5 w-1.5 flex-none rounded-full bg-slate-400" />
+              <span style={{ marginTop: 6, flexShrink: 0, width: 6, height: 6, borderRadius: '50%', background: 'var(--gray)', display: 'inline-block' }} />
               <div className="min-w-0 flex-1">
-                <div className="text-base text-slate-900">{item.text}</div>
-                <div className="text-xs text-slate-500">{item.meta}</div>
+                <div className="text-base ">{item.text}</div>
+                <div className="text-xs ">{item.meta}</div>
               </div>
-              <div className="text-xs text-slate-500">{item.when}</div>
+              <div className="text-xs ">{item.when}</div>
             </li>
           ))}
         </ol>

@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 
 const backdrop = {
@@ -12,13 +13,14 @@ const panel = {
   exit:   { opacity: 0, scale: 0.95, y: 10, transition: { duration: 0.15, ease: 'easeIn' } },
 };
 
-/**
- * Usage:
- * <Modal open={open} onClose={() => setOpen(false)}>
- *   <div>content</div>
- * </Modal>
- */
 export default function Modal({ open, onClose, children, maxWidth = 420, style = {} }) {
+  useEffect(() => {
+    if (!open) return;
+    const handler = e => { if (e.key === 'Escape') onClose(); };
+    document.addEventListener('keydown', handler);
+    return () => document.removeEventListener('keydown', handler);
+  }, [open, onClose]);
+
   return (
     <AnimatePresence>
       {open && (
@@ -29,13 +31,7 @@ export default function Modal({ open, onClose, children, maxWidth = 420, style =
           animate="show"
           exit="exit"
           onClick={onClose}
-          style={{
-            position: 'fixed', inset: 0, zIndex: 1000,
-            background: 'rgba(0,0,0,0.55)',
-            backdropFilter: 'blur(4px)',
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-            padding: 16,
-          }}
+          className="modal-overlay"
         >
           <motion.div
             key="modal-panel"
@@ -44,16 +40,8 @@ export default function Modal({ open, onClose, children, maxWidth = 420, style =
             animate="show"
             exit="exit"
             onClick={e => e.stopPropagation()}
-            style={{
-              width: '100%',
-              maxWidth,
-              background: 'rgba(22,25,50,0.95)',
-              border: '1px solid rgba(255,255,255,0.1)',
-              borderRadius: 18,
-              boxShadow: '0 24px 60px rgba(0,0,0,0.6), 0 1px 0 rgba(255,255,255,0.08) inset',
-              padding: 28,
-              ...style,
-            }}
+            className="modal-box"
+            style={{ maxWidth, ...style }}
           >
             {children}
           </motion.div>

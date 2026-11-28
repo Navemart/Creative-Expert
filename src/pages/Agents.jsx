@@ -60,8 +60,6 @@ function ToolModal({ initial, onSave, onClose }) {
   }
 
   const inputCls   = 'w-full rounded-xl px-3 py-2.5 text-base outline-none text-white';
-  const inputStyle = { background: S.elevated, border: S.border2 };
-
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.75)' }}>
       <div className="w-full max-w-md rounded-2xl p-6 space-y-5" style={{ background: S.surface, border: S.border }}>
@@ -76,21 +74,21 @@ function ToolModal({ initial, onSave, onClose }) {
         <div className="space-y-4">
           <div className="space-y-1">
             <label className="text-xs text-white/45">שם הכלי <span className="text-red-400">*</span></label>
-            <input className={inputCls} style={inputStyle} value={form.name} onChange={e => set('name', e.target.value)} placeholder="לדוגמה: מחולל ההוקים" />
+            <input className={inputCls} className="input-ds" value={form.name} onChange={e => set('name', e.target.value)} placeholder="לדוגמה: מחולל ההוקים" />
           </div>
           <div className="space-y-1">
             <label className="text-xs text-white/45">תיאור קצר</label>
-            <textarea className={inputCls + ' resize-none'} style={inputStyle} rows={3}
+            <textarea className={inputCls + ' resize-none'} className="input-ds" rows={3}
               value={form.description} onChange={e => set('description', e.target.value)} placeholder="במה הכלי עוזר?" />
           </div>
           <div className="space-y-1">
             <label className="text-xs text-white/45">קישור GPT (URL)</label>
-            <input className={inputCls} style={inputStyle} value={form.url}
+            <input className={inputCls} className="input-ds" value={form.url}
               onChange={e => set('url', e.target.value)} placeholder="https://chatgpt.com/g/..." dir="ltr" />
           </div>
           <div className="space-y-1">
             <label className="text-xs text-white/45">קטגוריה</label>
-            <select className={inputCls} style={inputStyle} value={form.category} onChange={e => set('category', e.target.value)}>
+            <select className={inputCls} className="input-ds" value={form.category} onChange={e => set('category', e.target.value)}>
               {CATEGORY_OPTIONS.map(c => <option key={c.value} value={c.value}>{c.label}</option>)}
             </select>
           </div>

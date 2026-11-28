@@ -5,7 +5,7 @@ import { useIsAdmin } from '../hooks/useIsAdmin.js';
 import { supabase } from '../lib/supabase.js';
 import {
   ChevronRight, ExternalLink, Pencil, Check, X, Plus,
-  Loader, CheckCircle2, Play, Circle, Download, FileText, StickyNote,
+  Loader, CheckCircle2, Play, Circle, FileText, StickyNote,
   AlignLeft, AlignCenter, AlignRight, ImagePlus, List, ListOrdered, Save,
   File, Link as LinkIcon, Clock, Globe, Paperclip, ChevronDown,
 } from 'lucide-react';
@@ -54,9 +54,9 @@ function getFileIcon(kind, size = 14) {
 }
 
 function getKindStyle(kind) {
-  if (kind === 'link') return { bg: 'rgba(99,102,241,0.15)', color: '#a5b4fc' };   // סגול
-  if (kind === 'pdf')  return { bg: 'rgba(239,68,68,0.15)',  color: '#fca5a5' };   // אדום
-  return                      { bg: 'rgba(34,197,94,0.12)',  color: '#86efac' };   // ירוק
+  if (kind === 'link') return { bg: 'rgba(99,102,241,0.15)', color: 'var(--gray)' };   // סגול
+  if (kind === 'pdf')  return { bg: 'rgba(239,79,64,0.15)',  color: 'var(--st-bad)' };   // אדום
+  return                      { bg: 'rgba(99,204,89,0.12)',  color: 'var(--st-good)' };   // ירוק
 }
 
 function getKindLabel(kind) {
@@ -168,7 +168,7 @@ function RichToolbar({ editorRef, activeImgWrapperRef, onSave, saving }) {
         <button onClick={() => setEmojiOpen(o => !o)}
           className="w-7 h-7 rounded flex items-center justify-center text-base transition-colors hover:bg-white/10">😊</button>
         {emojiOpen && (
-          <div className="absolute top-full mt-1 z-50 rounded-xl p-2 grid gap-1"
+          <div className="absolute top-full mt-1 z-50 rounded p-2 grid gap-1"
             style={{ gridTemplateColumns: 'repeat(5,1fr)', background: 'rgba(25,25,35,0.98)', border: '1px solid rgba(255,255,255,0.12)', left: 0, minWidth: 160 }}>
             {QUICK_EMOJIS.map(e => (
               <button key={e} onMouseDown={ev => { ev.preventDefault(); insertEmoji(e); }}
@@ -180,7 +180,7 @@ function RichToolbar({ editorRef, activeImgWrapperRef, onSave, saving }) {
       <div className="flex-1" />
       <button onClick={onSave} disabled={saving}
         className="flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-semibold transition-opacity hover:opacity-80 disabled:opacity-50 flex-none"
-        style={{ background: 'rgba(34,197,94,0.15)', border: '1px solid rgba(34,197,94,0.3)', color: '#86efac' }}>
+        style={{ background: 'rgba(99,204,89,0.15)', border: '1px solid rgba(99,204,89,0.3)', color: 'var(--st-good)' }}>
         {saving ? <Loader size={11} className="animate-spin" /> : <Save size={11} />} שמור
       </button>
     </div>
@@ -231,7 +231,7 @@ function NotesPanel({ lessonId, userId }) {
         onChange={onChange}
         placeholder="מה חשוב לך לזכור מהשיעור הזה?"
         dir="rtl"
-        className="w-full rounded-xl p-3 text-sm leading-relaxed outline-none resize-none transition-colors"
+        className="w-full rounded p-3 text-sm leading-relaxed outline-none resize-none transition-colors"
         style={{
           minHeight: 140,
           background: 'rgba(255,255,255,0.04)',
@@ -239,7 +239,7 @@ function NotesPanel({ lessonId, userId }) {
           color: 'rgba(255,255,255,0.85)',
         }}
       />
-      <div className="text-xs h-4" style={{ color: status === 'error' ? '#f87171' : 'rgba(255,255,255,0.3)' }}>
+      <div className="text-xs h-4" style={{ color: status === 'error' ? 'var(--st-bad)' : 'rgba(255,255,255,0.3)' }}>
         {status === 'saving' && 'שומר...'}
         {status === 'saved'  && '✓ נשמר'}
         {status === 'error'  && 'שגיאה בשמירה'}
@@ -354,8 +354,9 @@ function ResourcesPanel({ lesson, resources, isAdmin, lessonId, onResourcesChang
         const ks = getKindStyle(r.kind);
         const isEditing = editingId === r.id;
         return (
-          <div key={r.id} className="group flex items-center gap-3 p-3 rounded-xl transition-all"
-            style={{ background: 'rgb(var(--bg-elevated))', border: `1px solid ${isEditing ? 'rgba(255,255,255,0.2)' : 'rgba(255,255,255,0.08)'}` }}>
+          <div key={r.id} className="group flex items-center gap-3 p-3 rounded transition-all cursor-pointer"
+            style={{ background: 'rgb(var(--bg-elevated))', border: `1px solid ${isEditing ? 'rgba(255,255,255,0.2)' : 'rgba(255,255,255,0.08)'}` }}
+            onClick={e => { if (!isEditing && !r.uploading && r.file_url) { e.stopPropagation(); window.open(r.file_url, '_blank', 'noopener,noreferrer'); } }}>
             <div className="w-8 h-8 rounded-lg flex items-center justify-center flex-none"
               style={{ background: ks.bg, color: ks.color }}>
               {r.uploading ? <Loader size={14} className="animate-spin" style={{ color: ks.color }} /> : getFileIcon(r.kind, 14)}
@@ -383,20 +384,15 @@ function ResourcesPanel({ lesson, resources, isAdmin, lessonId, onResourcesChang
             </div>
             {!r.uploading && (
               <>
-                <a href={r.file_url} target="_blank" rel="noopener noreferrer"
-                  className="opacity-0 group-hover:opacity-100 transition-opacity"
-                  style={{ color: 'rgba(255,255,255,0.35)' }}>
-                  <Download size={14} />
-                </a>
                 {isAdmin && r.id !== '_legacy' && !isEditing && (
-                  <button onClick={() => { setEditingId(r.id); setEditLabel(r.label); }}
+                  <button onClick={e => { e.stopPropagation(); setEditingId(r.id); setEditLabel(r.label); }}
                     className="opacity-0 group-hover:opacity-100 transition-opacity"
                     style={{ color: 'rgba(255,255,255,0.3)' }}>
                     <Pencil size={13} />
                   </button>
                 )}
                 {isAdmin && r.id !== '_legacy' && !isEditing && (
-                  <button onClick={() => deleteItem(r.id)}
+                  <button onClick={e => { e.stopPropagation(); deleteItem(r.id); }}
                     className="opacity-0 group-hover:opacity-100 transition-opacity text-red-400 hover:text-red-300">
                     <X size={14} />
                   </button>
@@ -419,7 +415,7 @@ function ResourcesPanel({ lesson, resources, isAdmin, lessonId, onResourcesChang
 
       {/* Admin add controls — collapsible */}
       {isAdmin && showAdd && (
-        <div className="flex flex-col gap-2 rounded-xl p-3" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)' }}>
+        <div className="flex flex-col gap-2 rounded p-3" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)' }}>
 
           {/* Drop zone */}
           <div
@@ -427,11 +423,11 @@ function ResourcesPanel({ lesson, resources, isAdmin, lessonId, onResourcesChang
             onDragLeave={() => setDragOver(false)}
             onDrop={e => { e.preventDefault(); setDragOver(false); const f = e.dataTransfer.files[0]; if (f) uploadFile(f); }}
             onClick={() => fileInputRef.current?.click()}
-            className="flex flex-col items-center justify-center gap-2 rounded-xl cursor-pointer transition-all py-5"
+            className="flex flex-col items-center justify-center gap-2 rounded cursor-pointer transition-all py-5"
             style={{
-              border: `2px dashed ${dragOver ? 'rgb(var(--accent))' : 'rgba(255,255,255,0.12)'}`,
-              background: dragOver ? 'rgba(var(--accent),0.06)' : 'transparent',
-              color: dragOver ? 'rgb(var(--accent))' : 'rgba(255,255,255,0.3)',
+              border: `2px dashed ${dragOver ? 'var(--yellow)' : 'rgba(255,255,255,0.12)'}`,
+              background: dragOver ? 'rgba(253,211,36,0.06)' : 'transparent',
+              color: dragOver ? 'var(--yellow)' : 'rgba(255,255,255,0.3)',
             }}>
             {uploading
               ? <><Loader size={18} className="animate-spin" /><span className="text-xs">מעלה...</span></>
@@ -456,7 +452,7 @@ function ResourcesPanel({ lesson, resources, isAdmin, lessonId, onResourcesChang
               <div className="flex gap-2">
                 <button onClick={addLink} disabled={addingLink || !linkDraft.label || !linkDraft.url}
                   className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold disabled:opacity-40"
-                  style={{ background: 'rgba(99,102,241,0.2)', border: '1px solid rgba(99,102,241,0.4)', color: '#a5b4fc' }}>
+                  style={{ background: 'rgba(44,46,67,0.6)', border: '1px solid rgba(99,102,241,0.4)', color: 'var(--gray)' }}>
                   {addingLink ? <Loader size={12} className="animate-spin" /> : <Check size={12} />} הוסף
                 </button>
                 <button onClick={() => setShowLinkForm(false)} className="rounded-lg px-3 py-1.5 text-sm"
@@ -465,8 +461,8 @@ function ResourcesPanel({ lesson, resources, isAdmin, lessonId, onResourcesChang
             </div>
           ) : (
             <button onClick={() => setShowLinkForm(true)}
-              className="flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm transition-all hover:opacity-80"
-              style={{ background: 'rgba(99,102,241,0.08)', border: '1px solid rgba(99,102,241,0.2)', color: '#a5b4fc' }}>
+              className="flex items-center gap-2 rounded px-3 py-2.5 text-sm transition-all hover:opacity-80"
+              style={{ background: 'rgba(44,46,67,0.4)', border: '1px solid rgba(99,102,241,0.2)', color: 'var(--gray)' }}>
               <Globe size={14} /> הוסף קישור
             </button>
           )}
@@ -565,8 +561,13 @@ export default function TrainingLesson() {
         supabase.from('training_modules').select('title,emoji').eq('key', moduleKey).single(),
         supabase.from('lesson_resources').select('*').eq('lesson_id', lessonId).order('created_at'),
       ]);
+      // חסום גישה ישירה לשיעור דראפט עבור משתמשים רגילים
+      if (les?.is_draft && !isAdmin) {
+        navigate(`/training/${moduleKey}`, { replace: true });
+        return;
+      }
       setLesson(les);
-      setAllLessons(all || []);
+      setAllLessons((all || []).filter(l => isAdmin || !l.is_draft));
       setModule(mod);
       setResources(res || []);
 
@@ -748,7 +749,7 @@ export default function TrainingLesson() {
               onBlur={saveLessonTitle}
               dir="rtl"
               className="w-full text-[22px] font-bold text-white leading-snug bg-transparent outline-none mb-1"
-              style={{ borderBottom: '1px solid rgb(var(--accent))', paddingBottom: 1 }}
+              style={{ borderBottom: '1px solid var(--yellow)', paddingBottom: 1 }}
             />
           ) : (
             <div className="flex items-center gap-2 group mb-1">
@@ -783,23 +784,23 @@ export default function TrainingLesson() {
         <div className="flex items-center gap-2 flex-none">
           {isAdmin && (
             <button onClick={() => { setResDraft({ loom_url: lesson.loom_url || '', resource_url: '', resource_label: '', duration_text: lesson.duration_text || '' }); setResEditing(v => !v); }}
-              className="flex items-center gap-1.5 rounded-xl px-3 py-2.5 text-sm transition-all hover:opacity-80"
+              className="flex items-center gap-1.5 rounded px-3 py-2.5 text-sm transition-all hover:opacity-80"
               style={{ background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.1)', color: 'rgba(255,255,255,0.45)' }}>
               <Pencil size={13} /> ערוך סרטון
             </button>
           )}
           {/* Complete button */}
           <button onClick={toggleComplete} disabled={toggling}
-            className="flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-all disabled:opacity-50"
+            className="flex items-center gap-2 rounded px-4 py-2.5 text-sm font-semibold transition-all disabled:opacity-50"
             style={completed
-              ? { background: 'rgba(22,163,74,0.18)', border: '1px solid rgba(34,197,94,0.45)', color: '#4ade80' }
+              ? { background: 'rgba(22,163,74,0.18)', border: '1px solid rgba(99,204,89,0.45)', color: 'var(--st-good)' }
               : { background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.15)', color: 'rgba(255,255,255,0.75)' }}>
             {toggling ? <Loader size={14} className="animate-spin" /> : completed ? <CheckCircle2 size={14} /> : <Circle size={14} />}
             {completed ? 'הושלם ✓' : 'סמן כהושלם'}
           </button>
           {/* Back */}
           <button onClick={() => navigate(`/training/${moduleKey}`)}
-            className="flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-medium transition-all hover:opacity-80"
+            className="flex items-center gap-2 rounded px-4 py-2.5 text-sm font-medium transition-all hover:opacity-80"
             style={{ background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.1)', color: 'rgba(255,255,255,0.65)' }}>
             <ChevronRight size={15} className="rotate-180 flex-none" />
             חזרה
@@ -809,7 +810,7 @@ export default function TrainingLesson() {
 
       {/* ── Resource/Loom edit panel ── */}
       {resEditing && (
-        <div className="rounded-xl p-4 mb-3 space-y-3"
+        <div className="rounded p-4 mb-3 space-y-3"
           style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.1)' }}>
           <p className="text-xs font-semibold" style={{ color: 'rgba(255,255,255,0.35)' }}>סרטון</p>
           <div>
@@ -824,7 +825,7 @@ export default function TrainingLesson() {
           <div>
             <label className="text-xs mb-1 flex items-center gap-1.5" style={{ color: 'rgba(255,255,255,0.4)' }}>
               משך הסרטון
-              {ytFetching && <Loader size={11} className="animate-spin" style={{ color: '#a5b4fc' }} />}
+              {ytFetching && <Loader size={11} className="animate-spin" style={{ color: 'var(--gray)' }} />}
             </label>
             <input value={resDraft.duration_text}
               onChange={e => setResDraft(d => ({ ...d, duration_text: e.target.value }))}
@@ -835,7 +836,7 @@ export default function TrainingLesson() {
           <div className="flex gap-2 pt-1">
             <button onClick={saveResEdit} disabled={resSaving}
               className="flex items-center gap-1.5 rounded-lg px-4 py-2 text-sm font-semibold disabled:opacity-50"
-              style={{ background: 'rgba(34,197,94,0.2)', border: '1px solid rgba(34,197,94,0.4)', color: '#86efac' }}>
+              style={{ background: 'rgba(99,204,89,0.2)', border: '1px solid rgba(99,204,89,0.4)', color: 'var(--st-good)' }}>
               {resSaving ? <Loader size={13} className="animate-spin" /> : <Check size={13} />} שמור
             </button>
             <button onClick={() => setResEditing(false)} className="rounded-lg px-3 py-2 text-sm"
@@ -853,7 +854,7 @@ export default function TrainingLesson() {
       }} className="lg:![grid-template-columns:minmax(0,58fr)_minmax(0,42fr)]">
 
         {/* ── Video column ── */}
-        <div className="rounded-xl min-w-0"
+        <div className="rounded min-w-0"
           style={{ border: '1px solid rgba(255,255,255,0.09)', background: 'rgb(var(--bg-surface))' }}>
 
           {/* 16:9 video */}
@@ -904,7 +905,7 @@ export default function TrainingLesson() {
                     const wrapper = e.target.closest('div[style*="display: flex"]');
                     if (wrapper) {
                       editorRef.current?.querySelectorAll('div[style*="display: flex"]').forEach(w => w.style.outline = '');
-                      wrapper.style.outline = '2px solid rgba(var(--accent),0.6)';
+                      wrapper.style.outline = '2px solid rgba(253,211,36,0.6)';
                       activeImgWrapperRef.current = wrapper;
                     } else {
                       editorRef.current?.querySelectorAll('div[style*="display: flex"]').forEach(w => w.style.outline = '');
@@ -930,7 +931,7 @@ export default function TrainingLesson() {
         <div className="flex flex-col min-w-0" style={{ gap: 12 }}>
 
           {/* Card 1: Tabs + content */}
-          <div className="rounded-xl overflow-hidden"
+          <div className="rounded overflow-hidden"
             style={{ border: '1px solid rgba(255,255,255,0.09)', background: 'rgb(var(--bg-surface))' }}>
 
             {/* Tab bar */}
@@ -946,7 +947,7 @@ export default function TrainingLesson() {
                     fontSize: 14,
                     height: 46,
                     color: tab === id ? 'white' : 'rgba(255,255,255,0.35)',
-                    borderBottom: tab === id ? '2px solid rgb(var(--accent))' : '2px solid transparent',
+                    borderBottom: tab === id ? '2px solid var(--yellow)' : '2px solid transparent',
                     marginBottom: -1,
                   }}>
                   {label}
@@ -973,7 +974,7 @@ export default function TrainingLesson() {
           </div>
 
           {/* Card 2: Playlist */}
-          <div className="rounded-xl overflow-hidden"
+          <div className="rounded overflow-hidden"
             style={{ border: '1px solid rgba(255,255,255,0.09)', background: 'rgb(var(--bg-surface))' }}>
             <div className="flex items-center justify-between px-4 py-3"
               style={{ borderBottom: '1px solid rgba(255,255,255,0.07)' }}>
@@ -997,7 +998,7 @@ export default function TrainingLesson() {
                     style={{
                       background: isCurrent ? 'rgb(var(--bg-elevated))' : 'transparent',
                       borderBottom: '1px solid rgba(255,255,255,0.05)',
-                      borderRight: isCurrent ? '3px solid rgb(var(--accent))' : '3px solid transparent',
+                      borderRight: isCurrent ? '3px solid var(--yellow)' : '3px solid transparent',
                       minHeight: 42,
                       cursor: 'pointer',
                     }}
@@ -1010,7 +1011,7 @@ export default function TrainingLesson() {
                       onClick={e => toggleOtherLesson(l.id, e)}
                       aria-label={isDone ? 'בטל השלמה' : 'סמן כהושלם'}>
                       {isDone
-                        ? <CheckCircle2 size={15} style={{ color: '#4ade80' }} />
+                        ? <CheckCircle2 size={15} style={{ color: 'var(--st-good)' }} />
                         : <div className="w-3.5 h-3.5 rounded-full border" style={{ borderColor: 'rgba(255,255,255,0.18)' }} />
                       }
                     </button>

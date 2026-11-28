@@ -52,8 +52,8 @@ function getBadge(topic) {
   return 'פגישה';
 }
 const TYPE_STYLES = {
-  'מעבדת יכולות': { color: '#34d399', bg: 'rgba(52,211,153,0.12)', border: 'rgba(52,211,153,0.2)' },
-  'פגישה שבועית': { color: '#F5C118', bg: 'rgba(245,193,24,0.12)',  border: 'rgba(245,193,24,0.2)'  },
+  'מעבדת יכולות': { color: 'var(--st-good)', bg: 'rgba(52,211,153,0.12)', border: 'rgba(52,211,153,0.2)' },
+  'פגישה שבועית': { color: 'var(--yellow)', bg: 'rgba(253,211,36,0.12)',  border: 'rgba(253,211,36,0.2)'  },
 };
 function getTypeStyle(badge) {
   return TYPE_STYLES[badge] || { color: '#a78bfa', bg: 'rgba(167,139,250,0.1)', border: 'rgba(167,139,250,0.2)' };
@@ -72,8 +72,8 @@ function groupByMonth(meetings) {
 
 // ── Category colors ────────────────────────────────────────────
 const CAT_COLORS = {
-  deliver:   { color: '#F5C118', bg: 'rgba(245,193,24,0.12)',   border: 'rgba(245,193,24,0.25)'   }, // צהוב
-  standout:  { color: '#34d399', bg: 'rgba(52,211,153,0.12)',   border: 'rgba(52,211,153,0.25)'   }, // ירוק
+  deliver:   { color: 'var(--yellow)', bg: 'rgba(253,211,36,0.12)',   border: 'rgba(253,211,36,0.25)'   }, // צהוב
+  standout:  { color: 'var(--st-good)', bg: 'rgba(52,211,153,0.12)',   border: 'rgba(52,211,153,0.25)'   }, // ירוק
   lead:      { color: '#60a5fa', bg: 'rgba(96,165,250,0.12)',   border: 'rgba(96,165,250,0.25)'   }, // כחול
   master:    { color: '#a78bfa', bg: 'rgba(167,139,250,0.12)',  border: 'rgba(167,139,250,0.25)'  }, // סגול
   ai_systems:{ color: '#94a3b8', bg: 'rgba(148,163,184,0.1)',   border: 'rgba(148,163,184,0.2)'   }, // אפור
@@ -147,7 +147,7 @@ function CategoryBadge({ uuid, category, isAdmin, onMetaUpdate }) {
       </button>
 
       {open && (
-        <div className="absolute top-full mt-1 rounded-xl overflow-hidden shadow-2xl z-30"
+        <div className="absolute top-full mt-1 rounded overflow-hidden shadow-2xl z-30"
           style={{ background: 'rgb(var(--bg-elevated))', border: '1px solid rgba(255,255,255,0.1)', minWidth: 130, right: 0 }}>
           {CATEGORIES.map(c => {
             const cc = getCatColor(c.id);
@@ -196,7 +196,7 @@ function AdminMenu({ uuid, topic, metaData, onMetaUpdate, onDelete, onEditTitle,
       </button>
 
       {open && (
-        <div className="absolute left-0 top-full mt-1 rounded-xl overflow-visible z-30 shadow-2xl"
+        <div className="absolute left-0 top-full mt-1 rounded overflow-visible z-30 shadow-2xl"
           style={{ background: 'rgb(var(--bg-elevated))', border: '1px solid rgba(255,255,255,0.1)', minWidth: 160 }}>
           <button onClick={() => { setOpen(false); onEditTitle(); }}
             className="w-full flex items-center gap-2 px-3 py-2 text-xs text-right hover:opacity-70 transition-opacity"
@@ -317,9 +317,9 @@ function RecordingRow({ meeting, metaData = {}, onMetaUpdate, onDelete, isAdmin,
                 onChange={e => setInputVal(e.target.value)}
                 onKeyDown={e => { if (e.key==='Enter') saveTitle(); if (e.key==='Escape') setEditing(null); }}
                 className="flex-1 min-w-0 rounded-md px-2 py-1 font-semibold text-white"
-                style={{ fontSize: 17, background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(245,193,24,0.4)', outline: 'none' }}
+                style={{ fontSize: 17, background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(253,211,36,0.4)', outline: 'none' }}
                 dir="rtl" />
-              <button onClick={saveTitle} disabled={saving}><Check size={14} style={{ color: '#F5C118' }} /></button>
+              <button onClick={saveTitle} disabled={saving}><Check size={14} style={{ color: 'var(--yellow)' }} /></button>
               <button onClick={() => setEditing(null)}><X size={14} style={{ color: 'rgba(255,255,255,0.4)' }} /></button>
             </div>
           ) : (
@@ -338,8 +338,8 @@ function RecordingRow({ meeting, metaData = {}, onMetaUpdate, onDelete, isAdmin,
             {watchUrl && (
               <a href={watchUrl} target="_blank" rel="noopener noreferrer"
                 className="inline-flex items-center gap-1.5 rounded-lg px-3 transition hover:opacity-85"
-                style={{ background: '#F5C118', color: '#13152A', fontSize: 13, fontWeight: 600, height: 32 }}>
-                הקלטה <ExternalLink size={11} color="#13152A" />
+                style={{ background: 'var(--yellow)', color: 'var(--navy)', fontSize: 13, fontWeight: 600, height: 32 }}>
+                הקלטה <ExternalLink size={11} color="var(--navy)" />
               </a>
             )}
 
@@ -348,13 +348,13 @@ function RecordingRow({ meeting, metaData = {}, onMetaUpdate, onDelete, isAdmin,
               <div key={idx} className="flex items-center gap-1">
                 <a href={att.url} target="_blank" rel="noopener noreferrer"
                   className="inline-flex items-center gap-1.5 rounded-lg px-3 transition hover:opacity-85"
-                  style={{ background: 'rgba(139,92,246,0.14)', color: '#c4b5fd', border: '1px solid rgba(139,92,246,0.22)', fontSize: 13, fontWeight: 600, height: 32 }}>
+                  style={{ background: 'rgba(255,255,255,0.08)', color: 'var(--gray)', border: '1px solid rgba(255,255,255,0.14)', fontSize: 13, fontWeight: 600, height: 32 }}>
                   <Link size={11} /> {att.name}
                 </a>
                 {isAdmin && (
                   <button onClick={() => saveAttachments(attachments.filter((_,i) => i!==idx))}
                     className="opacity-25 hover:opacity-60 transition-opacity">
-                    <X size={11} style={{ color: '#fca5a5' }} />
+                    <X size={11} style={{ color: 'var(--st-bad)' }} />
                   </button>
                 )}
               </div>
@@ -372,7 +372,7 @@ function RecordingRow({ meeting, metaData = {}, onMetaUpdate, onDelete, isAdmin,
                   placeholder="https://..." dir="ltr"
                   className="rounded-md px-2 py-1 text-xs text-white"
                   style={{ background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(255,255,255,0.15)', outline: 'none', width: 160 }} />
-                <button onClick={addLink} disabled={saving}><Check size={13} style={{ color: '#F5C118' }} /></button>
+                <button onClick={addLink} disabled={saving}><Check size={13} style={{ color: 'var(--yellow)' }} /></button>
                 <button onClick={() => { setEditing(null); setInputVal(''); setLinkName(''); }}>
                   <X size={13} style={{ color: 'rgba(255,255,255,0.4)' }} />
                 </button>
@@ -404,12 +404,12 @@ function RecordingRow({ meeting, metaData = {}, onMetaUpdate, onDelete, isAdmin,
               style={{
                 width: 32, height: 32, display: 'flex', alignItems: 'center', justifyContent: 'center',
                 borderRadius: 8, transition: 'all 0.15s',
-                background: isStarred ? 'rgba(245,193,24,0.1)' : 'transparent',
-                border: `1px solid ${isStarred ? 'rgba(245,193,24,0.35)' : 'rgba(255,255,255,0.1)'}`,
+                background: isStarred ? 'rgba(253,211,36,0.1)' : 'transparent',
+                border: `1px solid ${isStarred ? 'rgba(253,211,36,0.35)' : 'rgba(255,255,255,0.1)'}`,
                 opacity: starLoading ? 0.4 : 1,
               }}>
-              <Star size={13} fill={isStarred ? '#F5C118' : 'none'}
-                style={{ color: '#F5C118', filter: isStarred ? 'drop-shadow(0 0 3px rgba(245,193,24,0.4))' : 'none' }} />
+              <Star size={13} fill={isStarred ? 'var(--yellow)' : 'none'}
+                style={{ color: 'var(--yellow)', filter: isStarred ? 'drop-shadow(0 0 3px rgba(253,211,36,0.4))' : 'none' }} />
             </button>
 
             {/* Admin context menu */}
@@ -431,7 +431,7 @@ function RecordingRow({ meeting, metaData = {}, onMetaUpdate, onDelete, isAdmin,
       {/* AI summary panel */}
       {aiOpen && aiSummary && (
         <div className="pb-4" style={{ paddingRight: 68, paddingLeft: 8 }}>
-          <div className="rounded-xl p-3 text-xs leading-relaxed whitespace-pre-wrap"
+          <div className="rounded p-3 text-xs leading-relaxed whitespace-pre-wrap"
             style={{ background: 'rgba(253,230,138,0.04)', border: '1px solid rgba(253,230,138,0.1)', color: 'rgba(255,255,255,0.7)' }}
             dir="rtl">
             {aiSummary}
@@ -585,22 +585,22 @@ export default function ZoomRecordings() {
     height: 42, paddingLeft: 14, paddingRight: 14,
     borderRadius: 10, fontSize: 13, fontWeight: 600,
     cursor: 'pointer', transition: 'all 0.15s', flexShrink: 0,
-    background: active ? 'rgba(245,193,24,0.1)' : 'rgba(255,255,255,0.05)',
-    border: `1px solid ${active ? 'rgba(245,193,24,0.3)' : 'rgba(255,255,255,0.09)'}`,
-    color: active ? '#F5C118' : 'rgba(255,255,255,0.6)',
+    background: active ? 'rgba(253,211,36,0.1)' : 'rgba(255,255,255,0.05)',
+    border: `1px solid ${active ? 'rgba(253,211,36,0.3)' : 'rgba(255,255,255,0.09)'}`,
+    color: active ? 'var(--yellow)' : 'rgba(255,255,255,0.6)',
   });
 
   if (loading) return (
     <div className="flex items-center justify-center min-h-[50vh]">
-      <Loader2 size={26} className="animate-spin" style={{ color: 'rgba(255,255,255,0.18)' }} />
+      <Loader2 size={26} className="animate-spin" style={{ color: 'rgba(255,255,255,0.5)' }} />
     </div>
   );
 
   if (error) return (
     <div className="w-full space-y-4">
       <h1 className="text-2xl font-bold text-white">הקלטות ופגישות</h1>
-      <div className="rounded-2xl p-6" style={{ background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.2)' }}>
-        <p className="text-sm font-semibold" style={{ color: '#fca5a5' }}>שגיאה בטעינת הקלטות</p>
+      <div className="rounded p-6" style={{ background: 'rgba(239,79,64,0.08)', border: '1px solid rgba(239,79,64,0.2)' }}>
+        <p className="text-sm font-semibold" style={{ color: 'var(--st-bad)' }}>שגיאה בטעינת הקלטות</p>
         <p className="text-xs mt-1" style={{ color: 'rgba(252,165,165,0.6)' }}>{error}</p>
       </div>
     </div>
@@ -624,15 +624,15 @@ export default function ZoomRecordings() {
             <button key={t.k} onClick={() => setActiveTab(t.k)}
               className="pb-3 px-3 sm:px-4 text-sm font-semibold transition relative flex items-center gap-1.5 flex-none whitespace-nowrap"
               style={{ color: active ? 'white' : 'rgba(255,255,255,0.38)' }}>
-              {t.icon && <Star size={12} fill={active ? '#F5C118' : 'none'} style={{ color: active ? '#F5C118' : 'rgba(255,255,255,0.35)' }} />}
+              {t.icon && <Star size={12} fill={active ? 'var(--yellow)' : 'none'} style={{ color: active ? 'var(--yellow)' : 'rgba(255,255,255,0.35)' }} />}
               {t.l}
               {t.count !== null && t.count > 0 && (
                 <span className="rounded-full px-1.5 py-0.5 text-[11px] font-bold leading-none"
-                  style={{ background: active ? '#F5C118' : 'rgba(255,255,255,0.1)', color: active ? '#13152A' : 'rgba(255,255,255,0.5)' }}>
+                  style={{ background: active ? 'var(--yellow)' : 'rgba(255,255,255,0.1)', color: active ? 'var(--navy)' : 'rgba(255,255,255,0.5)' }}>
                   {t.count}
                 </span>
               )}
-              {active && <span className="absolute bottom-0 left-0 right-0 h-0.5 rounded-full" style={{ background: '#F5C118' }} />}
+              {active && <span className="absolute bottom-0 left-0 right-0 h-0.5 rounded-full" style={{ background: 'var(--yellow)' }} />}
             </button>
           );
         })}
@@ -688,8 +688,8 @@ export default function ZoomRecordings() {
                           {m.join_url && (
                             <a href={m.join_url} target="_blank" rel="noopener noreferrer"
                               className="inline-flex items-center gap-1.5 rounded-lg px-3 transition hover:opacity-85"
-                              style={{ background: '#F5C118', color: '#13152A', fontSize: 13, fontWeight: 600, height: 32 }}>
-                              הצטרף <ExternalLink size={11} color="#13152A" />
+                              style={{ background: 'var(--yellow)', color: 'var(--navy)', fontSize: 13, fontWeight: 600, height: 32 }}>
+                              הצטרף <ExternalLink size={11} color="var(--navy)" />
                             </a>
                           )}
                         </div>
@@ -747,14 +747,14 @@ export default function ZoomRecordings() {
                   <ChevronDown size={12} style={{ transform: catDropOpen ? 'rotate(180deg)' : 'none', transition: 'transform 0.15s' }} />
                 </button>
                 {catDropOpen && (
-                  <div className="absolute top-full mt-1.5 rounded-xl overflow-hidden shadow-2xl z-20"
+                  <div className="absolute top-full mt-1.5 rounded overflow-hidden shadow-2xl z-20"
                     style={{ background: 'rgb(var(--bg-elevated))', border: '1px solid rgba(255,255,255,0.1)', minWidth: 160, right: 0 }}>
                     {[{ id: 'all', label: 'כל הקטגוריות' }, ...CATEGORIES].map(c => (
                       <button key={c.id} onClick={() => { setCatFilter(c.id); setCatDropOpen(false); }}
                         className="w-full text-right px-3 py-2 text-xs transition hover:opacity-80"
                         style={{
-                          color: catFilter === c.id ? '#F5C118' : 'rgba(255,255,255,0.65)',
-                          background: catFilter === c.id ? 'rgba(245,193,24,0.07)' : 'transparent',
+                          color: catFilter === c.id ? 'var(--yellow)' : 'rgba(255,255,255,0.65)',
+                          background: catFilter === c.id ? 'rgba(253,211,36,0.07)' : 'transparent',
                           fontWeight: catFilter === c.id ? 600 : 400,
                         }}>
                         {c.label}
@@ -769,7 +769,7 @@ export default function ZoomRecordings() {
                 onClick={() => setOnlyStarred(o => !o)}
                 style={toolbarBtn(onlyStarred)}
               >
-                <Star size={13} fill={onlyStarred ? '#F5C118' : 'none'} style={{ color: onlyStarred ? '#F5C118' : 'rgba(255,255,255,0.5)' }} />
+                <Star size={13} fill={onlyStarred ? 'var(--yellow)' : 'none'} style={{ color: onlyStarred ? 'var(--yellow)' : 'rgba(255,255,255,0.5)' }} />
                 מועדפים
               </button>
 
@@ -783,14 +783,14 @@ export default function ZoomRecordings() {
                   <ChevronDown size={12} style={{ transform: sortDropOpen ? 'rotate(180deg)' : 'none', transition: 'transform 0.15s' }} />
                 </button>
                 {sortDropOpen && (
-                  <div className="absolute top-full mt-1.5 rounded-xl overflow-hidden shadow-2xl z-20"
+                  <div className="absolute top-full mt-1.5 rounded overflow-hidden shadow-2xl z-20"
                     style={{ background: 'rgb(var(--bg-elevated))', border: '1px solid rgba(255,255,255,0.1)', minWidth: 150, right: 0 }}>
                     {[{ v: 'desc', l: 'מהחדש לישן' }, { v: 'asc', l: 'מהישן לחדש' }].map(opt => (
                       <button key={opt.v} onClick={() => { setSortOrder(opt.v); setSortDropOpen(false); }}
                         className="w-full text-right px-3 py-2 text-xs transition hover:opacity-80"
                         style={{
-                          color: sortOrder === opt.v ? '#F5C118' : 'rgba(255,255,255,0.65)',
-                          background: sortOrder === opt.v ? 'rgba(245,193,24,0.07)' : 'transparent',
+                          color: sortOrder === opt.v ? 'var(--yellow)' : 'rgba(255,255,255,0.65)',
+                          background: sortOrder === opt.v ? 'rgba(253,211,36,0.07)' : 'transparent',
                           fontWeight: sortOrder === opt.v ? 600 : 400,
                         }}>
                         {opt.l}
@@ -829,7 +829,7 @@ export default function ZoomRecordings() {
             <div className="py-16 flex flex-col items-center gap-3">
               <Search size={30} style={{ color: 'rgba(255,255,255,0.08)' }} />
               <p className="text-sm font-semibold" style={{ color: 'rgba(255,255,255,0.35)' }}>לא נמצאו הקלטות</p>
-              <button onClick={clearFilters} className="text-xs hover:opacity-80 transition" style={{ color: '#F5C118' }}>
+              <button onClick={clearFilters} className="text-xs hover:opacity-80 transition" style={{ color: 'var(--yellow)' }}>
                 נקה סינונים
               </button>
             </div>

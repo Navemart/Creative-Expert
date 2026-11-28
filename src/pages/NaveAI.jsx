@@ -75,7 +75,7 @@ const md = {
   ol: ({ children }) => <ol style={{ paddingRight: '1.4rem', marginBottom: '0.85rem', listStyleType: 'decimal' }}>{children}</ol>,
   li: ({ children }) => <li style={{ marginBottom: '0.4rem', lineHeight: 1.75, fontSize: '15px' }}>{children}</li>,
   hr: () => <hr style={{ border: 'none', borderTop: '1px solid rgba(255,255,255,0.1)', margin: '1.4rem 0' }} />,
-  blockquote: ({ children }) => <blockquote style={{ borderRight: '3px solid rgba(245,193,24,0.5)', paddingRight: '1rem', margin: '1rem 0', color: 'rgba(255,255,255,0.65)', fontStyle: 'italic' }}>{children}</blockquote>,
+  blockquote: ({ children }) => <blockquote style={{ borderRight: '3px solid rgba(253,211,36,0.5)', paddingRight: '1rem', margin: '1rem 0', color: 'rgba(255,255,255,0.65)', fontStyle: 'italic' }}>{children}</blockquote>,
   a: ({ href, children }) => <a href={href} target="_blank" rel="noopener noreferrer" style={{ color: 'rgb(245,193,24)', textDecoration: 'underline' }}>{children}</a>,
   table: ({ children }) => (
     <div style={{ overflowX: 'auto', marginBottom: '1.2rem', borderRadius: 10, border: '1px solid rgba(255,255,255,0.1)' }}>
@@ -345,6 +345,41 @@ export default function NaveAI() {
       });
 
       if (res.status === 401) {
+        // Try once more with a force-refreshed token
+        const freshToken = await getToken({ skipCache: true }).catch(() => null);
+        if (freshToken && freshToken !== token) {
+          const retry = await fetch('/api/nave-ai/chat', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${freshToken}` },
+            signal: ctrl.signal,
+            body: JSON.stringify({ messages: nextMessages, imageAttachments, lastUserText: text, agentId: NAVE_AI_ID }),
+          }).catch(() => null);
+          if (retry && retry.ok) {
+            fetchOk = true;
+            if (threadId) {
+              api.saveMessages(threadId, [{ role: 'user', content: displayContent, images: imageAttachments.length ? imageAttachments : null }]).catch(() => {});
+            }
+            const reader2 = retry.body.getReader();
+            const decoder2 = new TextDecoder();
+            while (true) {
+              const { done, value } = await reader2.read();
+              if (done) break;
+              for (const line of decoder2.decode(value, { stream: true }).split('\n')) {
+                if (!line.startsWith('data: ')) continue;
+                const raw = line.slice(6).trim();
+                if (raw === '[DONE]') break;
+                try {
+                  const parsed = JSON.parse(raw);
+                  if (parsed.text) {
+                    accumulated += parsed.text;
+                    setMessages(prev => { const u = [...prev]; u[u.length - 1] = { role: 'assistant', content: accumulated }; return u; });
+                  }
+                } catch {}
+              }
+            }
+            return;
+          }
+        }
         try { localStorage.setItem('nave_ai_pending_msg', text); } catch {}
         accumulated = 'הפגישה פגה — נכנס מחדש ותוכל להמשיך.';
         setMessages(prev => { const u = [...prev]; u[u.length - 1] = { role: 'assistant', content: accumulated }; return u; });
@@ -461,9 +496,9 @@ export default function NaveAI() {
 
   // ── Render ──────────────────────────────────────────────────
   return (
-    <div className="flex h-full overflow-hidden" dir="rtl" style={{ background: 'rgb(var(--bg-base))' }}>
+    <div className="flex h-full overflow-hidden" style={{ background: 'rgb(var(--bg-base))' }}>
 
-      {/* ── History sidebar — desktop: inline panel; mobile: overlay ── */}
+      {/* ── History sidebar — desktop: inline panel (LEFT); mobile: overlay ── */}
       {historyOpen && (
         <div
           className="fixed inset-0 z-20 bg-black/50 md:hidden"
@@ -476,16 +511,17 @@ export default function NaveAI() {
           'flex flex-col flex-none transition-all duration-200',
           'md:relative md:translate-x-0',
           historyOpen
-            ? 'fixed right-0 top-0 h-full z-30 md:static md:z-auto translate-x-0'
-            : 'fixed right-0 top-0 h-full z-30 md:static translate-x-full md:translate-x-0',
+            ? 'fixed left-0 top-0 h-full z-30 md:static md:z-auto translate-x-0'
+            : 'fixed left-0 top-0 h-full z-30 md:static -translate-x-full md:translate-x-0',
         ].join(' ')}
         style={{
           width: 272,
           minWidth: 272,
-          borderLeft: '1px solid rgba(255,255,255,0.07)',
+          borderRight: '1px solid rgba(255,255,255,0.07)',
           background: 'rgb(var(--bg-chrome))',
           overflow: 'hidden',
           display: historyOpen ? 'flex' : 'none',
+          direction: 'rtl',
         }}
       >
         <>
@@ -539,7 +575,7 @@ export default function NaveAI() {
                             onBlur={() => renameSession(s.id, renameValue)}
                             onKeyDown={e => { if (e.key === 'Enter') renameSession(s.id, renameValue); if (e.key === 'Escape') setRenamingId(null); }}
                             className="w-full rounded-lg px-3 py-2 text-xs outline-none"
-                            style={{ background: 'rgba(255,255,255,0.1)', color: 'white', border: '1px solid rgba(245,193,24,0.4)' }}
+                            style={{ background: 'rgba(255,255,255,0.1)', color: 'white', border: '1px solid rgba(253,211,36,0.4)' }}
                             autoFocus
                             dir="rtl"
                           />
@@ -599,11 +635,11 @@ export default function NaveAI() {
       </div>
 
       {/* ── Main chat area ── */}
-      <div className="flex-1 flex flex-col min-w-0 overflow-hidden relative">
+      <div className="flex-1 flex flex-col min-w-0 overflow-hidden relative" dir="rtl">
 
         {/* Header */}
         <div
-          className="flex-none flex items-center justify-between px-5 border-b"
+          className="flex-none shrink-0 flex items-center justify-between px-5 border-b"
           style={{ height: 56, borderColor: 'rgba(255,255,255,0.07)', background: 'rgb(var(--bg-chrome))' }}
         >
           {/* Right: toggle + title */}
@@ -614,12 +650,12 @@ export default function NaveAI() {
               style={{ color: 'rgba(255,255,255,0.45)' }}
               title={historyOpen ? 'סגור היסטוריה' : 'פתח היסטוריה'}
             >
-              {historyOpen ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
+              {historyOpen ? <ChevronLeft size={16} /> : <ChevronRight size={16} />}
             </button>
 
             <div className="flex items-center gap-2">
-              <div className="w-7 h-7 rounded-lg flex items-center justify-center" style={{ background: 'rgb(var(--accent))' }}>
-                <Bot size={14} style={{ color: 'rgb(var(--accent-foreground))' }} />
+              <div className="w-7 h-7 rounded-lg flex items-center justify-center" style={{ background: 'var(--yellow)' }}>
+                <Bot size={14} style={{ color: 'var(--navy)' }} />
               </div>
               <span className="font-semibold text-sm" style={{ color: 'white' }}>Nave AI</span>
               {inChat && currentId && (
@@ -644,9 +680,10 @@ export default function NaveAI() {
         {/* Messages or empty state */}
         {!inChat ? (
           /* ── Empty / home state ── */
-          <div className="flex-1 flex flex-col items-center justify-center px-6 overflow-hidden">
-            <div className="w-12 h-12 rounded-2xl flex items-center justify-center mb-5" style={{ background: 'rgb(var(--accent))' }}>
-              <Bot size={22} style={{ color: 'rgb(var(--accent-foreground))' }} />
+          <div className="flex-1 min-h-0 overflow-y-auto">
+          <div className="min-h-full flex flex-col items-center justify-center px-6 py-10">
+            <div className="w-12 h-12 rounded-2xl flex items-center justify-center mb-5" style={{ background: 'var(--yellow)' }}>
+              <Bot size={22} style={{ color: 'var(--navy)' }} />
             </div>
             <h1
               className="font-bold mb-2 text-center"
@@ -693,6 +730,7 @@ export default function NaveAI() {
                 onRemoveAttachment={i => setAttachments(prev => prev.filter((_, idx) => idx !== i))}
               />
             </div>
+          </div>
           </div>
         ) : (
           /* ── Active chat ── */
@@ -769,7 +807,7 @@ export default function NaveAI() {
 
       {/* ── Delete confirm modal ── */}
       {deleteConfirmId && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center" style={{ background: 'rgba(0,0,0,0.6)' }} onClick={() => setDeleteConfirmId(null)}>
+        <div dir="rtl" className="fixed inset-0 z-50 flex items-center justify-center" style={{ background: 'rgba(0,0,0,0.6)' }} onClick={() => setDeleteConfirmId(null)}>
           <div
             role="dialog"
             aria-modal="true"
@@ -805,8 +843,8 @@ function Composer({ inputRef, fileInputRef, input, setInput, attachments, setAtt
       onDragOver={e => { e.preventDefault(); setDragging(true); }}
       onDragLeave={() => setDragging(false)}
       style={{
-        borderRadius: 20,
-        border: `1px solid ${dragging ? 'rgb(var(--accent))' : 'rgba(255,255,255,0.12)'}`,
+        borderRadius: 8,
+        border: `1px solid ${dragging ? 'var(--yellow)' : 'rgba(255,255,255,0.12)'}`,
         background: 'rgba(255,255,255,0.05)',
         padding: '14px 16px 12px',
         transition: 'border-color 0.15s',
@@ -861,7 +899,7 @@ function Composer({ inputRef, fileInputRef, input, setInput, attachments, setAtt
           border: 'none',
           boxShadow: 'none',
           WebkitAppearance: 'none',
-          caretColor: 'rgb(var(--accent))',
+          caretColor: 'var(--yellow)',
         }}
       />
 
@@ -897,7 +935,7 @@ function Composer({ inputRef, fileInputRef, input, setInput, attachments, setAtt
           className="flex items-center justify-center rounded-xl transition-all focus:outline-none disabled:opacity-30"
           style={{
             width: 42, height: 42,
-            background: canSend ? 'rgb(var(--accent))' : 'rgba(255,255,255,0.08)',
+            background: canSend ? 'var(--yellow)' : 'rgba(255,255,255,0.08)',
             color: canSend ? 'rgb(var(--accent-foreground))' : 'rgba(255,255,255,0.4)',
           }}
         >

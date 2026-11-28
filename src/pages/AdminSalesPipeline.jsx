@@ -5,11 +5,11 @@ import { Search, Plus, X, Star, ExternalLink, LayoutGrid, List, DollarSign, User
 const ADMIN_ID = import.meta.env.VITE_ADMIN_USER_ID;
 
 const STAGES = [
-  { key: 'new_lead',    label: 'ליד חדש',       color: '#f97316', bg: 'rgba(249,115,22,0.15)' },
+  { key: 'new_lead',    label: 'ליד חדש',       color: 'var(--st-warn)', bg: 'rgba(255,146,39,0.15)' },
   { key: 'responded',   label: 'הגיב',           color: '#3b82f6', bg: 'rgba(59,130,246,0.15)' },
   { key: 'qualified',   label: 'מתאים',          color: '#06b6d4', bg: 'rgba(6,182,212,0.15)'  },
   { key: 'offer_made',  label: 'הצעה נשלחה',    color: '#a855f7', bg: 'rgba(168,85,247,0.15)' },
-  { key: 'won',         label: 'נסגר',           color: '#22c55e', bg: 'rgba(34,197,94,0.15)'  },
+  { key: 'won',         label: 'נסגר',           color: 'var(--st-good)', bg: 'rgba(99,204,89,0.15)'  },
   { key: 'lost',        label: 'פולואפ',          color: '#f59e0b', bg: 'rgba(245,158,11,0.15)' },
   { key: 'unqualified', label: 'לא מתאים',       color: '#6b7280', bg: 'rgba(107,114,128,0.15)'},
 ];
@@ -22,7 +22,7 @@ function stageMeta(key) { return STAGES.find(s => s.key === key) || STAGES[0]; }
 function StagePill({ stage }) {
   const s = stageMeta(stage);
   return (
-    <span style={{ fontSize: '0.6875rem', fontWeight: 700, padding: '2px 8px', borderRadius: 20, background: s.bg, color: s.color }}>
+    <span style={{ fontSize: '0.6875rem', fontWeight: 700, padding: '2px 8px', borderRadius: 8, background: s.bg, color: s.color }}>
       {s.label}
     </span>
   );
@@ -32,7 +32,7 @@ function SourceBadge({ source }) {
   if (!source || source === 'none') return null;
   const isMany = source === 'manychat';
   return (
-    <span style={{ fontSize: '0.6rem', fontWeight: 700, padding: '2px 7px', borderRadius: 20,
+    <span style={{ fontSize: '0.6rem', fontWeight: 700, padding: '2px 7px', borderRadius: 8,
       background: isMany ? 'rgba(59,130,246,0.18)' : 'rgba(107,114,128,0.18)',
       color: isMany ? '#60a5fa' : '#9ca3af', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
       {isMany ? 'ManyChat' : 'ידני'}
@@ -46,8 +46,8 @@ function Stars({ value, onChange }) {
     <div className="flex gap-0.5">
       {[1,2,3,4,5].map(i => (
         <Star key={i} size={13}
-          fill={(hover || value) >= i ? '#F5C118' : 'none'}
-          stroke={(hover || value) >= i ? '#F5C118' : 'rgba(255,255,255,0.2)'}
+          fill={(hover || value) >= i ? 'var(--yellow)' : 'none'}
+          stroke={(hover || value) >= i ? 'var(--yellow)' : 'rgba(255,255,255,0.2)'}
           style={{ cursor: onChange ? 'pointer' : 'default' }}
           onMouseEnter={() => onChange && setHover(i)}
           onMouseLeave={() => onChange && setHover(0)}
@@ -103,21 +103,21 @@ function LeadModal({ lead, onClose, onSave, onDelete }) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center" style={{ background: 'rgba(0,0,0,0.7)' }} onClick={onClose}>
-      <div className="relative rounded-2xl overflow-hidden" dir="rtl" style={{ width: 480, maxWidth: '95vw', maxHeight: '90vh', overflowY: 'auto', background: 'rgb(var(--bg-elevated))', border: '1px solid rgba(255,255,255,0.12)', boxShadow: '0 24px 60px rgba(0,0,0,0.7)' }} onClick={e => e.stopPropagation()}>
+      <div className="relative rounded overflow-hidden" dir="rtl" style={{ width: 480, maxWidth: '95vw', maxHeight: '90vh', overflowY: 'auto', background: 'rgb(var(--bg-elevated))', border: '1px solid rgba(255,255,255,0.12)', boxShadow: '0 24px 60px rgba(0,0,0,0.7)' }} onClick={e => e.stopPropagation()}>
 
         {/* כותרת */}
         <div className="flex items-start justify-between p-5" style={{ borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
           <div className="flex items-center gap-3">
             {lead.profile_image_url
               ? <img src={lead.profile_image_url} alt="" className="rounded-full" style={{ width: 48, height: 48, objectFit: 'cover', flexShrink: 0 }} />
-              : <div className="rounded-full flex items-center justify-center text-lg font-bold" style={{ width: 48, height: 48, background: 'rgba(245,193,24,0.15)', color: '#F5C118', flexShrink: 0 }}>{(lead.name||'?')[0].toUpperCase()}</div>
+              : <div className="rounded-full flex items-center justify-center text-lg font-bold" style={{ width: 48, height: 48, background: 'rgba(253,211,36,0.15)', color: 'var(--yellow)', flexShrink: 0 }}>{(lead.name||'?')[0].toUpperCase()}</div>
             }
             <div>
               <p className="font-bold text-white text-base">{lead.name}</p>
               {lead.instagram_handle && <p className="text-xs" style={{ color: 'rgba(255,255,255,0.4)' }}>@{lead.instagram_handle.replace('@','')}</p>}
               {lead.instagram_handle && (
                 <a href={`https://instagram.com/${lead.instagram_handle.replace('@','')}`} target="_blank" rel="noopener noreferrer"
-                  className="flex items-center gap-1 text-xs mt-0.5 hover:opacity-80" style={{ color: '#F5C118' }}>
+                  className="flex items-center gap-1 text-xs mt-0.5 hover:opacity-80" style={{ color: 'var(--yellow)' }}>
                   <Instagram size={10} /> פתח באינסטגרם
                 </a>
               )}
@@ -150,31 +150,31 @@ function LeadModal({ lead, onClose, onSave, onDelete }) {
         <div className="p-5 grid grid-cols-2 gap-3">
           <div className="col-span-2">
             <p className="text-xs mb-1" style={{ color: 'rgba(255,255,255,0.4)' }}>שם</p>
-            <input style={inp} value={form.name || ''} onChange={e => set('name', e.target.value)} placeholder="שם מלא" />
+            <input className="input-ds" value={form.name || ''} onChange={e => set('name', e.target.value)} placeholder="שם מלא" />
           </div>
           <div>
             <p className="text-xs mb-1" style={{ color: 'rgba(255,255,255,0.4)' }}>אינסטגרם</p>
-            <input style={{ ...inp, direction: 'ltr' }} value={form.instagram_handle || ''} onChange={e => set('instagram_handle', e.target.value)} placeholder="@handle" />
+            <input className="input-ds" style={{ direction: 'ltr' }} value={form.instagram_handle || ''} onChange={e => set('instagram_handle', e.target.value)} placeholder="@handle" />
           </div>
           <div>
             <p className="text-xs mb-1" style={{ color: 'rgba(255,255,255,0.4)' }}>שלב</p>
-            <select style={sel} value={form.stage} onChange={e => set('stage', e.target.value)}>
+            <select className="select-ds" value={form.stage} onChange={e => set('stage', e.target.value)}>
               {STAGES.map(s => <option key={s.key} value={s.key}>{s.label}</option>)}
             </select>
           </div>
           <div>
             <p className="text-xs mb-1" style={{ color: 'rgba(255,255,255,0.4)' }}>תחום</p>
-            <select style={sel} value={form.niche || 'ללא'} onChange={e => set('niche', e.target.value)}>
+            <select className="select-ds" value={form.niche || 'ללא'} onChange={e => set('niche', e.target.value)}>
               {NICHES.map(n => <option key={n} value={n}>{n}</option>)}
             </select>
           </div>
           <div>
             <p className="text-xs mb-1" style={{ color: 'rgba(255,255,255,0.4)' }}>שווי עסקה (₪)</p>
-            <input style={{ ...inp, direction: 'ltr' }} type="number" value={form.deal_value || ''} onChange={e => set('deal_value', Number(e.target.value))} placeholder="0" />
+            <input className="input-ds" style={{ direction: 'ltr' }} type="number" value={form.deal_value || ''} onChange={e => set('deal_value', Number(e.target.value))} placeholder="0" />
           </div>
           <div>
             <p className="text-xs mb-1" style={{ color: 'rgba(255,255,255,0.4)' }}>מקור</p>
-            <select style={sel} value={form.source || 'none'} onChange={e => set('source', e.target.value)}>
+            <select className="select-ds" value={form.source || 'none'} onChange={e => set('source', e.target.value)}>
               {SOURCES.map(s => <option key={s} value={s}>{s === 'none' ? 'ללא' : s === 'manychat' ? 'ManyChat' : 'ידני'}</option>)}
             </select>
           </div>
@@ -184,7 +184,7 @@ function LeadModal({ lead, onClose, onSave, onDelete }) {
           </div>
           <div className="col-span-2">
             <p className="text-xs mb-1" style={{ color: 'rgba(255,255,255,0.4)' }}>הערות</p>
-            <textarea style={{ ...inp, resize: 'vertical', minHeight: 80 }} value={form.notes || ''} onChange={e => set('notes', e.target.value)} placeholder="הערות על הליד..." />
+            <textarea className="textarea-ds" style={{ resize: 'vertical', minHeight: 80 }} value={form.notes || ''} onChange={e => set('notes', e.target.value)} placeholder="הערות על הליד..." />
           </div>
         </div>
 
@@ -192,14 +192,14 @@ function LeadModal({ lead, onClose, onSave, onDelete }) {
         <div className="flex items-center justify-between px-5 pb-5 gap-3">
           <button onClick={() => { if (confirm('למחוק את הליד?')) { onDelete(lead.id); onClose(); } }}
             className="flex items-center gap-1.5 text-xs font-semibold hover:opacity-80 transition"
-            style={{ color: '#ef4444', background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}>
+            style={{ color: 'var(--st-bad)', background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}>
             <Trash2 size={13} /> מחק ליד
           </button>
           <div className="flex gap-2">
-            <button onClick={onClose} className="rounded-xl px-4 py-2 text-sm font-semibold transition hover:bg-white/10" style={{ background: 'rgba(255,255,255,0.07)', color: 'rgba(255,255,255,0.6)', border: 'none', cursor: 'pointer' }}>
+            <button onClick={onClose} className="rounded px-4 py-2 text-sm font-semibold transition hover:bg-white/10" style={{ background: 'rgba(255,255,255,0.07)', color: 'rgba(255,255,255,0.6)', border: 'none', cursor: 'pointer' }}>
               ביטול
             </button>
-            <button onClick={save} disabled={saving} className="rounded-xl px-5 py-2 text-sm font-bold transition hover:opacity-90 bg-accent text-accent-foreground" style={{ border: 'none', cursor: 'pointer' }}>
+            <button onClick={save} disabled={saving} className="rounded px-5 py-2 text-sm font-bold transition hover:opacity-90 btn-yellow" style={{ border: 'none', cursor: 'pointer' }}>
               {saving ? 'שומר...' : 'שמור'}
             </button>
           </div>
@@ -229,39 +229,39 @@ function AddLeadModal({ onClose, onAdd }) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center" style={{ background: 'rgba(0,0,0,0.7)' }} onClick={onClose}>
-      <div className="rounded-2xl overflow-hidden" dir="rtl" style={{ width: 460, maxWidth: '95vw', maxHeight: '90vh', overflowY: 'auto', background: 'rgb(var(--bg-elevated))', border: '1px solid rgba(255,255,255,0.12)', boxShadow: '0 24px 60px rgba(0,0,0,0.7)' }} onClick={e => e.stopPropagation()}>
+      <div className="rounded overflow-hidden" dir="rtl" style={{ width: 460, maxWidth: '95vw', maxHeight: '90vh', overflowY: 'auto', background: 'rgb(var(--bg-elevated))', border: '1px solid rgba(255,255,255,0.12)', boxShadow: '0 24px 60px rgba(0,0,0,0.7)' }} onClick={e => e.stopPropagation()}>
         <div className="flex items-center justify-between p-5" style={{ borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
           <p className="font-bold text-white text-base">הוספת ליד</p>
           <button onClick={onClose} className="rounded-full p-1.5 hover:bg-white/10 transition" style={{ color: 'rgba(255,255,255,0.4)', background: 'none', border: 'none', cursor: 'pointer' }}><X size={16} /></button>
         </div>
         <div className="p-5 grid grid-cols-2 gap-3">
           <div className="col-span-2">
-            <p className="text-xs mb-1" style={{ color: 'rgba(255,255,255,0.4)' }}>שם <span style={{ color: '#ef4444' }}>*</span></p>
-            <input style={inp} value={form.name} onChange={e => set('name', e.target.value)} placeholder="שם מלא" />
+            <p className="text-xs mb-1" style={{ color: 'rgba(255,255,255,0.4)' }}>שם <span style={{ color: 'var(--st-bad)' }}>*</span></p>
+            <input className="input-ds" value={form.name} onChange={e => set('name', e.target.value)} placeholder="שם מלא" />
           </div>
           <div>
             <p className="text-xs mb-1" style={{ color: 'rgba(255,255,255,0.4)' }}>אינסטגרם</p>
-            <input style={{ ...inp, direction: 'ltr' }} value={form.instagram_handle} onChange={e => set('instagram_handle', e.target.value)} placeholder="@handle" />
+            <input className="input-ds" style={{ direction: 'ltr' }} value={form.instagram_handle} onChange={e => set('instagram_handle', e.target.value)} placeholder="@handle" />
           </div>
           <div>
             <p className="text-xs mb-1" style={{ color: 'rgba(255,255,255,0.4)' }}>שלב</p>
-            <select style={sel} value={form.stage} onChange={e => set('stage', e.target.value)}>
+            <select className="select-ds" value={form.stage} onChange={e => set('stage', e.target.value)}>
               {STAGES.map(s => <option key={s.key} value={s.key}>{s.label}</option>)}
             </select>
           </div>
           <div>
             <p className="text-xs mb-1" style={{ color: 'rgba(255,255,255,0.4)' }}>תחום</p>
-            <select style={sel} value={form.niche} onChange={e => set('niche', e.target.value)}>
+            <select className="select-ds" value={form.niche} onChange={e => set('niche', e.target.value)}>
               {NICHES.map(n => <option key={n} value={n}>{n}</option>)}
             </select>
           </div>
           <div>
             <p className="text-xs mb-1" style={{ color: 'rgba(255,255,255,0.4)' }}>שווי עסקה (₪)</p>
-            <input style={{ ...inp, direction: 'ltr' }} type="number" value={form.deal_value} onChange={e => set('deal_value', e.target.value)} placeholder="0" />
+            <input className="input-ds" style={{ direction: 'ltr' }} type="number" value={form.deal_value} onChange={e => set('deal_value', e.target.value)} placeholder="0" />
           </div>
           <div>
             <p className="text-xs mb-1" style={{ color: 'rgba(255,255,255,0.4)' }}>מקור</p>
-            <select style={sel} value={form.source} onChange={e => set('source', e.target.value)}>
+            <select className="select-ds" value={form.source} onChange={e => set('source', e.target.value)}>
               {SOURCES.map(s => <option key={s} value={s}>{s === 'none' ? 'ללא' : s === 'manychat' ? 'ManyChat' : 'ידני'}</option>)}
             </select>
           </div>
@@ -271,12 +271,12 @@ function AddLeadModal({ onClose, onAdd }) {
           </div>
           <div className="col-span-2">
             <p className="text-xs mb-1" style={{ color: 'rgba(255,255,255,0.4)' }}>הערות</p>
-            <textarea style={{ ...inp, resize: 'vertical', minHeight: 70 }} value={form.notes} onChange={e => set('notes', e.target.value)} placeholder="הערות ראשוניות..." />
+            <textarea className="textarea-ds" style={{ resize: 'vertical', minHeight: 70 }} value={form.notes} onChange={e => set('notes', e.target.value)} placeholder="הערות ראשוניות..." />
           </div>
         </div>
         <div className="flex gap-2 px-5 pb-5">
-          <button onClick={onClose} className="flex-1 rounded-xl py-2.5 text-sm font-semibold transition hover:bg-white/10" style={{ background: 'rgba(255,255,255,0.07)', color: 'rgba(255,255,255,0.6)', border: 'none', cursor: 'pointer' }}>ביטול</button>
-          <button onClick={submit} disabled={saving || !form.name.trim()} className="rounded-xl py-2.5 text-sm font-bold bg-accent text-accent-foreground transition hover:opacity-90 disabled:opacity-40" style={{ border: 'none', cursor: 'pointer', flex: 2 }}>
+          <button onClick={onClose} className="flex-1 rounded py-2.5 text-sm font-semibold transition hover:bg-white/10" style={{ background: 'rgba(255,255,255,0.07)', color: 'rgba(255,255,255,0.6)', border: 'none', cursor: 'pointer' }}>ביטול</button>
+          <button onClick={submit} disabled={saving || !form.name.trim()} className="rounded py-2.5 text-sm font-bold btn-yellow transition hover:opacity-90 disabled:opacity-40" style={{ border: 'none', cursor: 'pointer', flex: 2 }}>
             {saving ? 'מוסיף...' : '+ הוסף ליד'}
           </button>
         </div>
@@ -291,12 +291,12 @@ function KanbanCard({ lead, onClick, onDragStart }) {
     <div draggable
       onDragStart={e => onDragStart(e, lead)}
       onClick={() => onClick(lead)}
-      className="rounded-xl p-3 cursor-pointer transition-all hover:scale-[1.01] select-none"
+      className="rounded p-3 cursor-pointer transition-all hover:scale-[1.01] select-none"
       style={{ background: 'rgb(var(--bg-elevated))', border: '1px solid rgba(255,255,255,0.07)', boxShadow: '0 2px 8px rgba(0,0,0,0.2)' }}>
       <div className="flex items-center gap-2 mb-2">
         {lead.profile_image_url
           ? <img src={lead.profile_image_url} alt="" className="rounded-full flex-none" style={{ width: 32, height: 32, objectFit: 'cover' }} />
-          : <div className="rounded-full flex-none flex items-center justify-center text-sm font-bold" style={{ width: 32, height: 32, background: 'rgba(245,193,24,0.12)', color: '#F5C118' }}>{(lead.name||'?')[0].toUpperCase()}</div>
+          : <div className="rounded-full flex-none flex items-center justify-center text-sm font-bold" style={{ width: 32, height: 32, background: 'rgba(253,211,36,0.12)', color: 'var(--yellow)' }}>{(lead.name||'?')[0].toUpperCase()}</div>
         }
         <div className="flex-1 min-w-0">
           <p className="text-sm font-semibold text-white leading-tight truncate">{lead.name}</p>
@@ -305,7 +305,7 @@ function KanbanCard({ lead, onClick, onDragStart }) {
       </div>
       <div className="flex items-center justify-between mb-2">
         <span className="text-xs" style={{ color: 'rgba(255,255,255,0.4)' }}>{fmtNum(lead.followers_count)} עוקבים</span>
-        {lead.deal_value > 0 && <span className="text-xs font-bold" style={{ color: '#F5C118' }}>{fmtILS(lead.deal_value)}</span>}
+        {lead.deal_value > 0 && <span className="text-xs font-bold" style={{ color: 'var(--yellow)' }}>{fmtILS(lead.deal_value)}</span>}
       </div>
       <div className="flex items-center justify-between">
         <Stars value={lead.rating || 0} />
@@ -322,7 +322,7 @@ function KanbanColumn({ stage, leads, onClick, onDragStart, onDrop }) {
   const totalVal = leads.reduce((s, l) => s + (Number(l.deal_value) || 0), 0);
 
   return (
-    <div className="flex flex-col rounded-2xl" style={{ flex: '1 0 230px', maxWidth: 320 }}>
+    <div className="flex flex-col rounded" style={{ flex: '1 0 230px', maxWidth: 320 }}>
       <div className="flex items-center justify-between px-3 py-2.5 rounded-t-2xl mb-2"
         style={{ background: 'rgb(var(--bg-surface))', border: '1px solid rgba(255,255,255,0.07)' }}>
         <div className="flex items-center gap-2">
@@ -339,6 +339,11 @@ function KanbanColumn({ stage, leads, onClick, onDragStart, onDrop }) {
         {leads.map(lead => (
           <KanbanCard key={lead.id} lead={lead} onClick={onClick} onDragStart={onDragStart} />
         ))}
+        {leads.length === 0 && !over && (
+          <div className="flex items-center justify-center flex-1" style={{ minHeight: 80, color: 'rgba(255,255,255,0.12)', fontSize: 11 }}>
+            גרור לכאן
+          </div>
+        )}
       </div>
     </div>
   );
@@ -357,27 +362,29 @@ export default function AdminSalesPipeline() {
   const [showAdd, setShowAdd]   = useState(false);
   const dragging = useRef(null);
 
-  useEffect(() => { load(); }, []);
+  useEffect(() => { if (user?.id) load(); }, [user?.id]);
+
+  const adminHeaders = { 'x-admin-id': user?.id || '', 'Content-Type': 'application/json' };
 
   async function load() {
     setLoading(true);
-    const res = await fetch('/api/pipeline');
+    const res = await fetch('/api/pipeline', { headers: { 'x-admin-id': user?.id || '' } });
     if (res.ok) setLeads(await res.json());
     setLoading(false);
   }
 
   async function addLead(form) {
-    const res = await fetch('/api/pipeline', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(form) });
+    const res = await fetch('/api/pipeline', { method: 'POST', headers: adminHeaders, body: JSON.stringify(form) });
     if (res.ok) { const d = await res.json(); setLeads(prev => [...prev, d]); }
   }
 
   async function saveLead(form) {
-    const res = await fetch(`/api/pipeline/${form.id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(form) });
+    const res = await fetch(`/api/pipeline/${form.id}`, { method: 'PUT', headers: adminHeaders, body: JSON.stringify(form) });
     if (res.ok) { const d = await res.json(); setLeads(prev => prev.map(l => l.id === d.id ? d : l)); setSelected(d); }
   }
 
   async function deleteLead(id) {
-    await fetch(`/api/pipeline/${id}`, { method: 'DELETE' });
+    await fetch(`/api/pipeline/${id}`, { method: 'DELETE', headers: { 'x-admin-id': user?.id || '' } });
     setLeads(prev => prev.filter(l => l.id !== id));
   }
 
@@ -386,7 +393,7 @@ export default function AdminSalesPipeline() {
     if (!lead || lead.stage === newStage) return;
     const updated = { ...lead, stage: newStage };
     setLeads(prev => prev.map(l => l.id === leadId ? updated : l));
-    await fetch(`/api/pipeline/${leadId}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(updated) });
+    await fetch(`/api/pipeline/${leadId}`, { method: 'PUT', headers: adminHeaders, body: JSON.stringify(updated) });
   }
 
   function onDragStart(e, lead) { dragging.current = lead; e.dataTransfer.effectAllowed = 'move'; }
@@ -419,7 +426,7 @@ export default function AdminSalesPipeline() {
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-bold text-white">צינור מכירות</h1>
         <button onClick={() => setShowAdd(true)}
-          className="flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-bold bg-accent text-accent-foreground hover:opacity-90 transition">
+          className="flex items-center gap-2 rounded px-4 py-2 text-sm font-bold btn-yellow hover:opacity-90 transition">
           <Plus size={15} /> הוסף ליד
         </button>
       </div>
@@ -427,12 +434,12 @@ export default function AdminSalesPipeline() {
       {/* סטטיסטיקות */}
       <div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))' }}>
         {[
-          { icon: <DollarSign size={14} />, label: 'שווי הצינור',                                value: fmtILS(pipelineVal), color: '#F5C118' },
-          { icon: <Trophy size={14} />,     label: 'דילים שנסגרו',                               value: wonLeads.length,     color: '#34d399' },
+          { icon: <DollarSign size={14} />, label: 'שווי הצינור',                                value: fmtILS(pipelineVal), color: 'var(--yellow)' },
+          { icon: <Trophy size={14} />,     label: 'דילים שנסגרו',                               value: wonLeads.length,     color: 'var(--st-good)' },
           { icon: <Calendar size={14} />,   label: `דילים שנסגרו ב${MONTH_HE[now.getMonth()]}`, value: wonThisMonth.length, color: '#a78bfa' },
-          { icon: <TrendingUp size={14} />, label: 'סה"כ הכנסה שנסגרה',                         value: fmtILS(wonVal),       color: '#34d399' },
+          { icon: <TrendingUp size={14} />, label: 'סה"כ הכנסה שנסגרה',                         value: fmtILS(wonVal),       color: 'var(--st-good)' },
         ].map(({ icon, label, value, color }) => (
-          <div key={label} className="rounded-2xl p-4" style={{ background: 'rgb(var(--bg-surface))', border: '1px solid rgba(255,255,255,0.07)' }}>
+          <div key={label} className="rounded p-4" style={{ background: 'rgb(var(--bg-surface))', border: '1px solid rgba(255,255,255,0.07)' }}>
             <div className="flex items-center gap-1.5 mb-2" style={{ color }}>
               {icon}
               <span className="text-[10px] font-bold tracking-widest" style={{ color: 'rgba(255,255,255,0.35)' }}>{label}</span>
@@ -447,10 +454,10 @@ export default function AdminSalesPipeline() {
         <div className="flex-1 relative">
           <Search size={14} className="absolute" style={{ right: 12, top: '50%', transform: 'translateY(-50%)', color: 'rgba(255,255,255,0.3)', pointerEvents: 'none' }} />
           <input value={search} onChange={e => setSearch(e.target.value)} placeholder="חיפוש לידים..."
-            className="w-full rounded-xl py-2.5 text-sm outline-none text-right"
+            className="w-full rounded py-2.5 text-sm outline-none text-right"
             style={{ paddingRight: 36, paddingLeft: 14, background: 'rgb(var(--bg-surface))', border: '1px solid rgba(255,255,255,0.08)', color: 'white' }} />
         </div>
-        <div className="flex rounded-xl p-0.5 gap-0.5" style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.08)' }}>
+        <div className="flex rounded p-0.5 gap-0.5" style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.08)' }}>
           {[['kanban', <LayoutGrid size={15} />], ['list', <List size={15} />]].map(([v, icon]) => (
             <button key={v} onClick={() => setView(v)}
               className="rounded-lg p-2 transition"
@@ -481,7 +488,7 @@ export default function AdminSalesPipeline() {
 
       {/* ── תצוגת רשימה ── */}
       {!loading && view === 'list' && (
-        <div className="rounded-2xl overflow-hidden" style={{ background: 'rgb(var(--bg-surface))', border: '1px solid rgba(255,255,255,0.07)' }}>
+        <div className="rounded overflow-hidden" style={{ background: 'rgb(var(--bg-surface))', border: '1px solid rgba(255,255,255,0.07)' }}>
           <div style={{ overflowX: 'auto' }}>
             {/* Header */}
             <div className="flex items-center px-4 py-2.5 text-[11px] font-bold uppercase tracking-widest whitespace-nowrap" style={{ color: 'rgba(255,255,255,0.3)', borderBottom: '1px solid rgba(255,255,255,0.07)', minWidth: 900 }}>
@@ -508,7 +515,7 @@ export default function AdminSalesPipeline() {
                 <div className="flex items-center gap-2.5" style={{ width: 220, flexShrink: 0, minWidth: 0 }} onClick={() => setSelected(lead)}>
                   {lead.profile_image_url
                     ? <img src={lead.profile_image_url} alt="" className="rounded-full flex-none" style={{ width: 32, height: 32, objectFit: 'cover' }} />
-                    : <div className="rounded-full flex-none flex items-center justify-center text-xs font-bold" style={{ width: 32, height: 32, background: 'rgba(245,193,24,0.12)', color: '#F5C118' }}>{(lead.name||'?')[0].toUpperCase()}</div>
+                    : <div className="rounded-full flex-none flex items-center justify-center text-xs font-bold" style={{ width: 32, height: 32, background: 'rgba(253,211,36,0.12)', color: 'var(--yellow)' }}>{(lead.name||'?')[0].toUpperCase()}</div>
                   }
                   <div style={{ minWidth: 0, overflow: 'hidden' }}>
                     <p className="text-sm font-semibold text-white truncate">{lead.name}</p>
@@ -558,7 +565,7 @@ export default function AdminSalesPipeline() {
                     </a>
                   )}
                   <button onClick={e => { e.stopPropagation(); if (confirm('למחוק?')) deleteLead(lead.id); }}
-                    className="hover:opacity-80 transition" style={{ color: 'rgba(239,68,68,0.5)', background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}>
+                    className="hover:opacity-80 transition" style={{ color: 'rgba(239,79,64,0.5)', background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}>
                     <Trash2 size={13} />
                   </button>
                 </div>

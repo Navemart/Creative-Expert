@@ -13,18 +13,18 @@ const supabase = createClient(
 const ADMIN_ID = import.meta.env.VITE_ADMIN_USER_ID;
 
 const SEGMENTS = [
-  { label: 'TRAINEE',        color: '#ef4444' },
-  { label: 'CREW',           color: '#f97316' },
+  { label: 'TRAINEE',        color: 'var(--st-bad)' },
+  { label: 'CREW',           color: 'var(--st-warn)' },
   { label: 'SECOND OFFICER', color: '#eab308' },
-  { label: 'CO-PILOT',       color: '#22c55e' },
+  { label: 'CO-PILOT',       color: 'var(--st-good)' },
   { label: 'CAPTAIN',        color: '#06b6d4' },
   { label: 'EXPERT',         color: '#a855f7' },
 ];
 
 const HEALTH = {
-  green:  { label: 'סבבה',       color: '#4fc38a' },
-  yellow: { label: 'צריך יחס',   color: '#F5C118' },
-  red:    { label: 'עזרה צמודה', color: '#ff5a72' },
+  green:  { label: 'סבבה',       color: 'var(--st-good)' },
+  yellow: { label: 'צריך יחס',   color: 'var(--yellow)' },
+  red:    { label: 'עזרה צמודה', color: 'var(--st-bad)' },
 };
 
 function getRankColor(label) {
@@ -89,11 +89,11 @@ const FILTER_TABS = [
 ];
 
 const STATUS_META = {
-  active:    { label: 'פעיל',    color: '#4fc38a' },
+  active:    { label: 'פעיל',    color: 'var(--st-good)' },
   graduated: { label: 'בוגר',    color: '#06b6d4' },
-  churned:   { label: 'עזב',     color: '#F5C118' },
-  ghosted:   { label: 'נעלם',    color: '#f97316' },
-  removed:   { label: 'הוצאתי',  color: '#ef4444' },
+  churned:   { label: 'עזב',     color: 'var(--st-bad)' },
+  ghosted:   { label: 'נעלם',    color: 'var(--st-warn)' },
+  removed:   { label: 'הוצאתי',  color: 'var(--st-bad)' },
 };
 
 // ── SORT OPTIONS ───────────────────────────────────────────────
@@ -116,7 +116,7 @@ function MemberCard({ student, photoSrc, onClick }) {
     <button onClick={onClick} style={{
       background: 'rgb(var(--bg-surface))',
       border: '1px solid rgba(255,255,255,0.07)',
-      borderRadius: 14,
+      borderRadius: 8,
       overflow: 'hidden',
       cursor: 'pointer',
       textAlign: 'right',
@@ -127,7 +127,7 @@ function MemberCard({ student, photoSrc, onClick }) {
       display: 'flex',
       flexDirection: 'column',
     }}
-      onMouseEnter={e => { e.currentTarget.style.borderColor = 'rgba(255,255,255,0.18)'; e.currentTarget.style.transform = 'translateY(-3px) scale(1.008)'; e.currentTarget.style.boxShadow = '0 8px 24px rgba(0,0,0,0.38), 0 1px 0 rgba(255,255,255,0.07) inset'; e.currentTarget.style.background = 'rgba(30,34,64,0.9)'; }}
+      onMouseEnter={e => { e.currentTarget.style.borderColor = 'rgba(255,255,255,0.18)'; e.currentTarget.style.transform = 'translateY(-3px) scale(1.008)'; e.currentTarget.style.boxShadow = 'var(--shadow)'; e.currentTarget.style.background = 'var(--navy-light)'; }}
       onMouseLeave={e => { e.currentTarget.style.borderColor = 'rgba(255,255,255,0.07)'; e.currentTarget.style.transform = 'translateY(0) scale(1)'; e.currentTarget.style.boxShadow = '0 1px 6px rgba(0,0,0,0.18)'; e.currentTarget.style.background = 'rgb(var(--bg-surface))'; }}
       onMouseDown={e => { e.currentTarget.style.transform = 'translateY(-1px) scale(0.99)'; }}
       onMouseUp={e => { e.currentTarget.style.transform = 'translateY(-4px) scale(1.01)'; }}
@@ -136,7 +136,7 @@ function MemberCard({ student, photoSrc, onClick }) {
       <div style={{ width: '100%', aspectRatio: '1', position: 'relative', overflow: 'hidden', background: 'rgba(255,255,255,0.04)' }}>
         <Photo name={name} src={photoSrc} />
         {member_status && member_status !== 'active' && (
-          <div style={{ position: 'absolute', top: 8, left: 8, fontSize: '0.625rem', fontWeight: 700, background: 'rgba(0,0,0,0.7)', color: sm.color, padding: '2px 7px', borderRadius: 6, backdropFilter: 'blur(4px)', border: `1px solid ${sm.color}40` }}>{sm.label}</div>
+          <div style={{ position: 'absolute', top: 8, left: 8, fontSize: '0.625rem', fontWeight: 700, background: 'rgba(0,0,0,0.7)', color: sm.color, padding: '2px 7px', borderRadius: 8, backdropFilter: 'blur(4px)', border: `1px solid ${sm.color}40` }}>{sm.label}</div>
         )}
       </div>
 
@@ -149,7 +149,7 @@ function MemberCard({ student, photoSrc, onClick }) {
             {sm.label}
           </span>
           {effective_rank && (
-            <span style={{ fontSize: '0.75rem', fontWeight: 700, color: rankColor, padding: '2px 8px', borderRadius: 5, background: rankColor + '18', border: `1px solid ${rankColor}35` }}>
+            <span style={{ fontSize: '0.75rem', fontWeight: 700, color: rankColor, padding: '2px 8px', borderRadius: 8, background: rankColor + '18', border: `1px solid ${rankColor}35` }}>
               {effective_rank}
             </span>
           )}
@@ -157,7 +157,7 @@ function MemberCard({ student, photoSrc, onClick }) {
         {/* Row 2: name */}
         <p style={{ fontSize: '1rem', fontWeight: 700, color: 'white', margin: 0, lineHeight: 1.3 }}>{name}</p>
         {/* Row 3: income */}
-        <p style={{ fontSize: '0.875rem', fontWeight: 600, color: income ? '#F5C118' : 'rgba(255,255,255,0.2)', margin: 0 }}>
+        <p style={{ fontSize: '0.875rem', fontWeight: 600, color: income ? 'var(--yellow)' : 'rgba(255,255,255,0.2)', margin: 0 }}>
           {income ? `${income}/חו׳` : 'אין דיווח'}
         </p>
       </div>
@@ -175,7 +175,7 @@ function MemberRow({ student, photoSrc, onClick }) {
   return (
     <button onClick={onClick} style={{
       width: '100%', display: 'flex', alignItems: 'center', gap: 14, padding: '10px 14px',
-      background: 'rgb(var(--bg-surface))', border: '1px solid rgba(255,255,255,0.07)', borderRadius: 12,
+      background: 'rgb(var(--bg-surface))', border: '1px solid rgba(255,255,255,0.07)', borderRadius: 8,
       cursor: 'pointer', textAlign: 'right', transition: 'background 0.12s, border-color 0.12s',
     }}
       onMouseEnter={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.03)'; e.currentTarget.style.borderColor = 'rgba(255,255,255,0.14)'; }}
@@ -193,15 +193,15 @@ function MemberRow({ student, photoSrc, onClick }) {
       </div>
 
       {/* Status + rank badges */}
-      <span style={{ fontSize: '0.75rem', fontWeight: 700, padding: '3px 9px', borderRadius: 20, background: sm.color + '18', color: sm.color, border: `1px solid ${sm.color}40`, flexShrink: 0 }}>{sm.label}</span>
-      {effective_rank && <span style={{ fontSize: '0.625rem', fontWeight: 700, padding: '3px 9px', borderRadius: 20, background: rankColor + '18', color: rankColor, border: `1px solid ${rankColor}40`, flexShrink: 0 }}>{effective_rank}</span>}
+      <span style={{ fontSize: '0.75rem', fontWeight: 700, padding: '3px 9px', borderRadius: 8, background: sm.color + '18', color: sm.color, border: `1px solid ${sm.color}40`, flexShrink: 0 }}>{sm.label}</span>
+      {effective_rank && <span style={{ fontSize: '0.625rem', fontWeight: 700, padding: '3px 9px', borderRadius: 8, background: rankColor + '18', color: rankColor, border: `1px solid ${rankColor}40`, flexShrink: 0 }}>{effective_rank}</span>}
 
       {/* Income */}
-      <span style={{ fontSize: '0.875rem', fontWeight: 800, color: income ? '#F5C118' : 'rgba(255,255,255,0.2)', flexShrink: 0, minWidth: 80, textAlign: 'left' }}>
+      <span style={{ fontSize: '0.875rem', fontWeight: 800, color: income ? 'var(--yellow)' : 'rgba(255,255,255,0.2)', flexShrink: 0, minWidth: 80, textAlign: 'left' }}>
         {income ? `${income}/חו׳` : '—'}
       </span>
 
-      {total_paid && <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#4fc38a', flexShrink: 0 }}>₪{Number(total_paid).toLocaleString('he-IL')}</span>}
+      {total_paid && <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--st-good)', flexShrink: 0 }}>₪{Number(total_paid).toLocaleString('he-IL')}</span>}
     </button>
   );
 }
@@ -222,11 +222,11 @@ function StudentModal({ student, photoSrc, onClose }) {
   const h = student.health_status ? HEALTH[student.health_status] : null;
 
   return (
-    <Modal open={true} onClose={onClose} maxWidth={840} style={{ padding: 0, borderRadius: 20, background: 'rgb(var(--bg-surface))' }}>
-      <div dir="rtl" style={{ borderRadius: 20, overflow: 'hidden' }}>
+    <Modal open={true} onClose={onClose} maxWidth={840} style={{ padding: 0, borderRadius: 8, background: 'rgb(var(--bg-surface))' }}>
+      <div dir="rtl" style={{ borderRadius: 8, overflow: 'hidden' }}>
 
         {/* Header with photo */}
-        <div style={{ position: 'relative', height: 200, borderRadius: '20px 20px 0 0', overflow: 'hidden', background: 'rgba(255,255,255,0.05)' }}>
+        <div style={{ position: 'relative', height: 200, borderRadius: '8px 8px 0 0', overflow: 'hidden', background: 'rgba(255,255,255,0.05)' }}>
           <Photo name={student.name} src={photoSrc} style={{ objectPosition: 'center 20%' }} />
           <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, rgba(0,0,0,0.75) 0%, rgba(0,0,0,0.15) 60%, transparent 100%)' }} />
 
@@ -237,10 +237,10 @@ function StudentModal({ student, photoSrc, onClose }) {
             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 6 }}>
               <p style={{ fontWeight: 900, fontSize: '1.5rem', color: 'white', margin: 0, textShadow: '0 2px 8px rgba(0,0,0,0.5)' }}>{student.name}</p>
               <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
-                {student.effective_rank && <span style={{ fontSize: '0.625rem', fontWeight: 700, padding: '3px 9px', borderRadius: 20, background: getRankColor(student.effective_rank) + '30', color: 'white', border: `1px solid ${getRankColor(student.effective_rank)}60`, backdropFilter: 'blur(4px)' }}>{student.effective_rank}</span>}
-                {h && <span style={{ fontSize: '0.625rem', fontWeight: 700, padding: '3px 9px', borderRadius: 20, background: h.color + '30', color: 'white', border: `1px solid ${h.color}60`, backdropFilter: 'blur(4px)' }}>{h.label}</span>}
-                {student.enrolled_at && <span style={{ fontSize: '0.625rem', color: 'rgba(255,255,255,0.8)', padding: '3px 9px', borderRadius: 20, background: 'rgba(255,255,255,0.15)', backdropFilter: 'blur(4px)' }}>הצטרף {fmtDate(student.enrolled_at)}</span>}
-                {student.total_paid && <span style={{ fontSize: '0.625rem', fontWeight: 700, padding: '3px 9px', borderRadius: 20, background: 'rgba(79,195,138,0.2)', color: '#4fc38a', border: '1px solid rgba(79,195,138,0.4)', backdropFilter: 'blur(4px)' }}>שילם ₪{Number(student.total_paid).toLocaleString('he-IL')}</span>}
+                {student.effective_rank && <span style={{ fontSize: '0.625rem', fontWeight: 700, padding: '3px 9px', borderRadius: 8, background: getRankColor(student.effective_rank) + '30', color: 'white', border: `1px solid ${getRankColor(student.effective_rank)}60`, backdropFilter: 'blur(4px)' }}>{student.effective_rank}</span>}
+                {h && <span style={{ fontSize: '0.625rem', fontWeight: 700, padding: '3px 9px', borderRadius: 8, background: h.color + '30', color: 'white', border: `1px solid ${h.color}60`, backdropFilter: 'blur(4px)' }}>{h.label}</span>}
+                {student.enrolled_at && <span style={{ fontSize: '0.625rem', color: 'rgba(255,255,255,0.8)', padding: '3px 9px', borderRadius: 8, background: 'rgba(255,255,255,0.15)', backdropFilter: 'blur(4px)' }}>הצטרף {fmtDate(student.enrolled_at)}</span>}
+                {student.total_paid && <span style={{ fontSize: '0.625rem', fontWeight: 700, padding: '3px 9px', borderRadius: 8, background: 'rgba(99,204,89,0.2)', color: 'var(--st-good)', border: '1px solid rgba(99,204,89,0.4)', backdropFilter: 'blur(4px)' }}>שילם ₪{Number(student.total_paid).toLocaleString('he-IL')}</span>}
               </div>
             </div>
           </div>
@@ -255,8 +255,8 @@ function StudentModal({ student, photoSrc, onClose }) {
               <div style={{ display: 'flex', gap: 6, overflowX: 'auto', paddingBottom: 4 }}>
                 {sorted.map((m, i) => (
                   <button key={m.id || m.month} onClick={() => setIdx(i)}
-                    style={{ padding: '6px 14px', borderRadius: 20, fontSize: '0.75rem', fontWeight: 700, whiteSpace: 'nowrap', cursor: 'pointer', border: 'none', transition: 'all 0.15s',
-                      background: i === idx ? 'rgba(245,193,24,0.15)' : 'rgba(255,255,255,0.05)', color: i === idx ? '#F5C118' : 'rgba(255,255,255,0.4)' }}>
+                    style={{ padding: '6px 14px', borderRadius: 8, fontSize: '0.75rem', fontWeight: 700, whiteSpace: 'nowrap', cursor: 'pointer', border: 'none', transition: 'all 0.15s',
+                      background: i === idx ? 'rgba(253,211,36,0.15)' : 'rgba(255,255,255,0.05)', color: i === idx ? 'var(--yellow)' : 'rgba(255,255,255,0.4)' }}>
                     {fmtMonth(m.month)}
                   </button>
                 ))}
@@ -266,28 +266,28 @@ function StudentModal({ student, photoSrc, onClose }) {
                 <>
                   {/* Hero row */}
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 12 }}>
-                    <div style={{ borderRadius: 14, padding: '16px 18px', background: 'rgba(245,193,24,0.08)', border: '1px solid rgba(245,193,24,0.25)' }}>
-                      <p style={{ fontSize: '0.75rem', color: 'rgba(245,193,24,0.7)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', margin: '0 0 8px' }}>הכנסה חודשית</p>
-                      <p style={{ fontSize: '2.5rem', fontWeight: 900, color: '#F5C118', lineHeight: 1, margin: 0 }}>{fmtFull(curIncome) || '₪0'}</p>
+                    <div style={{ borderRadius: 8, padding: '16px 18px', background: 'rgba(253,211,36,0.08)', border: '1px solid rgba(253,211,36,0.25)' }}>
+                      <p style={{ fontSize: '0.75rem', color: 'rgba(253,211,36,0.7)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', margin: '0 0 8px' }}>הכנסה חודשית</p>
+                      <p style={{ fontSize: '2.5rem', fontWeight: 900, color: 'var(--yellow)', lineHeight: 1, margin: 0 }}>{fmtFull(curIncome) || '₪0'}</p>
                       {prevIncome != null && prevIncome > 0 && (
-                        <p style={{ fontSize: '0.75rem', margin: '6px 0 0', color: curIncome >= prevIncome ? '#16a34a' : '#dc2626', fontWeight: 700 }}>
+                        <p style={{ fontSize: '0.75rem', margin: '6px 0 0', color: curIncome >= prevIncome ? 'var(--st-good)' : 'var(--st-bad)', fontWeight: 700 }}>
                           {curIncome >= prevIncome ? '↑' : '↓'} {Math.abs(Math.round((curIncome - prevIncome) / prevIncome * 100))}%
                         </p>
                       )}
                     </div>
-                    <div style={{ borderRadius: 14, padding: '16px 18px', background: curNet >= 0 ? '#f0fdf4' : '#fef2f2', border: `1px solid ${curNet >= 0 ? '#bbf7d0' : '#fecaca'}` }}>
+                    <div style={{ borderRadius: 8, padding: '16px 18px', background: curNet >= 0 ? 'rgba(99,204,89,0.08)' : 'rgba(239,79,64,0.08)', border: `1px solid ${curNet >= 0 ? 'rgba(99,204,89,0.25)' : 'rgba(239,79,64,0.25)'}` }}>
                       <p style={{ fontSize: '0.75rem', color: 'rgba(255,255,255,0.75)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', margin: '0 0 8px' }}>רווח נטו</p>
-                      <p style={{ fontSize: '1.5rem', fontWeight: 900, color: curNet >= 0 ? '#16a34a' : '#dc2626', lineHeight: 1, margin: 0 }}>{fmtFull(curNet) || '₪0'}</p>
+                      <p style={{ fontSize: '1.5rem', fontWeight: 900, color: curNet >= 0 ? 'var(--st-good)' : 'var(--st-bad)', lineHeight: 1, margin: 0 }}>{fmtFull(curNet) || '₪0'}</p>
                       <p style={{ fontSize: '0.625rem', color: 'rgba(255,255,255,0.35)', margin: '6px 0 0' }}>הוצאות: {fmtFull(curExp) || '₪0'}</p>
                     </div>
-                    <div style={{ borderRadius: 14, padding: '16px 18px', background: rankColor + '10', border: `1px solid ${rankColor}30` }}>
+                    <div style={{ borderRadius: 8, padding: '16px 18px', background: rankColor + '10', border: `1px solid ${rankColor}30` }}>
                       <p style={{ fontSize: '0.75rem', color: 'rgba(255,255,255,0.75)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', margin: '0 0 8px' }}>דרגה</p>
                       <p style={{ fontSize: '1rem', fontWeight: 900, color: rankColor, lineHeight: 1, margin: 0 }}>{cur.current_rank || '—'}</p>
                     </div>
                   </div>
 
                   {/* Sales */}
-                  <div style={{ borderRadius: 12, padding: '14px 16px', background: 'rgba(139,92,246,0.06)', border: '1px solid rgba(139,92,246,0.2)' }}>
+                  <div style={{ borderRadius: 8, padding: '14px 16px', background: 'var(--navy-light)', border: '1px solid var(--line-strong)' }}>
                     <p style={{ fontSize: '0.75rem', fontWeight: 700, color: '#a78bfa', margin: '0 0 12px' }}>🤝 מכירות</p>
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 12 }}>
                       {[['לידים', cur.leads], ['שיחות נקבעו', cur.sales_calls_set], ['הגיעו', cur.sales_calls_showed], ['נסגרו', cur.closings_count]].map(([l, v]) => (
@@ -300,7 +300,7 @@ function StudentModal({ student, photoSrc, onClose }) {
                   </div>
 
                   {/* Content */}
-                  <div style={{ borderRadius: 12, padding: '14px 16px', background: 'rgba(249,115,22,0.06)', border: '1px solid rgba(249,115,22,0.2)' }}>
+                  <div style={{ borderRadius: 8, padding: '14px 16px', background: 'var(--navy-light)', border: '1px solid var(--line-strong)' }}>
                     <p style={{ fontSize: '0.75rem', fontWeight: 700, color: '#fb923c', margin: '0 0 12px' }}>🎬 תוכן</p>
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 12 }}>
                       {[['עוקבים', cur.followers != null ? Number(cur.followers).toLocaleString('he-IL') : null], ['פוסטים', cur.posts_count], ['ממומן', cur.paid_ads != null ? fmtFull(cur.paid_ads) : null]].map(([l, v]) => (
@@ -314,10 +314,10 @@ function StudentModal({ student, photoSrc, onClose }) {
 
                   {/* Reflection */}
                   {(cur.biggest_win || cur.focus_next_month || cur.program_feedback) && (
-                    <div style={{ borderRadius: 12, padding: '14px 16px', background: 'rgba(236,72,153,0.06)', border: '1px solid rgba(236,72,153,0.2)' }}>
+                    <div style={{ borderRadius: 8, padding: '14px 16px', background: 'var(--navy-light)', border: '1px solid var(--line-strong)' }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 12 }}>
                         <p style={{ fontSize: '0.75rem', fontWeight: 700, color: '#f472b6', margin: 0 }}>🔮 רפלקשן</p>
-                        {cur.nps != null && <span style={{ fontSize: '0.75rem', fontWeight: 700, padding: '2px 8px', borderRadius: 20, background: num(cur.nps) <= 8 ? 'rgba(239,68,68,0.15)' : 'rgba(34,197,94,0.12)', color: num(cur.nps) <= 8 ? '#f87171' : '#4ade80' }}>NPS {cur.nps}</span>}
+                        {cur.nps != null && <span style={{ fontSize: '0.75rem', fontWeight: 700, padding: '2px 8px', borderRadius: 8, background: num(cur.nps) <= 8 ? 'rgba(239,79,64,0.15)' : 'rgba(99,204,89,0.12)', color: num(cur.nps) <= 8 ? 'var(--st-bad)' : 'var(--st-good)' }}>NPS {cur.nps}</span>}
                       </div>
                       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2,1fr)', gap: 10 }}>
                         {[['🏆 נצחון גדול', cur.biggest_win], ['🎯 פוקוס הבא', cur.focus_next_month], ['💬 פידבק', cur.program_feedback]].filter(([,v]) => v).map(([l, v]) => (
@@ -355,13 +355,13 @@ function StatusDropdown({ value, onChange, countFor }) {
   return (
     <div ref={ref} style={{ position: 'relative' }}>
       <button onClick={() => setOpen(o => !o)}
-        style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '7px 12px', borderRadius: 8, background: value !== 'all' ? 'rgba(245,193,24,0.1)' : 'rgb(var(--bg-surface))', border: `1px solid ${value !== 'all' ? 'rgba(245,193,24,0.4)' : 'rgba(255,255,255,0.1)'}`, cursor: 'pointer', fontSize: '0.875rem', color: value !== 'all' ? '#F5C118' : 'rgba(255,255,255,0.75)', fontWeight: 600, whiteSpace: 'nowrap' }}>
+        style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '7px 12px', borderRadius: 8, background: value !== 'all' ? 'rgba(253,211,36,0.1)' : 'rgb(var(--bg-surface))', border: `1px solid ${value !== 'all' ? 'rgba(253,211,36,0.4)' : 'rgba(255,255,255,0.1)'}`, cursor: 'pointer', fontSize: '0.875rem', color: value !== 'all' ? 'var(--yellow)' : 'rgba(255,255,255,0.75)', fontWeight: 600, whiteSpace: 'nowrap' }}>
         {value !== 'all' && STATUS_META[value] && <span style={{ width: 7, height: 7, borderRadius: '50%', background: STATUS_META[value].color, flexShrink: 0 }} />}
         {cur?.l || 'סטטוס תלמיד'}
         <ChevronDown size={12} style={{ color: 'rgba(255,255,255,0.3)' }} />
       </button>
       {open && (
-        <div style={{ position: 'absolute', top: '100%', right: 0, marginTop: 4, background: 'rgb(var(--bg-surface))', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 10, minWidth: 160, boxShadow: '0 8px 32px rgba(0,0,0,0.6)', zIndex: 100, overflow: 'hidden' }}>
+        <div style={{ position: 'absolute', top: '100%', right: 0, marginTop: 4, background: 'rgb(var(--bg-surface))', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 8, minWidth: 160, boxShadow: 'var(--shadow)', zIndex: 100, overflow: 'hidden' }}>
           {FILTER_TABS.map(f => {
             const dot = STATUS_META[f.k]?.color;
             const count = countFor(f.k);
@@ -401,7 +401,7 @@ function SortDropdown({ sortKey, sortDir, onChange }) {
         {sortDir === 1 ? <ChevronUp size={12} style={{ color: 'rgba(255,255,255,0.3)' }} /> : <ChevronDown size={12} style={{ color: 'rgba(255,255,255,0.3)' }} />}
       </button>
       {open && (
-        <div style={{ position: 'absolute', top: '100%', right: 0, marginTop: 4, background: 'rgb(var(--bg-surface))', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 10, minWidth: 150, boxShadow: '0 8px 32px rgba(0,0,0,0.6)', zIndex: 100, overflow: 'hidden' }}>
+        <div style={{ position: 'absolute', top: '100%', right: 0, marginTop: 4, background: 'rgb(var(--bg-surface))', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 8, minWidth: 150, boxShadow: 'var(--shadow)', zIndex: 100, overflow: 'hidden' }}>
           {SORT_OPTIONS.map(o => (
             <button key={o.k} onClick={() => { onChange(o.k, o.k === sortKey ? -sortDir : -1); setOpen(false); }}
               style={{ width: '100%', textAlign: 'right', padding: '9px 14px', fontSize: '0.875rem', color: o.k === sortKey ? 'white' : 'rgba(255,255,255,0.6)', fontWeight: o.k === sortKey ? 700 : 500, background: o.k === sortKey ? 'rgba(255,255,255,0.08)' : 'transparent', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -435,6 +435,7 @@ export default function AdminMembersGrid() {
   const [addForm,       setAddForm]       = useState({ email: '', first_name: '', last_name: '' });
   const [addLoading,    setAddLoading]    = useState(false);
   const [addError,      setAddError]      = useState('');
+  const [toast,         setToast]         = useState('');
 
   const isUnauthorized = user && user.id !== ADMIN_ID;
 
@@ -529,15 +530,15 @@ export default function AdminMembersGrid() {
             : null;
 
           const KPIS = [
-            { label: 'סה״כ עסקאות — כל הזמנים', value: totalRevenue > 0 ? `₪${totalRevenue.toLocaleString('he-IL')}` : '—', icon: TrendingUp, iconColor: '#F5C118', sub: `${allDealsEver.length} עסקאות` },
-            { label: 'ממוצע LTV',                 value: avgLTV ? `₪${avgLTV.toLocaleString('he-IL')}` : '—',               icon: Users,      iconColor: '#4fc38a', sub: 'שווי לקוח ממוצע' },
+            { label: 'סה״כ עסקאות — כל הזמנים', value: totalRevenue > 0 ? `₪${totalRevenue.toLocaleString('he-IL')}` : '—', icon: TrendingUp, iconColor: 'var(--yellow)', sub: `${allDealsEver.length} עסקאות` },
+            { label: 'ממוצע LTV',                 value: avgLTV ? `₪${avgLTV.toLocaleString('he-IL')}` : '—',               icon: Users,      iconColor: 'var(--st-good)', sub: 'שווי לקוח ממוצע' },
             { label: 'חודש שיא עסקאות',            value: bestMonthTotal > 0 ? `₪${bestMonthTotal.toLocaleString('he-IL')}` : '—', icon: Trophy, iconColor: '#a78bfa', sub: bestMonthLabel || '' },
             { label: 'הכי רווחי',                  value: topStudent?.total > 0 ? `₪${topStudent.total.toLocaleString('he-IL')}` : '—', icon: Star, iconColor: '#38bdf8', sub: topStudent?.name || '' },
           ];
           return (
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 12, marginBottom: 20 }}>
               {KPIS.map(({ label, value, icon: Icon, iconColor, sub }) => (
-                <div key={label} style={{ borderRadius: 14, padding: '16px 18px', background: 'rgb(var(--bg-surface))', border: '1px solid rgba(255,255,255,0.07)' }}>
+                <div key={label} style={{ borderRadius: 8, padding: '16px 18px', background: 'rgb(var(--bg-surface))', border: '1px solid rgba(255,255,255,0.07)' }}>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
                     <p style={{ fontSize: '0.75rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'rgba(255,255,255,0.28)', margin: 0 }}>{label}</p>
                     <Icon size={15} style={{ color: iconColor, flexShrink: 0 }} />
@@ -552,8 +553,8 @@ export default function AdminMembersGrid() {
 
         {/* ── Slack unposted alert ────────────────────────── */}
         {(unposted.wins > 0 || unposted.deals > 0) && (
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 16px', borderRadius: 10, marginBottom: 16, background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.25)' }}>
-            <span style={{ color: '#fca5a5', fontSize: '0.875rem', fontWeight: 600 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 16px', borderRadius: 8, marginBottom: 16, background: 'rgba(239,79,64,0.08)', border: '1px solid rgba(239,79,64,0.25)' }}>
+            <span style={{ color: 'var(--st-bad)', fontSize: '0.875rem', fontWeight: 600 }}>
               ⚠️ לא פורסם לסלאק:
               {unposted.wins > 0 && ` ${unposted.wins} נצחונות`}
               {unposted.wins > 0 && unposted.deals > 0 && ' ·'}
@@ -601,7 +602,7 @@ export default function AdminMembersGrid() {
 
           {/* Add student */}
           <button onClick={() => { setAddOpen(true); setAddForm({ email: '', first_name: '', last_name: '' }); setAddError(''); }}
-            style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '7px 14px', borderRadius: 8, background: 'rgba(99,102,241,0.2)', border: '1px solid rgba(99,102,241,0.5)', cursor: 'pointer', fontSize: '0.875rem', color: 'rgba(199,200,255,0.9)', fontWeight: 600 }}>
+            style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '7px 14px', borderRadius: 8, background: 'rgba(44,46,67,0.6)', border: '1px solid rgba(99,102,241,0.5)', cursor: 'pointer', fontSize: '0.875rem', color: 'rgba(199,200,255,0.9)', fontWeight: 600 }}>
             <UserPlus size={14} />
             הוסף תלמיד
           </button>
@@ -646,7 +647,8 @@ export default function AdminMembersGrid() {
                     const d = await r.json();
                     if (!r.ok) { setAddError(d.error || 'שגיאה'); return; }
                     setAddOpen(false);
-                    alert(`✅ הזמנה נשלחה ל-${addForm.email}`);
+                    setToast(`✅ הזמנה נשלחה ל-${addForm.email}`);
+                    setTimeout(() => setToast(''), 4000);
                     setRefreshing(true);
                     fetchAll().then(() => setRefreshing(false));
                   } catch (e) {
@@ -665,11 +667,11 @@ export default function AdminMembersGrid() {
         {loading ? (
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 14 }}>
             {[...Array(12)].map((_, i) => (
-              <div key={i} style={{ borderRadius: 12, background: 'rgb(var(--bg-surface))', border: `1px solid ${borderClr}`, overflow: 'hidden' }}>
+              <div key={i} style={{ borderRadius: 8, background: 'rgb(var(--bg-surface))', border: `1px solid ${borderClr}`, overflow: 'hidden' }}>
                 <div style={{ width: '100%', aspectRatio: '1', background: 'rgba(255,255,255,0.05)', animation: 'pulse 1.5s ease-in-out infinite', animationDelay: `${i * 0.05}s` }} />
                 <div style={{ padding: '10px 12px 12px' }}>
-                  <div style={{ height: 12, background: 'rgba(255,255,255,0.05)', borderRadius: 4, marginBottom: 6, animation: 'pulse 1.5s ease-in-out infinite' }} />
-                  <div style={{ height: 10, background: 'rgba(255,255,255,0.03)', borderRadius: 4, width: '60%', animation: 'pulse 1.5s ease-in-out infinite' }} />
+                  <div style={{ height: 12, background: 'rgba(255,255,255,0.05)', borderRadius: 8, marginBottom: 6, animation: 'pulse 1.5s ease-in-out infinite' }} />
+                  <div style={{ height: 10, background: 'rgba(255,255,255,0.03)', borderRadius: 8, width: '60%', animation: 'pulse 1.5s ease-in-out infinite' }} />
                 </div>
               </div>
             ))}
@@ -693,9 +695,20 @@ export default function AdminMembersGrid() {
         )}
       </div>
 
+      {toast && (
+        <div style={{
+          position: 'fixed', bottom: 28, left: '50%', transform: 'translateX(-50%)',
+          background: 'var(--navy-light)', border: '1px solid rgba(99,102,241,0.4)',
+          borderRadius: 8, padding: '12px 20px', color: 'white', fontSize: '0.9rem',
+          fontWeight: 500, zIndex: 9999, boxShadow: 'var(--shadow)',
+          animation: 'fadeInUp 0.2s ease',
+        }}>{toast}</div>
+      )}
+
       <style>{`
         @keyframes pulse { 0%,100% { opacity:1; } 50% { opacity:.4; } }
         @keyframes spin  { to { transform:rotate(360deg); } }
+        @keyframes fadeInUp { from { opacity:0; transform:translateX(-50%) translateY(8px); } to { opacity:1; transform:translateX(-50%) translateY(0); } }
       `}</style>
     </div>
   );

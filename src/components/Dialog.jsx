@@ -69,12 +69,12 @@ function DialogModal({ dialog, onClose }) {
       : Info;
 
   const iconBg = isConfirm || isError
-    ? 'bg-red-500/15'
-    : 'bg-blue-500/15';
+    ? 'rgba(239,79,64,0.15)'
+    : 'rgba(99,204,89,0.12)';
 
   const iconColor = isConfirm || isError
-    ? 'text-red-400'
-    : 'text-blue-400';
+    ? 'var(--st-bad)'
+    : 'var(--st-good)';
 
   return (
     /* Backdrop */
@@ -85,10 +85,10 @@ function DialogModal({ dialog, onClose }) {
     >
       {/* Card */}
       <div
-        className="relative w-full max-w-sm rounded-2xl border border-white/10 p-6 shadow-2xl"
+        className="relative w-full max-w-sm rounded border border-white/10 p-6 shadow-2xl"
         style={{
-          background: '#1a1a2e',
-          boxShadow: '0 25px 60px rgba(0,0,0,0.6)',
+          background: 'var(--navy-light)',
+          boxShadow: 'var(--shadow)',
           animation: 'dialogPop 0.18s ease-out',
         }}
         dir="rtl"
@@ -103,8 +103,8 @@ function DialogModal({ dialog, onClose }) {
         </button>
 
         {/* Icon */}
-        <div className={`w-11 h-11 rounded-xl flex items-center justify-center mb-4 ${iconBg}`}>
-          <Icon size={20} className={iconColor} />
+        <div style={{ width: 44, height: 44, borderRadius: 'var(--radius)', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 16, background: iconBg }}>
+          <Icon size={20} style={{ color: iconColor }} />
         </div>
 
         {/* Title */}
@@ -121,21 +121,15 @@ function DialogModal({ dialog, onClose }) {
         <div className="flex gap-2 flex-row-reverse">
           {isConfirm ? (
             <>
-              {/* Destructive / confirm */}
               <button
                 onClick={() => onClose(true)}
-                className={`flex-1 py-2 rounded-xl text-base font-medium transition-all
-                  ${dialog.danger
-                    ? 'bg-red-500 hover:bg-red-600 text-white'
-                    : 'bg-accent hover:opacity-90'
-                  }`}
+                className={`flex-1 ${dialog.danger ? 'btn-danger' : 'btn-primary'}`}
               >
                 {dialog.confirmText}
               </button>
-              {/* Cancel */}
               <button
                 onClick={() => onClose(false)}
-                className="flex-1 py-2 rounded-xl text-base font-medium bg-white/8 hover:bg-white/14 text-white/75 transition-all border border-white/8"
+                className="flex-1 btn-secondary"
               >
                 {dialog.cancelText}
               </button>
@@ -143,7 +137,7 @@ function DialogModal({ dialog, onClose }) {
           ) : (
             <button
               onClick={() => onClose(true)}
-              className="w-full py-2 rounded-xl text-base font-medium bg-white/8 hover:bg-white/14 text-white/75 transition-all border border-white/8"
+              className="w-full btn-secondary"
             >
               {dialog.buttonText}
             </button>

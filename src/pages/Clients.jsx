@@ -13,14 +13,14 @@ import {
 
 // ── Client status ─────────────────────────────────────────────
 const STATUS = {
-  green:    { label: 'בריא',           color: '#22c55e', bg: 'rgba(34,197,94,0.10)',   border: 'rgba(34,197,94,0.30)'   },
-  orange:   { label: 'דרוש תשומת לב', color: '#f97316', bg: 'rgba(249,115,22,0.10)',  border: 'rgba(249,115,22,0.30)'  },
-  red:      { label: 'לטפל דחוף',     color: '#ef4444', bg: 'rgba(239,68,68,0.10)',   border: 'rgba(239,68,68,0.30)'   },
+  green:    { label: 'בריא',           color: 'var(--st-good)', bg: 'rgba(99,204,89,0.10)',   border: 'rgba(99,204,89,0.30)'   },
+  orange:   { label: 'דרוש תשומת לב', color: 'var(--st-warn)', bg: 'rgba(255,146,39,0.10)',  border: 'rgba(255,146,39,0.30)'  },
+  red:      { label: 'לטפל דחוף',     color: 'var(--st-bad)', bg: 'rgba(239,79,64,0.10)',   border: 'rgba(239,79,64,0.30)'   },
   inactive: { label: 'לא פעיל',       color: '#64748b', bg: 'rgba(100,116,139,0.08)', border: 'rgba(100,116,139,0.20)' },
 };
 function normStatus(s) {
   if (STATUS[s]) return s;
-  return { '#22c55e': 'green', '#f97316': 'orange', '#ef4444': 'red' }[s] || 'green';
+  return { 'var(--st-good)': 'green', 'var(--st-warn)': 'orange', 'var(--st-bad)': 'red' }[s] || 'green';
 }
 
 // ── Project types ─────────────────────────────────────────────
@@ -28,7 +28,7 @@ const PROJECT_TYPES = {
   website:  { label: 'אתר',     color: '#60a5fa' },
   branding: { label: 'מיתוג',  color: '#f472b6' },
   logo:     { label: 'לוגו',   color: '#a78bfa' },
-  ui:       { label: 'UI/UX',  color: '#34d399' },
+  ui:       { label: 'UI/UX',  color: 'var(--st-good)' },
   social:   { label: 'סושיאל', color: '#fb923c' },
   other:    { label: 'אחר',    color: '#94a3b8' },
 };
@@ -39,14 +39,14 @@ const PROJECT_STATUS = {
   in_progress: { label: 'בעבודה',     color: '#60a5fa', bg: 'rgba(96,165,250,0.1)',  border: 'rgba(96,165,250,0.25)'  },
   review:      { label: 'פידבק לקוח', color: '#fb923c', bg: 'rgba(251,146,60,0.1)',  border: 'rgba(251,146,60,0.25)'  },
   revisions:   { label: 'תיקונים',    color: '#fbbf24', bg: 'rgba(251,191,36,0.1)',  border: 'rgba(251,191,36,0.25)'  },
-  completed:   { label: 'הושלם',      color: '#22c55e', bg: 'rgba(34,197,94,0.1)',   border: 'rgba(34,197,94,0.25)'   },
-  on_hold:     { label: 'מוקפא',      color: '#ef4444', bg: 'rgba(239,68,68,0.1)',   border: 'rgba(239,68,68,0.25)'   },
+  completed:   { label: 'הושלם',      color: 'var(--st-good)', bg: 'rgba(99,204,89,0.1)',   border: 'rgba(99,204,89,0.25)'   },
+  on_hold:     { label: 'מוקפא',      color: 'var(--st-bad)', bg: 'rgba(239,79,64,0.1)',   border: 'rgba(239,79,64,0.25)'   },
   cancelled:   { label: 'בוטל',       color: '#64748b', bg: 'rgba(100,116,139,0.1)', border: 'rgba(100,116,139,0.25)' },
 };
 
 
 const PRIORITY_GROUPS = [
-  { key: 'now',   label: 'עכשיו',  color: '#22c55e', desc: 'בטיפול פעיל' },
+  { key: 'now',   label: 'עכשיו',  color: 'var(--st-good)', desc: 'בטיפול פעיל' },
   { key: 'soon',  label: 'בקרוב',  color: '#f59e0b', desc: 'בתור הבא'    },
   { key: 'later', label: 'אחר כך', color: '#64748b', desc: 'מתוכנן להמשך' },
 ];
@@ -135,7 +135,7 @@ function StatusDot({ status, onChange }) {
             background: 'rgb(var(--bg-elevated))',
             border: '1px solid rgba(255,255,255,0.12)',
             boxShadow: '0 10px 30px rgba(0,0,0,0.5)',
-            borderRadius: 12, overflow: 'hidden', padding: '4px 0',
+            borderRadius: 8, overflow: 'hidden', padding: '4px 0',
             minWidth: 160,
           }}>
           {Object.entries(STATUS).map(([k, s]) => (
@@ -199,7 +199,7 @@ function ProjectStatusBadge({ status, onChange }) {
             background: 'rgb(var(--bg-elevated))',
             border: '1px solid rgba(255,255,255,0.12)',
             boxShadow: '0 10px 30px rgba(0,0,0,0.5)',
-            borderRadius: 12, overflow: 'hidden', padding: '4px 0',
+            borderRadius: 8, overflow: 'hidden', padding: '4px 0',
             minWidth: 160,
           }}>
           {Object.entries(PROJECT_STATUS).map(([k, s]) => (
@@ -283,7 +283,7 @@ function InstallmentBuilder({ plan, dealAmount, onChange }) {
         <div key={inst.id} className="flex items-center gap-1.5">
           <button type="button" onClick={() => onChange(plan.map(i => i.id === inst.id ? { ...i, paid: !i.paid } : i))}
             className="h-5 w-5 rounded-full border-2 flex items-center justify-center flex-none transition"
-            style={{ borderColor: inst.paid ? '#22c55e' : 'rgba(255,255,255,0.2)', background: inst.paid ? '#22c55e' : 'transparent' }}>
+            style={{ borderColor: inst.paid ? 'var(--st-good)' : 'rgba(255,255,255,0.2)', background: inst.paid ? 'var(--st-good)' : 'transparent' }}>
             {inst.paid && <Check size={10} strokeWidth={3} color="#fff" />}
           </button>
           <input placeholder={idx === 0 ? 'מקדמה' : 'תיאור'} value={inst.label}
@@ -319,7 +319,7 @@ function InstallmentBuilder({ plan, dealAmount, onChange }) {
         {plan.length > 0 && (
           <div className="flex items-center gap-3 text-xs">
             {deal > 0 && <span style={{ color: 'rgba(255,255,255,0.3)' }}>{fmt(usedAmt)} / {fmt(deal)}</span>}
-            <span style={{ color: isValid ? '#86efac' : '#fcd34d', fontWeight: 600 }}>
+            <span style={{ color: isValid ? 'var(--st-good)' : '#fcd34d', fontWeight: 600 }}>
               {isValid ? '✓ 100%' : deal > 0 && usedAmt > deal ? `חריגה של ${fmt(usedAmt - deal)}` : `${Math.round(usedPct * 10) / 10}% (חסר ${fmt(deal - usedAmt)})`}
             </span>
           </div>
@@ -333,7 +333,7 @@ function InstallmentBuilder({ plan, dealAmount, onChange }) {
 function Modal({ title, onClose, children, footer }) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.75)' }}>
-      <div className="w-full max-w-lg rounded-2xl flex flex-col"
+      <div className="w-full max-w-lg rounded flex flex-col"
         style={{ background: 'rgb(var(--bg-surface))', border: '1px solid rgba(255,255,255,0.1)', maxHeight: '90vh' }}>
         {/* Sticky header */}
         <div className="flex items-center justify-between px-6 pt-5 pb-4 flex-none"
@@ -387,7 +387,7 @@ function StepListInput({ steps, onChange }) {
     <div>
       {steps.map((s, i) => (
         <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
-          <div style={{ width: 18, height: 18, borderRadius: '50%', border: '1.5px solid rgba(245,193,24,0.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.75rem', fontWeight: 700, color: '#f5c518', flexShrink: 0 }}>{i + 1}</div>
+          <div style={{ width: 18, height: 18, borderRadius: '50%', border: '1.5px solid rgba(253,211,36,0.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.75rem', fontWeight: 700, color: '#f5c518', flexShrink: 0 }}>{i + 1}</div>
           <span style={{ flex: 1, fontSize: '0.875rem', color: 'rgba(255,255,255,0.85)' }}>{s}</span>
           <button type="button" onClick={() => onChange(steps.filter((_, j) => j !== i))} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'rgba(252,165,165,0.5)', padding: 2, display: 'flex' }}><X size={12} /></button>
         </div>
@@ -399,7 +399,7 @@ function StepListInput({ steps, onChange }) {
           placeholder={steps.length === 0 ? 'כתוב שלב ולחץ Enter או +' : 'שלב נוסף...'}
           dir="rtl"
         />
-        <button type="button" onClick={addStep} style={{ background: '#f5c518', border: 'none', borderRadius: 8, width: 34, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0 }}>
+        <button type="button" onClick={addStep} style={{ background: 'var(--yellow)', border: 'none', borderRadius: 8, width: 34, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0 }}>
           <Plus size={14} color="#000" />
         </button>
       </div>
@@ -414,14 +414,14 @@ function WfTemplateEditor({ template, onSave, onClose }) {
   const base = { background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.12)', borderRadius: 8, padding: '8px 12px', fontSize: '0.875rem', color: 'rgba(255,255,255,0.9)', outline: 'none', fontFamily: 'inherit', width: '100%', boxSizing: 'border-box' };
   return (
     <div onClick={e => { e.stopPropagation(); if (e.target === e.currentTarget) onClose(); }} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.72)', zIndex: 500, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
-      <div style={{ background: 'rgb(var(--bg-surface))', border: '1px solid rgba(255,255,255,0.12)', borderRadius: 20, padding: 28, width: '100%', maxWidth: 440, maxHeight: '90vh', overflowY: 'auto' }}>
+      <div style={{ background: 'rgb(var(--bg-surface))', border: '1px solid rgba(255,255,255,0.12)', borderRadius: 8, padding: 28, width: '100%', maxWidth: 440, maxHeight: '90vh', overflowY: 'auto' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 18 }}>
           <span style={{ fontSize: '1rem', fontWeight: 700, color: 'white' }}>{template ? 'עריכת תבנית' : 'תבנית חדשה'}</span>
           <button onClick={onClose} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'rgba(255,255,255,0.4)' }}><X size={16} /></button>
         </div>
         <div style={{ marginBottom: 14 }}>
           <div style={{ fontSize: '0.75rem', color: 'rgba(255,255,255,0.45)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 5 }}>שם התבנית</div>
-          <input style={base} value={name} onChange={e => setName(e.target.value)} placeholder='למשל: "מיתוג" או "בניית אתר"' autoFocus />
+          <input className="input-ds" value={name} onChange={e => setName(e.target.value)} placeholder='למשל: "מיתוג" או "בניית אתר"' autoFocus />
         </div>
         <div style={{ marginBottom: 20 }}>
           <div style={{ fontSize: '0.75rem', color: 'rgba(255,255,255,0.45)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 10 }}>שלבי התהליך</div>
@@ -430,7 +430,7 @@ function WfTemplateEditor({ template, onSave, onClose }) {
         <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
           <button onClick={onClose} style={{ padding: '9px 18px', borderRadius: 8, background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.12)', color: 'rgba(255,255,255,0.8)', cursor: 'pointer', fontFamily: 'inherit', fontSize: '0.875rem' }}>ביטול</button>
           <button onClick={() => name.trim() && steps.length && onSave({ name: name.trim(), steps: steps.join('\n') })}
-            style={{ padding: '9px 18px', borderRadius: 8, background: '#f5c518', color: '#000', fontWeight: 700, border: 'none', cursor: 'pointer', fontFamily: 'inherit', fontSize: '0.875rem', opacity: name.trim() && steps.length ? 1 : 0.4 }}>
+            style={{ padding: '9px 18px', borderRadius: 8, background: 'var(--yellow)', color: 'var(--navy)', fontWeight: 700, border: 'none', cursor: 'pointer', fontFamily: 'inherit', fontSize: '0.875rem', opacity: name.trim() && steps.length ? 1 : 0.4 }}>
             שמור תבנית
           </button>
         </div>
@@ -468,7 +468,7 @@ function WfPanel({ userId, onApplyTemplate }) {
         const isSel  = selectedId === tpl.id;
         const lines  = tpl.steps.split('\n').filter(Boolean);
         return (
-          <div key={tpl.id} style={{ background: isSel ? 'rgba(245,193,24,0.07)' : 'rgba(255,255,255,0.04)', border: `1px solid ${isSel ? 'rgba(245,193,24,0.35)' : 'rgba(255,255,255,0.07)'}`, borderRadius: 10, overflow: 'hidden', marginBottom: 6, transition: 'all 0.15s' }}>
+          <div key={tpl.id} style={{ background: isSel ? 'rgba(253,211,36,0.07)' : 'rgba(255,255,255,0.04)', border: `1px solid ${isSel ? 'rgba(253,211,36,0.35)' : 'rgba(255,255,255,0.07)'}`, borderRadius: 10, overflow: 'hidden', marginBottom: 6, transition: 'all 0.15s' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '9px 12px' }}>
               {/* Selection toggle — also applies stages to project */}
               <button
@@ -497,10 +497,10 @@ function WfPanel({ userId, onApplyTemplate }) {
             </div>
             {/* Expanded steps when selected */}
             {isSel && (
-              <div style={{ borderTop: '1px solid rgba(245,193,24,0.15)', padding: '10px 14px 12px' }}>
+              <div style={{ borderTop: '1px solid rgba(253,211,36,0.15)', padding: '10px 14px 12px' }}>
                 {lines.map((s, i) => (
                   <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
-                    <div style={{ width: 18, height: 18, borderRadius: '50%', border: '1.5px solid rgba(245,193,24,0.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.75rem', fontWeight: 700, color: '#f5c518', flexShrink: 0 }}>{i + 1}</div>
+                    <div style={{ width: 18, height: 18, borderRadius: '50%', border: '1.5px solid rgba(253,211,36,0.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.75rem', fontWeight: 700, color: '#f5c518', flexShrink: 0 }}>{i + 1}</div>
                     <span style={{ fontSize: '0.875rem', color: 'rgba(255,255,255,0.78)' }}>{s}</span>
                   </div>
                 ))}
@@ -512,7 +512,7 @@ function WfPanel({ userId, onApplyTemplate }) {
 
       {/* Add template button */}
       {templates.length < MAX_WF
-        ? <button onClick={() => { setEditorTpl({}); setEditingIdx(null); }} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, background: 'none', border: '1px dashed rgba(245,193,24,0.35)', borderRadius: 8, padding: '7px 13px', color: '#f5c518', fontSize: '0.75rem', cursor: 'pointer', fontFamily: 'inherit', marginTop: templates.length ? 4 : 0 }}>
+        ? <button onClick={() => { setEditorTpl({}); setEditingIdx(null); }} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, background: 'none', border: '1px dashed rgba(253,211,36,0.35)', borderRadius: 8, padding: '7px 13px', color: '#f5c518', fontSize: '0.75rem', cursor: 'pointer', fontFamily: 'inherit', marginTop: templates.length ? 4 : 0 }}>
             <Plus size={12} /> {templates.length === 0 ? 'הוסף תבנית לתהליך עבודה' : `הוסף תבנית (${templates.length}/${MAX_WF})`}
           </button>
         : <div style={{ fontSize: '0.75rem', color: 'rgba(255,255,255,0.3)', marginTop: 4 }}>מקסימום 3 תבניות — מחק אחת כדי להוסיף חדשה.</div>
@@ -590,7 +590,7 @@ function ClientCard({ client, linkedProjects, onEdit, onDelete, onStatusChange, 
   const isInactive = key === 'inactive';
 
   return (
-    <div className="rounded-2xl overflow-hidden group w-full"
+    <div className="rounded overflow-hidden group w-full"
       style={{
         background: 'rgb(var(--bg-surface))',
         border: '1px solid rgba(255,255,255,0.07)',
@@ -673,7 +673,7 @@ function ClientCard({ client, linkedProjects, onEdit, onDelete, onStatusChange, 
               <button
                 onClick={() => onStatusChange(client.id, 'green')}
                 className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition hover:opacity-80"
-                style={{ background: 'rgba(34,197,94,0.12)', color: '#22c55e', border: '1px solid rgba(34,197,94,0.3)' }}>
+                style={{ background: 'rgba(99,204,89,0.12)', color: 'var(--st-good)', border: '1px solid rgba(99,204,89,0.3)' }}>
                 הפוך לפעיל
               </button>
             ) : (
@@ -697,7 +697,7 @@ function ClientCard({ client, linkedProjects, onEdit, onDelete, onStatusChange, 
               <button
                 onClick={e => { e.stopPropagation(); removeLink(idx); }}
                 className="absolute -top-1.5 -left-0.5 h-3.5 w-3.5 rounded-full hidden group-hover/chip:flex items-center justify-center"
-                style={{ background: '#ef4444', color: 'white', border: '2px solid rgb(var(--bg-surface))' }}>
+                style={{ background: 'var(--st-bad)', color: 'white', border: '2px solid rgb(var(--bg-surface))' }}>
                 <X size={7} strokeWidth={3} />
               </button>
             </span>
@@ -724,7 +724,7 @@ function ClientCard({ client, linkedProjects, onEdit, onDelete, onStatusChange, 
               <div className="flex items-center gap-1.5">
                 <span className="text-xs" style={{ color: 'rgba(255,255,255,0.32)' }}>נותר לתשלום</span>
                 <span className="text-xs font-bold tabular-nums"
-                  style={{ color: totalRemaining > 0 ? '#fcd34d' : '#86efac' }}>
+                  style={{ color: totalRemaining > 0 ? '#fcd34d' : 'var(--st-good)' }}>
                   {totalRemaining > 0 ? fmt(totalRemaining) : '✓ שולם הכל'}
                 </span>
               </div>
@@ -740,7 +740,7 @@ function ClientCard({ client, linkedProjects, onEdit, onDelete, onStatusChange, 
                   width: `${Math.min(100, totalValue > 0 ? Math.round(ltv / totalValue * 100) : 0)}%`,
                   background: totalRemaining > 0
                     ? 'linear-gradient(to left, #fcd34d, #f59e0b)'
-                    : '#22c55e',
+                    : 'var(--st-good)',
                 }} />
             </div>
           </div>
@@ -776,8 +776,8 @@ function ClientCard({ client, linkedProjects, onEdit, onDelete, onStatusChange, 
             <div className="flex"
               style={{ borderTop: '1px solid rgba(255,255,255,0.07)', borderBottom: '1px solid rgba(255,255,255,0.07)', background: 'rgba(255,255,255,0.02)' }}>
               <div className="flex-1 px-3 py-3 text-center">
-                <div className="text-xs font-bold uppercase tracking-widest mb-1" style={{ color: 'rgba(245,193,24,0.5)' }}>שווי לקוח כולל</div>
-                <div className="text-base font-bold leading-none" style={{ color: ltv > 0 ? '#F5C118' : 'rgba(245,193,24,0.25)' }}>
+                <div className="text-xs font-bold uppercase tracking-widest mb-1" style={{ color: 'rgba(253,211,36,0.5)' }}>שווי לקוח כולל</div>
+                <div className="text-base font-bold leading-none" style={{ color: ltv > 0 ? 'var(--yellow)' : 'rgba(253,211,36,0.25)' }}>
                   {ltv > 0 ? fmt(ltv) : '₪0'}
                 </div>
               </div>
@@ -788,7 +788,7 @@ function ClientCard({ client, linkedProjects, onEdit, onDelete, onStatusChange, 
                   {totalRemaining > 0 ? 'נותר לתשלום' : 'שולם הכל'}
                 </div>
                 <div className="text-base font-bold leading-none"
-                  style={{ color: totalRemaining > 0 ? '#fcd34d' : '#86efac' }}>
+                  style={{ color: totalRemaining > 0 ? '#fcd34d' : 'var(--st-good)' }}>
                   {fmt(totalRemaining > 0 ? totalRemaining : ltv)}
                 </div>
               </div>
@@ -816,14 +816,14 @@ function ClientCard({ client, linkedProjects, onEdit, onDelete, onStatusChange, 
                 const iAmt      = inst => instAmt(inst, proj.total_amount);
 
                 return (
-                  <div key={proj.id} className="rounded-xl overflow-hidden"
+                  <div key={proj.id} className="rounded overflow-hidden"
                     style={{ border: '1px solid rgba(255,255,255,0.08)', background: 'rgba(255,255,255,0.015)' }}>
 
                     {/* ── Project header ── */}
                     <div className="flex items-center gap-2 px-3 py-2.5">
                       {/* progress bar dot */}
                       <div className="flex-none w-1.5 h-1.5 rounded-full"
-                        style={{ background: allPaid ? '#22c55e' : pst.color }} />
+                        style={{ background: allPaid ? 'var(--st-good)' : pst.color }} />
                       <span className="flex-1 text-xs font-semibold truncate"
                         style={{ color: 'rgba(255,255,255,0.85)' }}>
                         {proj.name}
@@ -834,7 +834,7 @@ function ClientCard({ client, linkedProjects, onEdit, onDelete, onStatusChange, 
                       </span>
                       {proj.total_amount > 0 && (
                         <span className="flex-none text-[11px] tabular-nums font-semibold"
-                          style={{ color: allPaid ? '#86efac' : '#fcd34d' }}>
+                          style={{ color: allPaid ? 'var(--st-good)' : '#fcd34d' }}>
                           {fmt(paidAmt)}<span style={{ color: 'rgba(255,255,255,0.25)', fontWeight: 400 }}> / {fmt(proj.total_amount)}</span>
                         </span>
                       )}
@@ -847,7 +847,7 @@ function ClientCard({ client, linkedProjects, onEdit, onDelete, onStatusChange, 
                     {proj.total_amount > 0 && (
                       <div className="h-[2px] w-full" style={{ background: 'rgba(255,255,255,0.06)' }}>
                         <div className="h-full transition-all duration-500"
-                          style={{ width: `${paidPct}%`, background: allPaid ? '#22c55e' : 'linear-gradient(to left, #fcd34d, #f59e0b)' }} />
+                          style={{ width: `${paidPct}%`, background: allPaid ? 'var(--st-good)' : 'linear-gradient(to left, #fcd34d, #f59e0b)' }} />
                       </div>
                     )}
 
@@ -857,22 +857,22 @@ function ClientCard({ client, linkedProjects, onEdit, onDelete, onStatusChange, 
 
                         {/* No plan — single full payment */}
                         {!hasPlan && proj.total_amount > 0 && (
-                          <div className="flex items-center gap-2.5 rounded-xl px-3 py-2.5"
+                          <div className="flex items-center gap-2.5 rounded px-3 py-2.5"
                             style={{
-                              background: fullPaid ? 'rgba(34,197,94,0.07)' : 'rgba(255,255,255,0.03)',
-                              border: `1px solid ${fullPaid ? 'rgba(34,197,94,0.2)' : 'rgba(255,255,255,0.08)'}`,
+                              background: fullPaid ? 'rgba(99,204,89,0.07)' : 'rgba(255,255,255,0.03)',
+                              border: `1px solid ${fullPaid ? 'rgba(99,204,89,0.2)' : 'rgba(255,255,255,0.08)'}`,
                             }}>
                             <button onClick={() => onToggleFullPayment(proj.id)}
                               className="h-[18px] w-[18px] rounded-full border-2 flex items-center justify-center flex-none transition-all inst-check-btn"
-                              style={{ borderColor: fullPaid ? '#22c55e' : 'rgba(255,255,255,0.3)', background: fullPaid ? '#22c55e' : 'transparent' }}>
+                              style={{ borderColor: fullPaid ? 'var(--st-good)' : 'rgba(255,255,255,0.3)', background: fullPaid ? 'var(--st-good)' : 'transparent' }}>
                               {fullPaid && <Check size={8} strokeWidth={3.5} color="#fff" />}
                             </button>
                             <span className="flex-1 text-xs font-semibold"
-                              style={{ color: fullPaid ? '#86efac' : 'rgba(255,255,255,0.8)' }}>
+                              style={{ color: fullPaid ? 'var(--st-good)' : 'rgba(255,255,255,0.8)' }}>
                               {fullPaid ? 'שולם במלואו ✓' : 'סמן כשולם'}
                             </span>
                             <span className="text-base font-bold flex-none"
-                              style={{ color: fullPaid ? '#86efac' : '#fcd34d' }}>
+                              style={{ color: fullPaid ? 'var(--st-good)' : '#fcd34d' }}>
                               {fmt(proj.total_amount)}
                             </span>
                           </div>
@@ -884,7 +884,7 @@ function ClientCard({ client, linkedProjects, onEdit, onDelete, onStatusChange, 
                           const isNext = idx === nextIdx;
                           const amt    = iAmt(inst);
                           return (
-                            <div key={idx} className="flex items-center gap-2.5 rounded-xl px-3 py-2"
+                            <div key={idx} className="flex items-center gap-2.5 rounded px-3 py-2"
                               style={{
                                 background: isNext && !isPaid ? 'rgba(255,255,255,0.04)' : 'transparent',
                                 border: `1px solid ${isNext && !isPaid ? 'rgba(255,255,255,0.08)' : 'transparent'}`,
@@ -892,8 +892,8 @@ function ClientCard({ client, linkedProjects, onEdit, onDelete, onStatusChange, 
                               <button onClick={() => onToggleProjectInstallment(proj.id, idx)}
                                 className="h-[18px] w-[18px] rounded-full border-2 flex items-center justify-center flex-none transition-all inst-check-btn"
                                 style={{
-                                  borderColor: isPaid ? '#22c55e' : isNext ? 'rgba(255,255,255,0.35)' : 'rgba(255,255,255,0.15)',
-                                  background: isPaid ? '#22c55e' : 'transparent',
+                                  borderColor: isPaid ? 'var(--st-good)' : isNext ? 'rgba(255,255,255,0.35)' : 'rgba(255,255,255,0.15)',
+                                  background: isPaid ? 'var(--st-good)' : 'transparent',
                                   flexShrink: 0,
                                 }}>
                                 {isPaid && <Check size={8} strokeWidth={3.5} color="#fff" />}
@@ -923,10 +923,10 @@ function ClientCard({ client, linkedProjects, onEdit, onDelete, onStatusChange, 
 
                         {/* All paid banner */}
                         {hasPlan && allPaid && (
-                          <div className="flex items-center gap-2 rounded-xl px-3 py-1.5 mt-1"
-                            style={{ background: 'rgba(34,197,94,0.07)', border: '1px solid rgba(34,197,94,0.15)' }}>
-                            <Check size={12} strokeWidth={2.5} style={{ color: '#86efac' }} />
-                            <span className="text-xs font-semibold" style={{ color: '#86efac' }}>כל התשלומים התקבלו</span>
+                          <div className="flex items-center gap-2 rounded px-3 py-1.5 mt-1"
+                            style={{ background: 'rgba(99,204,89,0.07)', border: '1px solid rgba(99,204,89,0.15)' }}>
+                            <Check size={12} strokeWidth={2.5} style={{ color: 'var(--st-good)' }} />
+                            <span className="text-xs font-semibold" style={{ color: 'var(--st-good)' }}>כל התשלומים התקבלו</span>
                           </div>
                         )}
                       </div>
@@ -991,7 +991,7 @@ function ClientCard({ client, linkedProjects, onEdit, onDelete, onStatusChange, 
             <button
               onClick={addLink}
               disabled={!newLink.url.trim() || savingLink}
-              className="w-full rounded-lg py-2.5 text-base font-semibold transition hover:opacity-90 disabled:opacity-30 bg-accent text-accent-foreground">
+              className="w-full rounded-lg py-2.5 text-base font-semibold transition hover:opacity-90 disabled:opacity-30 btn-primary">
               {savingLink ? 'שומר...' : 'הוסף קישור'}
             </button>
           </div>
@@ -1003,11 +1003,11 @@ function ClientCard({ client, linkedProjects, onEdit, onDelete, onStatusChange, 
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4"
           style={{ background: 'rgba(0,0,0,0.75)' }}
           onClick={() => setShowInactiveConfirm(false)}>
-          <div className="w-full max-w-sm rounded-2xl p-6"
+          <div className="w-full max-w-sm rounded p-6"
             style={{ background: 'rgb(var(--bg-surface))', border: '1px solid rgba(255,255,255,0.1)', boxShadow: '0 20px 60px rgba(0,0,0,0.6)' }}
             onClick={e => e.stopPropagation()}>
             <div className="flex items-center gap-2 mb-4">
-              <AlertCircle size={18} style={{ color: '#f97316', flexShrink: 0 }} />
+              <AlertCircle size={18} style={{ color: 'var(--st-warn)', flexShrink: 0 }} />
               <h3 className="text-base font-semibold text-white">להעביר ללא פעיל?</h3>
             </div>
             <div className="mb-5 space-y-2">
@@ -1069,7 +1069,7 @@ function ProjectCard({ project, client, onEdit, onDelete, onStatusChange, onTogg
   const upcoming  = undone.slice(1, 3);
 
   return (
-    <div className="rounded-xl overflow-hidden group"
+    <div className="rounded overflow-hidden group"
       style={{ background: 'rgb(var(--bg-surface))', border: '1px solid rgba(255,255,255,0.07)', borderRight: `3px solid ${type.color}`, boxShadow: '0 2px 16px rgba(0,0,0,0.2)' }}>
 
       {/* ── Collapsed bar — table row layout ── */}
@@ -1085,7 +1085,7 @@ function ProjectCard({ project, client, onEdit, onDelete, onStatusChange, onTogg
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
                   <span className="text-[15px] font-semibold truncate text-white leading-tight">{project.name}</span>
-                  {isOverdue && <span className="text-xs flex-none" style={{ color: '#ef4444' }}>⏰</span>}
+                  {isOverdue && <span className="text-xs flex-none" style={{ color: 'var(--st-bad)' }}>⏰</span>}
                 </div>
                 {client && (
                   <div className="text-xs mt-0.5 leading-tight" style={{ color: 'rgba(255,255,255,0.38)' }}>{client.name}</div>
@@ -1115,7 +1115,7 @@ function ProjectCard({ project, client, onEdit, onDelete, onStatusChange, onTogg
                 style={{ borderRight: '1px solid rgba(255,255,255,0.05)' }}>
                 <span className="text-[11px] leading-none mb-1" style={{ color: 'rgba(255,255,255,0.3)' }}>שולם / סה״כ</span>
                 <span className="text-[13px] font-semibold tabular-nums leading-none">
-                  <span style={{ color: pct >= 100 ? '#86efac' : '#fcd34d' }}>{fmt(paidAmt)}</span>
+                  <span style={{ color: pct >= 100 ? 'var(--st-good)' : '#fcd34d' }}>{fmt(paidAmt)}</span>
                   <span style={{ color: 'rgba(255,255,255,0.25)', fontWeight: 400 }}> / {fmt(project.total_amount)}</span>
                 </span>
               </div>
@@ -1138,7 +1138,7 @@ function ProjectCard({ project, client, onEdit, onDelete, onStatusChange, onTogg
                 style={{ borderRight: '1px solid rgba(255,255,255,0.05)' }}>
                 <span className="text-[11px] leading-none mb-1" style={{ color: 'rgba(255,255,255,0.28)' }}>הושלם</span>
                 <span className="text-base font-bold tabular-nums leading-none"
-                  style={{ color: stagePct === 100 ? '#86efac' : '#34d399' }}>
+                  style={{ color: stagePct === 100 ? 'var(--st-good)' : 'var(--st-good)' }}>
                   {stagePct === 100 ? '✓' : `${stagePct}%`}
                 </span>
               </div>
@@ -1161,7 +1161,7 @@ function ProjectCard({ project, client, onEdit, onDelete, onStatusChange, onTogg
                 <Edit2 size={13} />
               </button>
               <button onClick={e => { e.stopPropagation(); onDelete(project.id); }}
-                className="rounded-lg p-1.5 hover:bg-red-500/20 transition" style={{ color: '#ef4444' }}>
+                className="rounded-lg p-1.5 hover:bg-red-500/20 transition" style={{ color: 'var(--st-bad)' }}>
                 <Trash2 size={13} />
               </button>
             </div>
@@ -1175,7 +1175,7 @@ function ProjectCard({ project, client, onEdit, onDelete, onStatusChange, onTogg
               style={{
                 width: `${stagePct}%`,
                 background: stagePct === 100
-                  ? '#22c55e'
+                  ? 'var(--st-good)'
                   : `linear-gradient(to left, #34d399, #10b981)`,
                 boxShadow: stagePct > 0 ? '0 0 6px rgba(52,211,153,0.5)' : 'none',
               }} />
@@ -1190,13 +1190,13 @@ function ProjectCard({ project, client, onEdit, onDelete, onStatusChange, onTogg
           {/* Payment line */}
           {project.total_amount > 0 && (
             <div className="px-4 pt-3 pb-2 flex items-center gap-1.5">
-              <span className="text-xs font-bold" style={{ color: pct >= 100 ? '#86efac' : '#fcd34d' }}>
+              <span className="text-xs font-bold" style={{ color: pct >= 100 ? 'var(--st-good)' : '#fcd34d' }}>
                 {fmt(paidAmt)}
               </span>
               <span className="text-xs" style={{ color: 'rgba(255,255,255,0.25)' }}>שולם מתוך</span>
               <span className="text-xs font-semibold text-white">{fmt(project.total_amount)}</span>
               {pct >= 100
-                ? <span className="text-xs font-semibold" style={{ color: '#22c55e' }}>✓</span>
+                ? <span className="text-xs font-semibold" style={{ color: 'var(--st-good)' }}>✓</span>
                 : <span className="text-xs" style={{ color: 'rgba(255,255,255,0.2)' }}>({pct}%)</span>
               }
             </div>
@@ -1211,7 +1211,7 @@ function ProjectCard({ project, client, onEdit, onDelete, onStatusChange, onTogg
                 <div key={stage.id ?? stage._idx} className="flex items-center gap-2 mb-1.5">
                   <button onClick={() => onToggleStage(project.id, stage._idx)}
                     className="h-4 w-4 rounded-full border-2 flex items-center justify-center flex-none transition-all"
-                    style={{ borderColor: '#22c55e', background: '#22c55e', flexShrink: 0 }} title="בטל סימון">
+                    style={{ borderColor: 'var(--st-good)', background: 'var(--st-good)', flexShrink: 0 }} title="בטל סימון">
                     <Check size={8} strokeWidth={3.5} color="#fff" />
                   </button>
                   <span className="flex-1 text-xs truncate"
@@ -1227,7 +1227,7 @@ function ProjectCard({ project, client, onEdit, onDelete, onStatusChange, onTogg
 
               {/* Next stage */}
               {nextStage && (
-                <div className="flex items-center gap-2.5 rounded-xl px-3 py-2.5 mb-1.5"
+                <div className="flex items-center gap-2.5 rounded px-3 py-2.5 mb-1.5"
                   style={{ background: 'rgba(52,211,153,0.06)', border: '1px solid rgba(52,211,153,0.2)' }}>
                   <button onClick={() => onToggleStage(project.id, nextIdx)}
                     className="h-[18px] w-[18px] rounded-full border-2 flex-none"
@@ -1254,10 +1254,10 @@ function ProjectCard({ project, client, onEdit, onDelete, onStatusChange, onTogg
               ))}
 
               {!nextStage && (
-                <div className="flex items-center gap-2 rounded-xl px-3 py-2.5"
-                  style={{ background: 'rgba(34,197,94,0.07)', border: '1px solid rgba(34,197,94,0.2)' }}>
-                  <Check size={14} strokeWidth={2.5} style={{ color: '#86efac' }} />
-                  <span className="text-xs font-semibold" style={{ color: '#86efac' }}>כל השלבים הושלמו</span>
+                <div className="flex items-center gap-2 rounded px-3 py-2.5"
+                  style={{ background: 'rgba(99,204,89,0.07)', border: '1px solid rgba(99,204,89,0.2)' }}>
+                  <Check size={14} strokeWidth={2.5} style={{ color: 'var(--st-good)' }} />
+                  <span className="text-xs font-semibold" style={{ color: 'var(--st-good)' }}>כל השלבים הושלמו</span>
                 </div>
               )}
             </div>
@@ -1269,7 +1269,7 @@ function ProjectCard({ project, client, onEdit, onDelete, onStatusChange, onTogg
               style={{ borderTop: '1px solid rgba(255,255,255,0.05)' }}>
               {project.deadline && (
                 <span className="flex items-center gap-1 text-xs"
-                  style={{ color: isOverdue ? '#fca5a5' : 'rgba(255,255,255,0.28)' }}>
+                  style={{ color: isOverdue ? 'var(--st-bad)' : 'rgba(255,255,255,0.28)' }}>
                   <Calendar size={10} />{fmtDate(project.deadline)}
                 </span>
               )}
@@ -1510,7 +1510,7 @@ export default function Clients() {
       // Brief success toast
       const t = document.createElement('div');
       t.textContent = projModal.mode === 'add' ? '✅ פרויקט נוסף בהצלחה' : '✅ הפרויקט עודכן';
-      Object.assign(t.style, { position:'fixed', bottom:'24px', left:'50%', transform:'translateX(-50%)', background:'#22c55e', color:'#fff', fontWeight:700, fontSize:'14px', padding:'10px 24px', borderRadius:'12px', zIndex:9999, boxShadow:'0 4px 20px rgba(0,0,0,0.3)', transition:'opacity 0.3s' });
+      Object.assign(t.style, { position:'fixed', bottom:'24px', left:'50%', transform:'translateX(-50%)', background:'var(--st-good)', color:'#fff', fontWeight:700, fontSize:'14px', padding:'10px 24px', borderRadius:'12px', zIndex:9999, boxShadow:'0 4px 20px rgba(0,0,0,0.3)', transition:'opacity 0.3s' });
       document.body.appendChild(t);
       setTimeout(() => { t.style.opacity = '0'; setTimeout(() => t.remove(), 300); }, 2500);
     } catch (err) {
@@ -1697,7 +1697,7 @@ export default function Clients() {
 
   if (loading) return (
     <div className="grid grid-cols-1 mid:grid-cols-2 wide:grid-cols-3 gap-4">
-      {[1,2,3,4,5,6].map(i => <div key={i} className="h-56 rounded-2xl animate-pulse" style={{ background: 'rgb(var(--bg-surface))' }} />)}
+      {[1,2,3,4,5,6].map(i => <div key={i} className="h-56 rounded animate-pulse" style={{ background: 'rgb(var(--bg-surface))' }} />)}
     </div>
   );
 
@@ -1709,13 +1709,13 @@ export default function Clients() {
         <h1 className="text-2xl font-bold text-white">לקוחות ופרויקטים</h1>
         <button
           onClick={() => tab === 'clients' ? openAdd() : tryOpenAddProject()}
-          className="flex items-center gap-2 rounded-lg px-4 py-2 text-base font-semibold transition hover:opacity-90 bg-accent text-accent-foreground">
+          className="flex items-center gap-2 rounded-lg px-4 py-2 text-base font-semibold transition hover:opacity-90 btn-primary">
           <Plus size={16} /> {tab === 'clients' ? 'הוסף לקוח' : 'הוסף פרויקט'}
         </button>
       </div>
 
       {/* Tabs */}
-      <div className="flex gap-1 rounded-xl p-1 w-fit"
+      <div className="flex gap-1 rounded p-1 w-fit"
         style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.07)' }}>
         {[
           { key: 'clients',  label: `לקוחות (${activeClients.length})` },
@@ -1739,13 +1739,13 @@ export default function Clients() {
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               {[
                 { label: 'לקוחות פעילים',           value: String(activeClients.length),             icon: TrendingUp,  iconColor: '#a5b4fc' },
-                { label: 'נשאר לגביה',              value: fmt(totalProjValue - totalProjReceived),  icon: AlertCircle, iconColor: totalProjValue - totalProjReceived > 0 ? '#fcd34d' : '#86efac' },
-                { label: 'שווי לקוח ממוצע (LTV)',   value: avgLTV > 0 ? fmt(avgLTV) : '—',          icon: CheckCircle, iconColor: '#86efac' },
-                { label: 'מאחרים בתשלום',           value: String(clientsWithUnpaid),               icon: Briefcase,   iconColor: clientsWithUnpaid > 0 ? '#fca5a5' : '#86efac' },
+                { label: 'נשאר לגביה',              value: fmt(totalProjValue - totalProjReceived),  icon: AlertCircle, iconColor: totalProjValue - totalProjReceived > 0 ? '#fcd34d' : 'var(--st-good)' },
+                { label: 'שווי לקוח ממוצע (LTV)',   value: avgLTV > 0 ? fmt(avgLTV) : '—',          icon: CheckCircle, iconColor: 'var(--st-good)' },
+                { label: 'מאחרים בתשלום',           value: String(clientsWithUnpaid),               icon: Briefcase,   iconColor: clientsWithUnpaid > 0 ? 'var(--st-bad)' : 'var(--st-good)' },
               ].map(s => (
-                <div key={s.label} className="rounded-2xl p-3 sm:p-5 flex items-center gap-2 sm:gap-4"
+                <div key={s.label} className="rounded p-3 sm:p-5 flex items-center gap-2 sm:gap-4"
                   style={{ background: 'rgb(var(--bg-surface))', border: '1px solid rgba(255,255,255,0.08)' }}>
-                  <div className="flex-none h-8 w-8 sm:h-10 sm:w-10 rounded-xl flex items-center justify-center flex-shrink-0"
+                  <div className="flex-none h-8 w-8 sm:h-10 sm:w-10 rounded flex items-center justify-center flex-shrink-0"
                     style={{ background: s.iconColor + '1a', color: s.iconColor }}>
                     <s.icon size={16} />
                   </div>
@@ -1760,15 +1760,15 @@ export default function Clients() {
 
           {/* ── Banner: must create a client before a project ── */}
           {noClientWarn && (
-            <div className="flex items-center gap-3 rounded-xl px-4 py-3"
-              style={{ background: 'rgba(245,193,24,0.08)', border: '1px solid rgba(245,193,24,0.25)' }}>
-              <span className="text-base flex-1" style={{ color: 'rgba(245,193,24,0.9)' }}>
+            <div className="flex items-center gap-3 rounded px-4 py-3"
+              style={{ background: 'rgba(253,211,36,0.08)', border: '1px solid rgba(253,211,36,0.25)' }}>
+              <span className="text-base flex-1" style={{ color: 'rgba(253,211,36,0.9)' }}>
                 כדי ליצור פרויקט, יש ליצור לקוח קודם — הוסף לקוח ואחר כך תוכל לפתוח פרויקט
               </span>
               <button
                 onClick={() => { setNoClientWarn(false); openAdd(); }}
                 className="flex-none flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition hover:opacity-90"
-                style={{ background: 'rgba(245,193,24,0.18)', color: '#fcd34d', border: '1px solid rgba(245,193,24,0.35)' }}>
+                style={{ background: 'rgba(253,211,36,0.18)', color: '#fcd34d', border: '1px solid rgba(253,211,36,0.35)' }}>
                 <Plus size={12} /> הוסף לקוח
               </button>
               <button onClick={() => setNoClientWarn(false)}
@@ -1815,14 +1815,14 @@ export default function Clients() {
           )}
 
           {filteredClients.length === 0 ? (
-            <div className="rounded-2xl p-8 sm:p-16 flex flex-col items-center text-center"
+            <div className="rounded p-8 sm:p-16 flex flex-col items-center text-center"
               style={{ background: 'rgb(var(--bg-surface))', border: '1px solid rgba(255,255,255,0.08)' }}>
               <Briefcase size={44} style={{ color: 'rgba(255,255,255,0.12)', marginBottom: 16 }} />
               <p style={{ color: 'rgba(255,255,255,0.35)', fontSize: '1rem' }}>
                 {filterStatus === 'all' ? 'טרם נוספו לקוחות' : filterStatus === 'inactive' ? 'אין לקוחות לא פעילים' : 'אין לקוחות בסטטוס זה'}
               </p>
               {filterStatus === 'all' && clients.length === 0 && (
-                <button onClick={openAdd} className="mt-5 flex items-center gap-1.5 rounded-lg px-4 py-2 text-base font-semibold bg-accent text-accent-foreground">
+                <button onClick={openAdd} className="mt-5 flex items-center gap-1.5 rounded-lg px-4 py-2 text-base font-semibold btn-primary">
                   <Plus size={14} /> הוסף לקוח ראשון
                 </button>
               )}
@@ -1855,16 +1855,16 @@ export default function Clients() {
               {[
                 { label: 'פרויקטים',   value: String(projects.length),               icon: FolderOpen,  iconColor: '#a78bfa' },
                 { label: 'שווי כולל',  value: fmt(totalProjValue),                   icon: Briefcase,   iconColor: '#67e8f9' },
-                { label: 'התקבל',      value: fmt(totalProjReceived),                icon: CheckCircle, iconColor: '#86efac' },
+                { label: 'התקבל',      value: fmt(totalProjReceived),                icon: CheckCircle, iconColor: 'var(--st-good)' },
                 {
                   label: overdueCount > 0 ? 'באיחור' : 'בעבודה',
                   value: overdueCount > 0 ? String(overdueCount) : String(inProgressCount),
-                  icon: AlertCircle, iconColor: overdueCount > 0 ? '#fca5a5' : '#60a5fa',
+                  icon: AlertCircle, iconColor: overdueCount > 0 ? 'var(--st-bad)' : '#60a5fa',
                 },
               ].map(s => (
-                <div key={s.label} className="rounded-2xl p-3 sm:p-5 flex items-center gap-2 sm:gap-4"
+                <div key={s.label} className="rounded p-3 sm:p-5 flex items-center gap-2 sm:gap-4"
                   style={{ background: 'rgb(var(--bg-surface))', border: '1px solid rgba(255,255,255,0.08)' }}>
-                  <div className="flex-none h-8 w-8 sm:h-10 sm:w-10 rounded-xl flex items-center justify-center flex-shrink-0"
+                  <div className="flex-none h-8 w-8 sm:h-10 sm:w-10 rounded flex items-center justify-center flex-shrink-0"
                     style={{ background: s.iconColor + '1a', color: s.iconColor }}>
                     <s.icon size={16} />
                   </div>
@@ -1890,7 +1890,7 @@ export default function Clients() {
                 <button key={f.key} onClick={() => setFilterProjStatus(f.key)}
                   className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition"
                   style={filterProjStatus === f.key
-                    ? { background: 'rgba(245,193,24,0.15)', color: '#F5C118', border: '1px solid rgba(245,193,24,0.35)' }
+                    ? { background: 'rgba(253,211,36,0.15)', color: 'var(--yellow)', border: '1px solid rgba(253,211,36,0.35)' }
                     : { background: 'rgba(255,255,255,0.05)', color: 'rgba(255,255,255,0.45)', border: '1px solid rgba(255,255,255,0.08)' }}>
                   {f.color && <span className="h-2 w-2 rounded-full flex-none" style={{ background: f.color }} />}
                   {f.label}
@@ -1920,11 +1920,11 @@ export default function Clients() {
           </div>
 
           {filteredProjects.length === 0 ? (
-            <div className="rounded-2xl p-8 sm:p-16 flex flex-col items-center text-center"
+            <div className="rounded p-8 sm:p-16 flex flex-col items-center text-center"
               style={{ background: 'rgb(var(--bg-surface))', border: '1px solid rgba(255,255,255,0.08)' }}>
               <FolderOpen size={44} style={{ color: 'rgba(255,255,255,0.12)', marginBottom: 16 }} />
               <p style={{ color: 'rgba(255,255,255,0.35)', fontSize: '1rem' }}>אין פרויקטים להצגה</p>
-              <button onClick={() => tryOpenAddProject()} className="mt-5 flex items-center gap-1.5 rounded-lg px-4 py-2 text-base font-semibold bg-accent text-accent-foreground">
+              <button onClick={() => tryOpenAddProject()} className="mt-5 flex items-center gap-1.5 rounded-lg px-4 py-2 text-base font-semibold btn-primary">
                 <Plus size={14} /> הוסף פרויקט ראשון
               </button>
             </div>
@@ -1957,7 +1957,7 @@ export default function Clients() {
                       <div
                         onDragOver={e => handleDragOverGroup(e, group.key)}
                         onDrop={e => { e.preventDefault(); commitDrop(null, group.key); }}
-                        className="rounded-xl border-2 border-dashed py-6 text-center text-xs transition-all"
+                        className="rounded border-2 border-dashed py-6 text-center text-xs transition-all"
                         style={{
                           borderColor: isGroupOver ? group.color        : 'rgba(255,255,255,0.07)',
                           color:       isGroupOver ? group.color        : 'rgba(255,255,255,0.2)',
@@ -1981,7 +1981,7 @@ export default function Clients() {
                                 opacity:      draggingId === project.id ? 0.3 : 1,
                                 outline:      isOver ? `2px solid ${group.color}70` : '2px solid transparent',
                                 outlineOffset: isOver ? '2px' : '0px',
-                                borderRadius: 12,
+                                borderRadius: 8,
                                 transition:   'opacity 0.15s, outline 0.1s',
                                 cursor:       draggingId ? 'grabbing' : 'grab',
                               }}>
@@ -2046,7 +2046,7 @@ export default function Clients() {
               💡 מחיר, תשלומים ושלבים מנוהלים בכרטיסיית הפרויקט המשויך ללקוח
             </p>
             <button onClick={saveClient} disabled={!form.name.trim() || saving}
-              className="w-full rounded-lg py-2.5 text-base font-semibold transition hover:opacity-90 disabled:opacity-30 bg-accent text-accent-foreground">
+              className="w-full rounded-lg py-2.5 text-base font-semibold transition hover:opacity-90 disabled:opacity-30 btn-primary">
               {saving ? 'שומר...' : modal.mode === 'add' ? 'הוסף לקוח' : 'שמור שינויים'}
             </button>
           </div>
@@ -2064,7 +2064,7 @@ export default function Clients() {
           footer={
             <div className="space-y-2">
               <button onClick={saveProject} disabled={!projectForm.name.trim() || projSaving}
-                className="w-full rounded-lg py-3 text-base font-bold transition hover:opacity-90 disabled:opacity-30 bg-accent text-accent-foreground">
+                className="w-full rounded-lg py-3 text-base font-bold transition hover:opacity-90 disabled:opacity-30 btn-primary">
                 {projSaving ? 'שומר...' : projModal.mode === 'add' ? '💾 שמור פרויקט' : '💾 שמור שינויים'}
               </button>
               <p className="text-center text-[11px]" style={{ color:'rgba(255,255,255,0.25)' }}>
@@ -2161,7 +2161,7 @@ export default function Clients() {
 
             {/* Installments */}
             <Field label="חלוקת תשלומים">
-              <div className="rounded-xl p-3 overflow-x-auto" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.07)' }}>
+              <div className="rounded p-3 overflow-x-auto" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.07)' }}>
                 <div className="min-w-[280px]">
                   <InstallmentBuilder
                     plan={projectForm.installment_plan}
@@ -2182,10 +2182,10 @@ export default function Clients() {
             )}
 
             {projDeal > 0 && (
-              <div className="rounded-xl px-4 py-3 flex items-center justify-between text-base"
+              <div className="rounded px-4 py-3 flex items-center justify-between text-base"
                 style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.07)' }}>
-                <span style={{ color: 'rgba(255,255,255,0.4)' }}>שולם <span className="font-bold" style={{ color: '#86efac' }}>{fmt(projPaid)}</span></span>
-                <span style={{ color: 'rgba(255,255,255,0.4)' }}>נשאר <span className="font-bold" style={{ color: projDeal - projPaid > 0 ? '#fcd34d' : '#86efac' }}>{fmt(projDeal - projPaid)}</span></span>
+                <span style={{ color: 'rgba(255,255,255,0.4)' }}>שולם <span className="font-bold" style={{ color: 'var(--st-good)' }}>{fmt(projPaid)}</span></span>
+                <span style={{ color: 'rgba(255,255,255,0.4)' }}>נשאר <span className="font-bold" style={{ color: projDeal - projPaid > 0 ? '#fcd34d' : 'var(--st-good)' }}>{fmt(projDeal - projPaid)}</span></span>
               </div>
             )}
 
@@ -2238,8 +2238,8 @@ export default function Clients() {
                         }))}
                         style={{
                           width: 18, height: 18, borderRadius: '50%', flexShrink: 0, cursor: 'pointer',
-                          border: `1.5px solid ${s.done ? '#4fc38a' : 'rgba(255,255,255,0.2)'}`,
-                          background: s.done ? '#4fc38a' : 'transparent',
+                          border: `1.5px solid ${s.done ? 'var(--st-good)' : 'rgba(255,255,255,0.2)'}`,
+                          background: s.done ? 'var(--st-good)' : 'transparent',
                           display: 'flex', alignItems: 'center', justifyContent: 'center',
                         }}>
                         {s.done && <Check size={10} color="#fff" strokeWidth={3} />}

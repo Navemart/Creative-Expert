@@ -47,9 +47,9 @@ export default function TopLoadingBar() {
         height: '100%',
         width: `${width}%`,
         opacity,
-        background: 'linear-gradient(90deg, rgb(245,193,24), rgb(255,220,80))',
+        background: 'linear-gradient(90deg, var(--yellow), rgb(255,230,90))',
         transition: width === 0 ? 'none' : width === 100 ? 'width 0.18s ease-out' : 'width 0.35s ease',
-        boxShadow: '0 0 6px rgba(245,193,24,0.45)',
+        boxShadow: '0 0 6px rgba(253,211,36,0.45)',
         borderRadius: '0 2px 2px 0',
       }} />
     </div>
