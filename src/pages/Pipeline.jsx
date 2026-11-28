@@ -159,7 +159,7 @@ function DateCell({ value, onSave, highlight = false }) {
         color: '#f59e0b',
         background: 'rgba(245,158,11,0.12)',
         border: '1px solid rgba(245,158,11,0.35)',
-        borderRadius: 6,
+        borderRadius: 'var(--radius)',
         padding: '2px 6px',
         animation: 'pulse 2s cubic-bezier(0.4,0,0.6,1) infinite',
       } : { color: value ? 'rgba(255,255,255,0.75)' : 'rgba(255,255,255,0.2)' }}>
@@ -219,7 +219,7 @@ function SelectCell({ value, options, onSave, placeholder = '— בחר —' }) 
             background: 'rgb(var(--bg-elevated))',
             border: '1px solid rgba(255,255,255,0.14)',
             boxShadow: '0 8px 28px rgba(0,0,0,0.7)',
-            borderRadius: 12, overflow: 'hidden', padding: '4px 0',
+            borderRadius: 'var(--radius)', overflow: 'hidden', padding: '4px 0',
           }}>
           {value && (
             <button onClick={() => { onSave(''); setOpen(false); }}
@@ -621,14 +621,14 @@ export default function Pipeline() {
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4"
           style={{ background: 'rgba(0,0,0,0.65)', backdropFilter: 'blur(6px)' }}
           onClick={() => setClosedModal(null)}>
-          <div className="rounded-2xl p-6 w-full max-w-sm space-y-5 text-right"
-            style={{ background: 'rgb(var(--bg-elevated))', border: '1px solid rgba(255,255,255,0.12)', boxShadow: '0 24px 60px rgba(0,0,0,0.7)' }}
+          <div className="p-6 w-full max-w-sm space-y-5 text-right"
+            style={{ borderRadius: 'var(--radius)', background: 'rgb(var(--bg-elevated))', border: '1px solid rgba(255,255,255,0.12)', boxShadow: '0 24px 60px rgba(0,0,0,0.7)' }}
             onClick={e => e.stopPropagation()}>
 
             {/* Icon + title */}
             <div className="flex items-center gap-3">
-              <div className="h-11 w-11 rounded-xl flex items-center justify-center flex-none"
-                style={{ background: 'rgba(34,197,94,0.15)', border: '1px solid rgba(34,197,94,0.3)' }}>
+              <div className="h-11 w-11 flex items-center justify-center flex-none"
+                style={{ borderRadius: 'var(--radius)', background: 'rgba(34,197,94,0.15)', border: '1px solid rgba(34,197,94,0.3)' }}>
                 <span className="text-xl">🎉</span>
               </div>
               <div>
@@ -653,14 +653,14 @@ export default function Pipeline() {
                   navigate('/clients', { state: { openNewClient: true, prefillName: closedModal.name } });
                   setClosedModal(null);
                 }}
-                className="flex-1 flex items-center justify-center gap-2 rounded-xl py-2.5 text-sm font-bold transition hover:opacity-90"
-                style={{ background: '#22c55e', color: 'white', boxShadow: '0 4px 16px rgba(34,197,94,0.35)' }}>
+                className="flex-1 flex items-center justify-center gap-2 py-2.5 text-sm font-bold transition hover:opacity-90"
+                style={{ borderRadius: 'var(--radius)', background: '#22c55e', color: 'white', boxShadow: '0 4px 16px rgba(34,197,94,0.35)' }}>
                 <UserPlus size={15} /> כן, פתח כרטייסת לקוח
               </button>
               <button
                 onClick={() => setClosedModal(null)}
-                className="rounded-xl px-4 py-2.5 text-sm font-semibold transition hover:bg-white/10"
-                style={{ color: 'rgba(255,255,255,0.5)', border: '1px solid rgba(255,255,255,0.1)' }}>
+                className="px-4 py-2.5 text-sm font-semibold transition hover:bg-white/10"
+                style={{ borderRadius: 'var(--radius)', color: 'rgba(255,255,255,0.5)', border: '1px solid rgba(255,255,255,0.1)' }}>
                 לא עכשיו
               </button>
             </div>
@@ -671,16 +671,15 @@ export default function Pipeline() {
       {/* Header */}
       <div className="flex items-center justify-between flex-wrap gap-3">
         <h1 className="text-2xl font-bold text-white">מעקב לידים</h1>
-        <button onClick={addLead}
-          className="flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition hover:opacity-90 bg-accent text-accent-foreground">
+        <button onClick={addLead} className="btn-primary">
           <Plus size={15} /> ליד חדש
         </button>
       </div>
 
       {/* Error banner */}
       {dbError && (
-        <div className="rounded-xl px-4 py-3 text-sm flex items-start gap-3"
-          style={{ background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.3)', color: '#fca5a5' }}>
+        <div className="px-4 py-3 text-sm flex items-start gap-3"
+          style={{ borderRadius: 'var(--radius)', background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.3)', color: '#fca5a5' }}>
           <span className="text-base leading-none mt-0.5">⚠️</span>
           <div>
             <div className="font-semibold mb-0.5">שגיאת מסד נתונים</div>
@@ -696,8 +695,8 @@ export default function Pipeline() {
       {/* Stats */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         {/* אחוז סגירה */}
-        <div className="rounded-xl px-4 py-3 relative overflow-hidden"
-          style={{ background: 'rgb(var(--bg-surface))', border: '1px solid rgba(255,255,255,0.07)' }}>
+        <div className="px-4 py-3 relative overflow-hidden"
+          style={{ borderRadius: 'var(--radius)', background: 'rgb(var(--bg-surface))', border: '1px solid rgba(255,255,255,0.07)' }}>
           <div className="text-sm font-semibold mb-1" style={{ color: 'rgba(255,255,255,0.35)' }}>
             אחוז סגירה
             {leadsScheduled.length > 0 && <span className="font-normal opacity-60"> · {leadsScheduled.length} שיחות</span>}
@@ -713,8 +712,8 @@ export default function Pipeline() {
         </div>
 
         {/* אחוז הופעות */}
-        <div className="rounded-xl px-4 py-3 relative overflow-hidden"
-          style={{ background: 'rgb(var(--bg-surface))', border: '1px solid rgba(255,255,255,0.07)' }}>
+        <div className="px-4 py-3 relative overflow-hidden"
+          style={{ borderRadius: 'var(--radius)', background: 'rgb(var(--bg-surface))', border: '1px solid rgba(255,255,255,0.07)' }}>
           <div className="text-sm font-semibold mb-1" style={{ color: 'rgba(255,255,255,0.35)' }}>
             אחוז הופעות לשיחה
             {leadsWithCall.length > 0 && <span className="font-normal opacity-60"> (מתוך {leadsWithCall.length} עם שיחה)</span>}
@@ -730,15 +729,15 @@ export default function Pipeline() {
         </div>
 
         {/* פולואפ */}
-        <div className="rounded-xl px-4 py-3"
-          style={{ background: 'rgb(var(--bg-surface))', border: '1px solid rgba(255,255,255,0.07)' }}>
+        <div className="px-4 py-3"
+          style={{ borderRadius: 'var(--radius)', background: 'rgb(var(--bg-surface))', border: '1px solid rgba(255,255,255,0.07)' }}>
           <div className="text-sm font-semibold mb-1" style={{ color: 'rgba(255,255,255,0.35)' }}>🔄 פולואפ</div>
           <div className="text-[26px] font-bold leading-none" style={{ color: '#f59e0b' }}>{followupCount}</div>
         </div>
 
         {/* סה״כ לידים */}
-        <div className="rounded-xl px-4 py-3"
-          style={{ background: 'rgb(var(--bg-surface))', border: '1px solid rgba(255,255,255,0.07)' }}>
+        <div className="px-4 py-3"
+          style={{ borderRadius: 'var(--radius)', background: 'rgb(var(--bg-surface))', border: '1px solid rgba(255,255,255,0.07)' }}>
           <div className="text-sm font-semibold mb-1" style={{ color: 'rgba(255,255,255,0.35)' }}>סה״כ לידים</div>
           <div className="text-[26px] font-bold leading-none" style={{ color: 'rgba(255,255,255,0.75)' }}>{total}</div>
         </div>
@@ -748,8 +747,9 @@ export default function Pipeline() {
       <div className="flex items-center gap-2 flex-wrap">
         <button
           onClick={() => setShowFilters(p => !p)}
-          className="flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm font-semibold transition"
+          className="flex items-center gap-2 px-3 py-1.5 text-sm font-semibold transition"
           style={{
+            borderRadius: 'var(--radius)',
             background: showFilters ? 'rgba(255,255,255,0.1)' : 'rgba(255,255,255,0.04)',
             border: '1px solid ' + (showFilters ? 'rgba(255,255,255,0.2)' : 'rgba(255,255,255,0.08)'),
             color: showFilters ? 'white' : 'rgba(255,255,255,0.5)',
@@ -766,8 +766,9 @@ export default function Pipeline() {
 
         <button
           onClick={() => setShowLegend(p => !p)}
-          className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold transition"
+          className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-semibold transition"
           style={{
+            borderRadius: 'var(--radius)',
             background: showLegend ? 'rgba(251,191,36,0.12)' : 'rgba(255,255,255,0.04)',
             border: '1px solid ' + (showLegend ? 'rgba(251,191,36,0.3)' : 'rgba(255,255,255,0.08)'),
             color: showLegend ? '#fbbf24' : 'rgba(255,255,255,0.5)',
@@ -780,8 +781,8 @@ export default function Pipeline() {
         {activeFilterCount > 0 && (
           <button
             onClick={() => setFilters({ status: 'all', minRating: 0, source: 'all', sort: 'newest' })}
-            className="flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-sm transition hover:bg-white/10"
-            style={{ color: 'rgba(255,255,255,0.4)', border: '1px solid rgba(255,255,255,0.08)' }}>
+            className="flex items-center gap-1 px-2.5 py-1.5 text-sm transition hover:bg-white/10"
+            style={{ borderRadius: 'var(--radius)', color: 'rgba(255,255,255,0.4)', border: '1px solid rgba(255,255,255,0.08)' }}>
             <X size={11} /> נקה הכל
           </button>
         )}
@@ -793,8 +794,8 @@ export default function Pipeline() {
 
       {/* Rating legend panel */}
       {showLegend && (
-        <div className="rounded-xl overflow-x-auto grid grid-cols-2 w-full sm:w-fit"
-          style={{ background: 'rgb(var(--bg-surface))', border: '1px solid rgba(255,255,255,0.08)' }}>
+        <div className="overflow-x-auto grid grid-cols-2 w-full sm:w-fit"
+          style={{ borderRadius: 'var(--radius)', background: 'rgb(var(--bg-surface))', border: '1px solid rgba(255,255,255,0.08)' }}>
           {[
             {
               stars: 5, emoji: '🔥', label: 'רותח',
@@ -864,8 +865,8 @@ export default function Pipeline() {
 
       {/* Filter panel */}
       {showFilters && (
-        <div className="rounded-xl p-4 space-y-4"
-          style={{ background: 'rgb(var(--bg-surface))', border: '1px solid rgba(255,255,255,0.08)' }}>
+        <div className="p-4 space-y-4"
+          style={{ borderRadius: 'var(--radius)', background: 'rgb(var(--bg-surface))', border: '1px solid rgba(255,255,255,0.08)' }}>
 
           {/* Row 1: מיון + מצב שיחה */}
           <div className="flex flex-wrap gap-6">
@@ -880,8 +881,9 @@ export default function Pipeline() {
                   { v: 'oldest', l: 'ישן ראשון',   icon: <ChevronUp size={11}/> },
                 ].map(s => (
                   <button key={s.v} onClick={() => setFilter('sort', s.v)}
-                    className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition"
+                    className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium transition"
                     style={{
+                      borderRadius: 'var(--radius)',
                       background: filters.sort === s.v ? 'rgba(255,255,255,0.12)' : 'rgba(255,255,255,0.04)',
                       border: '1px solid ' + (filters.sort === s.v ? 'rgba(255,255,255,0.22)' : 'rgba(255,255,255,0.07)'),
                       color: filters.sort === s.v ? 'white' : 'rgba(255,255,255,0.45)',
@@ -902,8 +904,9 @@ export default function Pipeline() {
                   { v: 'rating_low',  l: 'נמוך ראשון' },
                 ].map(s => (
                   <button key={s.v} onClick={() => setFilter('sort', s.v)}
-                    className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition"
+                    className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium transition"
                     style={{
+                      borderRadius: 'var(--radius)',
                       background: filters.sort === s.v ? 'rgba(251,191,36,0.15)' : 'rgba(255,255,255,0.04)',
                       border: '1px solid ' + (filters.sort === s.v ? 'rgba(251,191,36,0.4)' : 'rgba(255,255,255,0.07)'),
                       color: filters.sort === s.v ? '#fbbf24' : 'rgba(255,255,255,0.45)',
@@ -936,8 +939,9 @@ export default function Pipeline() {
                 const active = filters.status === f.v;
                 return (
                   <button key={f.v} onClick={() => setFilter('status', f.v)}
-                    className="rounded-lg px-3 py-1.5 text-sm font-semibold transition"
+                    className="px-3 py-1.5 text-sm font-semibold transition"
                     style={{
+                      borderRadius: 'var(--radius)',
                       background: active ? `${f.color}22` : 'rgba(255,255,255,0.04)',
                       border: `1px solid ${active ? f.color + '55' : 'rgba(255,255,255,0.07)'}`,
                       color: active ? f.color : 'rgba(255,255,255,0.4)',
@@ -957,8 +961,9 @@ export default function Pipeline() {
             </div>
             <div className="flex gap-1 items-center">
               <button onClick={() => setFilter('minRating', 0)}
-                className="rounded-lg px-3 py-1.5 text-sm font-semibold transition"
+                className="px-3 py-1.5 text-sm font-semibold transition"
                 style={{
+                  borderRadius: 'var(--radius)',
                   background: filters.minRating === 0 ? 'rgba(255,255,255,0.12)' : 'rgba(255,255,255,0.04)',
                   border: '1px solid ' + (filters.minRating === 0 ? 'rgba(255,255,255,0.22)' : 'rgba(255,255,255,0.07)'),
                   color: filters.minRating === 0 ? 'white' : 'rgba(255,255,255,0.4)',
@@ -982,8 +987,9 @@ export default function Pipeline() {
               style={{ color: 'rgba(255,255,255,0.3)' }}>סוג פניה</div>
             <div className="flex gap-1.5 flex-wrap">
               <button onClick={() => setFilter('source', 'all')}
-                className="rounded-lg px-3 py-1.5 text-sm font-semibold transition"
+                className="px-3 py-1.5 text-sm font-semibold transition"
                 style={{
+                  borderRadius: 'var(--radius)',
                   background: filters.source === 'all' ? 'rgba(255,255,255,0.12)' : 'rgba(255,255,255,0.04)',
                   border: '1px solid ' + (filters.source === 'all' ? 'rgba(255,255,255,0.22)' : 'rgba(255,255,255,0.07)'),
                   color: filters.source === 'all' ? 'white' : 'rgba(255,255,255,0.4)',
@@ -992,8 +998,9 @@ export default function Pipeline() {
                 const active = filters.source === o.value;
                 return (
                   <button key={o.value} onClick={() => setFilter('source', active ? 'all' : o.value)}
-                    className="rounded-lg px-3 py-1.5 text-sm font-semibold transition"
+                    className="px-3 py-1.5 text-sm font-semibold transition"
                     style={{
+                      borderRadius: 'var(--radius)',
                       background: active ? o.bg    : 'rgba(255,255,255,0.04)',
                       border:     `1px solid ${active ? o.border : 'rgba(255,255,255,0.07)'}`,
                       color:      active ? o.color : 'rgba(255,255,255,0.4)',
@@ -1009,7 +1016,7 @@ export default function Pipeline() {
       )}
 
       {/* Table */}
-      <div ref={tableRef} className="rounded-xl overflow-hidden" style={{ border: '1px solid rgba(255,255,255,0.08)', background: 'rgb(var(--bg-surface))' }}>
+      <div ref={tableRef} className="overflow-hidden" style={{ borderRadius: 'var(--radius)', border: '1px solid rgba(255,255,255,0.08)', background: 'rgb(var(--bg-surface))' }}>
         <div className="overflow-x-auto" style={{ WebkitOverflowScrolling: 'touch' }}>
           <table
             style={{ borderCollapse: 'collapse', tableLayout: 'fixed', width: `max(100%, ${36 + COLS.reduce((s, c) => s + c.w, 0)}px)` }}>
@@ -1208,8 +1215,8 @@ export default function Pipeline() {
 
       {/* ── Floating action bar ── */}
       {selected.size > 0 && (
-        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 rounded-2xl px-5 py-3 shadow-2xl"
-          style={{ background:'rgba(19,21,42,0.97)', border:'1px solid rgba(245,193,24,0.3)', backdropFilter:'blur(12px)', boxShadow:'0 8px 32px rgba(0,0,0,0.5), 0 0 0 1px rgba(245,193,24,0.15)' }}>
+        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 px-5 py-3 shadow-2xl"
+          style={{ borderRadius: 'var(--radius)', background:'rgba(19,21,42,0.97)', border:'1px solid rgba(245,193,24,0.3)', backdropFilter:'blur(12px)', boxShadow:'0 8px 32px rgba(0,0,0,0.5), 0 0 0 1px rgba(245,193,24,0.15)' }}>
           <span className="text-sm font-semibold" style={{ color:'#F5C118' }}>
             {selected.size} נבחרו
           </span>
@@ -1220,8 +1227,7 @@ export default function Pipeline() {
             בטל בחירה
           </button>
           <button onClick={deleteSelected}
-            className="flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-bold transition hover:opacity-90"
-            style={{ background:'rgba(239,68,68,0.9)', color:'white' }}>
+            className="btn-danger flex items-center gap-2 px-4 py-2 text-sm">
             <Trash2 size={14} /> מחק {selected.size}
           </button>
         </div>
