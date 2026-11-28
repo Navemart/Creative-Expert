@@ -50,8 +50,8 @@ function MemberCard({ member, index }) {
   return (
     <Link
       to={`/members/${member.id}`}
-      className="group flex flex-col items-center rounded-lg p-5 text-center transition-colors"
-      style={{ background: 'var(--navy-light)', border: '1px solid var(--line)' }}
+      className="group flex flex-col items-center p-5 text-center transition-colors"
+      style={{ background: 'var(--navy-light)', border: '1px solid var(--line)', borderRadius: 'var(--radius)' }}
     >
       <Avatar name={member.name} index={index} />
       <div className="mt-3 flex items-center gap-1.5">
@@ -221,7 +221,7 @@ export default function Members() {
       )}
 
       {filtered.length === 0 && (
-        <div className="rounded-lg p-12 text-center" style={{ border: '1px dashed rgba(255,255,255,0.15)', background: 'rgb(var(--bg-surface))' }}>
+        <div className="p-12 text-center" style={{ border: '1px dashed rgba(255,255,255,0.15)', background: 'rgb(var(--bg-surface))', borderRadius: 'var(--radius)' }}>
           <p className="text-base ">אין חברים התואמים לפילטרים אלה.</p>
         </div>
       )}
