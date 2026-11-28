@@ -176,16 +176,16 @@ function ProgressBar({ current, best, rankAmount, monthsCount, sectionLabel, cur
       <div className="relative">
         {/* Gradient bar */}
         <div
-          className="h-5 w-full rounded-full"
+          className="h-2 w-full rounded-full"
           style={{ background: BAR_GRADIENT }}
         />
 
         {/* Best dot — מאחורה */}
         {best > 0 && best !== current && (
           <div className="absolute top-1/2 group" style={{ left: `${bestPct}%`, transform: 'translate(-50%, -50%)', zIndex: 1 }}>
-            <div className="h-5 w-5 rounded-full border-2 shadow-lg cursor-default" style={{ background: 'var(--yellow)', borderColor: 'var(--yellow)' }} />
+            <div className="rounded-full border-2 cursor-default" style={{ width: 14, height: 14, background: 'var(--yellow)', borderColor: 'white', boxShadow: '0 0 8px rgba(245,193,24,0.6), 0 2px 6px rgba(0,0,0,0.4)' }} />
             <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-2 py-1 rounded-md text-[11px] font-semibold whitespace-nowrap opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity"
-              style={{ background: 'var(--navy-light)', border: '1px solid rgba(255,255,255,0.15)', color: 'rgba(255,255,255,0.85)' }}>
+              style={{ background: 'var(--navy-light)', border: '1px solid var(--line-strong)', color: 'rgba(255,255,255,0.85)' }}>
               {bestLabel}
             </div>
           </div>
@@ -194,9 +194,9 @@ function ProgressBar({ current, best, rankAmount, monthsCount, sectionLabel, cur
         {/* Now dot — מעל */}
         {current > 0 && (
           <div className="absolute top-1/2 group" style={{ left: `${currentPct}%`, transform: 'translate(-50%, -50%)', zIndex: 2 }}>
-            <div className="h-6 w-6 rounded-full border-2 border-white shadow-lg cursor-default" style={{ background: currentRankDisplay.color }} />
+            <div className="rounded-full border-2 border-white cursor-default" style={{ width: 18, height: 18, background: currentRankDisplay.color, boxShadow: `0 0 10px ${currentRankDisplay.color}99, 0 2px 6px rgba(0,0,0,0.5)` }} />
             <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-2 py-1 rounded-md text-[11px] font-semibold whitespace-nowrap opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity"
-              style={{ background: 'var(--navy-light)', border: '1px solid rgba(255,255,255,0.15)', color: 'rgba(255,255,255,0.85)' }}>
+              style={{ background: 'var(--navy-light)', border: '1px solid var(--line-strong)', color: 'rgba(255,255,255,0.85)' }}>
               {currentLabel}
             </div>
           </div>
