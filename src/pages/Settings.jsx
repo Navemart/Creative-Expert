@@ -153,7 +153,7 @@ function DynList({ items = [], onChange, ph, addLabel }) {
 function FR({ label, hint, ex, children }) {
   return (
     <div>
-      <p className="text-sm font-semibold mb-0.5" style={{ color: 'rgba(255,255,255,0.85)' }}>{label}</p>
+      <p className="text-sm font-medium mb-0.5" style={{ color: 'rgba(255,255,255,0.85)' }}>{label}</p>
       {hint && <p className="text-xs mb-1.5" style={{ color: 'rgba(255,255,255,0.35)', lineHeight: 1.5 }}>{hint}</p>}
       {ex && <p className="text-xs mb-2 italic" style={{ color: 'rgba(255,255,255,0.22)', lineHeight: 1.5 }}>למשל: {ex}</p>}
       {children}
