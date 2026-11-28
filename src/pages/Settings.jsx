@@ -153,7 +153,7 @@ function DynList({ items = [], onChange, ph, addLabel }) {
 function FR({ label, hint, ex, children }) {
   return (
     <div>
-      <p className="text-sm font-medium mb-0.5" style={{ color: 'rgba(255,255,255,0.8)' }}>{label}</p>
+      <p className="text-sm font-semibold mb-0.5" style={{ color: 'rgba(255,255,255,0.85)' }}>{label}</p>
       {hint && <p className="text-xs mb-1.5" style={{ color: 'rgba(255,255,255,0.35)', lineHeight: 1.5 }}>{hint}</p>}
       {ex && <p className="text-xs mb-2 italic" style={{ color: 'rgba(255,255,255,0.22)', lineHeight: 1.5 }}>למשל: {ex}</p>}
       {children}
@@ -328,7 +328,7 @@ function FilesTab({ userId }) {
         <input ref={fileInputRef} type="file" multiple accept={ACCEPTED_TYPES} onChange={handleUpload} style={{ display: 'none' }} />
       </div>
 
-      <div className="flex gap-2 px-3 py-2.5 rounded-lg" style={{ background: 'rgba(56,189,248,0.06)', border: '1px solid rgba(56,189,248,0.12)' }}>
+      <div className="flex gap-2 px-3 py-2.5" style={{ borderRadius: 'var(--radius)', background: 'rgba(56,189,248,0.06)', border: '1px solid rgba(56,189,248,0.12)' }}>
         <AlertCircle size={13} className="flex-none mt-0.5" style={{ color: '#38bdf8' }} />
         <p className="text-xs leading-relaxed" style={{ color: 'rgba(255,255,255,0.4)' }}>
           קבצי TXT ו-MD נקראים מיידית. קבצי PDF ו-DOCX יהיו זמינים ל-NaveAI לאחר עיבוד שרת.
@@ -371,18 +371,18 @@ function FilesTab({ userId }) {
                   </div>
                   <div className="flex items-center gap-1 flex-none">
                     <button type="button" onClick={() => updateFile(file.id, { is_active: !file.is_active })}
-                      title={file.is_active ? 'פעיל ב-NaveAI' : 'לא פעיל'} className="p-1.5 rounded-lg transition hover:bg-white/[0.06]"
+                      title={file.is_active ? 'פעיל ב-NaveAI' : 'לא פעיל'} className="p-1.5 transition hover:bg-white/[0.06]" style={{ borderRadius: 'var(--radius)' }}
                       style={{ color: file.is_active ? 'var(--st-good)' : 'rgba(255,255,255,0.2)' }}>
                       {file.is_active ? <Eye size={14} /> : <EyeOff size={14} />}
                     </button>
                     {file.processing_status === 'failed' && (
                       <button type="button" onClick={() => updateFile(file.id, { processing_status: 'pending' })}
-                        className="p-1.5 rounded-lg transition hover:bg-white/[0.06]" style={{ color: 'rgba(255,255,255,0.3)' }}>
+                        className="p-1.5 transition hover:bg-white/[0.06]" style={{ borderRadius: 'var(--radius)', color: 'rgba(255,255,255,0.3)' }}>
                         <RefreshCw size={14} />
                       </button>
                     )}
                     <button type="button" onClick={() => deleteFile(file)}
-                      className="p-1.5 rounded-lg transition hover:bg-red-500/10" style={{ color: 'rgba(255,255,255,0.2)' }}>
+                      className="p-1.5 transition hover:bg-red-500/10" style={{ borderRadius: 'var(--radius)', color: 'rgba(255,255,255,0.2)' }}>
                       <Trash2 size={14} />
                     </button>
                   </div>
@@ -745,7 +745,7 @@ export default function Settings() {
         style={{ borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
         {TABS.map(tab => (
           <button key={tab.id} onClick={() => setActiveTab(tab.id)}
-            className="flex items-center gap-2 px-5 py-3.5 text-sm font-medium whitespace-nowrap flex-none transition-colors"
+            className="flex items-center gap-2 px-5 py-3.5 text-sm font-semibold whitespace-nowrap flex-none transition-colors"
             style={{
               color: activeTab === tab.id ? 'white' : 'rgba(255,255,255,0.4)',
               borderBottom: activeTab === tab.id ? `2px solid ${tab.color}` : '2px solid transparent',
