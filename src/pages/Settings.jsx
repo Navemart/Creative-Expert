@@ -10,16 +10,6 @@ import {
   AlertCircle, Eye, EyeOff, RefreshCw,
 } from 'lucide-react';
 
-// ── Styles ───────────────────────────────────────────────────────
-const inp = {
-  width: '100%', boxSizing: 'border-box',
-  background: 'rgb(var(--bg-elevated))',
-  border: '1px solid rgba(255,255,255,0.1)',
-  borderRadius: 10, padding: '10px 14px',
-  fontSize: '0.875rem', color: 'rgba(255,255,255,0.9)',
-  outline: 'none', fontFamily: 'inherit',
-};
-
 // ── Options ──────────────────────────────────────────────────────
 const PROFESSIONAL_ROLES = ['מעצב מותגים', 'מעצב גרפי', 'בונה אתרים', 'מעצב UX/UI', 'מעצב דיגיטל', 'אחר'];
 const MARKETING_CHANNELS = ['אינסטגרם', 'לינקדאין', 'פייסבוק', 'יוטיוב', 'אתר / SEO', 'פנייה יזומה', 'קהילות', 'אחר', 'לא משווק כרגע'];
@@ -113,8 +103,9 @@ function MultiSelect({ options, value = [], onChange }) {
         const on = value.includes(opt);
         return (
           <button key={opt} type="button" onClick={() => toggle(opt)}
-            className="px-3 py-1.5 rounded-lg text-xs font-medium transition-all"
+            className="px-3 py-1.5 text-xs font-medium transition-all"
             style={{
+              borderRadius: 'var(--radius)',
               background: on ? 'rgba(253,211,36,0.15)' : 'rgb(var(--bg-elevated))',
               color: on ? 'var(--yellow)' : 'rgba(255,255,255,0.5)',
               border: `1px solid ${on ? 'rgba(253,211,36,0.35)' : 'rgba(255,255,255,0.08)'}`,
@@ -144,15 +135,15 @@ function DynList({ items = [], onChange, ph, addLabel }) {
             placeholder={`${ph} ${idx + 1}`} rows={3}
             className="textarea-ds" style={{ resize: 'vertical', lineHeight: 1.7, flex: 1 }} />
           <button type="button" onClick={() => remove(item.id)}
-            className="flex-none rounded-lg p-2 transition hover:bg-red-500/10"
-            style={{ color: 'rgba(255,255,255,0.2)', border: '1px solid rgba(255,255,255,0.07)', alignSelf: 'flex-start', marginTop: 2 }}>
+            className="flex-none p-2 transition hover:bg-red-500/10"
+            style={{ color: 'rgba(255,255,255,0.2)', border: '1px solid rgba(255,255,255,0.07)', alignSelf: 'flex-start', marginTop: 2, borderRadius: 'var(--radius)' }}>
             <Trash2 size={13} />
           </button>
         </div>
       ))}
       <button type="button" onClick={add}
-        className="flex items-center gap-1.5 text-xs font-medium px-3 py-2 rounded-lg transition hover:bg-white/[0.06]"
-        style={{ color: 'rgba(255,255,255,0.4)', border: '1px dashed rgba(255,255,255,0.12)' }}>
+        className="flex items-center gap-1.5 text-xs font-medium px-3 py-2 transition hover:bg-white/[0.06]"
+        style={{ color: 'rgba(255,255,255,0.4)', border: '1px dashed rgba(255,255,255,0.12)', borderRadius: 'var(--radius)' }}>
         <Plus size={12} /> {addLabel}
       </button>
     </div>
@@ -191,8 +182,8 @@ function OfferCard({ offer, index, onUpdate, onDelete, onSetPrimary, isOnly }) {
   const [open, setOpen] = useState(index === 0);
   const s = key => val => onUpdate({ ...offer, [key]: val });
   return (
-    <div className="rounded overflow-hidden"
-      style={{ border: `1px solid ${offer.isPrimary ? 'rgba(253,211,36,0.35)' : 'rgba(255,255,255,0.08)'}`, background: 'rgb(var(--bg-elevated))' }}>
+    <div className="overflow-hidden"
+      style={{ borderRadius: 'var(--radius)', border: `1px solid ${offer.isPrimary ? 'rgba(253,211,36,0.35)' : 'rgba(255,255,255,0.08)'}`, background: 'rgb(var(--bg-elevated))' }}>
       <div className="flex items-center gap-3 px-4 py-3">
         <button type="button" onClick={() => setOpen(o => !o)} className="flex-1 flex items-center gap-2"
           style={{ color: offer.offer_name ? 'rgba(255,255,255,0.85)' : 'rgba(255,255,255,0.35)' }}>
@@ -326,8 +317,8 @@ function FilesTab({ userId }) {
 
   return (
     <div className="space-y-4">
-      <div className="rounded flex flex-col items-center justify-center gap-3 py-10 cursor-pointer transition hover:bg-white/[0.03]"
-        style={{ border: '2px dashed rgba(255,255,255,0.12)' }}
+      <div className="flex flex-col items-center justify-center gap-3 py-10 cursor-pointer transition hover:bg-white/[0.03]"
+        style={{ borderRadius: 'var(--radius)', border: '2px dashed rgba(255,255,255,0.12)' }}
         onClick={() => fileInputRef.current?.click()}>
         {uploading
           ? <><Loader2 size={20} className="animate-spin" style={{ color: 'rgba(255,255,255,0.3)' }} /><p className="text-sm" style={{ color: 'rgba(255,255,255,0.4)' }}>מעלה...</p></>
@@ -349,8 +340,8 @@ function FilesTab({ userId }) {
         : files.map(file => {
             const s = statusMap[file.processing_status] || statusMap.pending;
             return (
-              <div key={file.id} className="rounded px-4 py-3"
-                style={{ background: 'rgb(var(--bg-elevated))', border: '1px solid rgba(255,255,255,0.08)' }}>
+              <div key={file.id} className="px-4 py-3"
+                style={{ borderRadius: 'var(--radius)', background: 'rgb(var(--bg-elevated))', border: '1px solid rgba(255,255,255,0.08)' }}>
                 <div className="flex items-start gap-3">
                   <FileText size={15} className="flex-none mt-0.5" style={{ color: 'rgba(255,255,255,0.3)' }} />
                   <div className="flex-1 min-w-0">
@@ -790,8 +781,8 @@ export default function Settings() {
                   />
                 ))}
                 <button type="button" onClick={() => { setOffers([...offers, newOffer()]); trigger(); }}
-                  className="flex items-center gap-2 w-full rounded py-3 text-sm font-medium transition hover:bg-white/[0.04] justify-center"
-                  style={{ border: '1px dashed rgba(255,255,255,0.12)', color: 'rgba(255,255,255,0.4)' }}>
+                  className="flex items-center gap-2 w-full py-3 text-sm font-medium transition hover:bg-white/[0.04] justify-center"
+                  style={{ borderRadius: 'var(--radius)', border: '1px dashed rgba(255,255,255,0.12)', color: 'rgba(255,255,255,0.4)' }}>
                   <Plus size={13} /> הוסף שירות נוסף
                 </button>
               </div>
