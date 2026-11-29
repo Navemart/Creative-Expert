@@ -596,6 +596,7 @@ function ClientCard({ client, linkedProjects, onEdit, onDelete, onStatusChange, 
         border: '1px solid rgba(255,255,255,0.07)',
         borderRight: `3px solid ${st.color}`,
         boxShadow: '0 2px 20px rgba(0,0,0,0.25)',
+        borderRadius: 'var(--radius)',
         opacity: isInactive ? 0.5 : 1,
         transition: 'opacity 0.2s',
       }}>
@@ -1723,8 +1724,8 @@ export default function Clients() {
           <button key={t.key} onClick={() => { setTab(t.key); setNoClientWarn(false); }}
             className="px-4 py-1.5 text-base font-semibold transition"
             style={tab === t.key
-              ? { background: 'rgba(255,255,255,0.1)', color: 'white' }
-              : { color: 'rgba(255,255,255,0.4)' }
+              ? { background: 'rgba(255,255,255,0.1)', color: 'white', borderRadius: 'var(--radius)' }
+              : { color: 'rgba(255,255,255,0.4)', borderRadius: 'var(--radius)' }
             }>
             {t.label}
           </button>
