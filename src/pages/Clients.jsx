@@ -428,9 +428,9 @@ function WfTemplateEditor({ template, onSave, onClose }) {
           <StepListInput steps={steps} onChange={setSteps} />
         </div>
         <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
-          <button onClick={onClose} style={{ padding: '9px 18px', borderRadius: 'var(--radius)', background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.12)', color: 'rgba(255,255,255,0.8)', cursor: 'pointer', fontFamily: 'inherit', fontSize: '0.875rem' }}>ביטול</button>
+          <button onClick={onClose} className="btn-ghost" style={{ padding: '9px 18px' }}>ביטול</button>
           <button onClick={() => name.trim() && steps.length && onSave({ name: name.trim(), steps: steps.join('\n') })}
-            style={{ padding: '9px 18px', borderRadius: 'var(--radius)', background: 'var(--yellow)', color: 'var(--navy)', fontWeight: 700, border: 'none', cursor: 'pointer', fontFamily: 'inherit', fontSize: '0.875rem', opacity: name.trim() && steps.length ? 1 : 0.4 }}>
+            className="btn-primary" style={{ padding: '9px 18px', opacity: name.trim() && steps.length ? 1 : 0.4 }}>
             שמור תבנית
           </button>
         </div>
@@ -658,11 +658,11 @@ function ClientCard({ client, linkedProjects, onEdit, onDelete, onStatusChange, 
           <div className="flex-none flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition"
             onClick={e => e.stopPropagation()}>
             <button onClick={e => { e.stopPropagation(); onEdit(client); }}
-              className="p-1 hover:bg-white/10 transition" style={{ color: 'rgba(255,255,255,0.4)' }}>
+              className="ibtn ibtn-sm" style={{ color: 'rgba(255,255,255,0.4)' }}>
               <Edit2 size={11} />
             </button>
             <button onClick={e => { e.stopPropagation(); onDelete(client.id); }}
-              className="p-1 hover:bg-red-500/20 transition" style={{ color: 'rgba(255,255,255,0.3)' }}>
+              className="ibtn ibtn-sm btn-danger" style={{ padding: '4px' }}>
               <Trash2 size={11} />
             </button>
           </div>
@@ -672,8 +672,7 @@ function ClientCard({ client, linkedProjects, onEdit, onDelete, onStatusChange, 
             {isInactive ? (
               <button
                 onClick={() => onStatusChange(client.id, 'green')}
-                className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold transition hover:opacity-80"
-                style={{ background: 'rgba(99,204,89,0.12)', color: 'var(--st-good)', border: '1px solid rgba(99,204,89,0.3)' }}>
+                className="btn-success flex items-center gap-1.5 text-xs">
                 הפוך לפעיל
               </button>
             ) : (
@@ -1029,13 +1028,11 @@ function ClientCard({ client, linkedProjects, onEdit, onDelete, onStatusChange, 
             </div>
             <div className="flex gap-2">
               <button onClick={() => setShowInactiveConfirm(false)}
-                className="flex-1 py-2 text-base font-semibold transition hover:bg-white/10"
-                style={{ color: 'rgba(255,255,255,0.6)', border: '1px solid rgba(255,255,255,0.1)' }}>
+                className="btn-ghost flex-1 py-2 text-base font-semibold">
                 ביטול
               </button>
               <button onClick={() => { setShowInactiveConfirm(false); onStatusChange(client.id, 'inactive'); }}
-                className="flex-1 py-2 text-base font-semibold transition hover:opacity-90"
-                style={{ background: 'rgba(100,116,139,0.2)', color: '#94a3b8', border: '1px solid rgba(100,116,139,0.35)' }}>
+                className="btn-secondary flex-1 py-2 text-base font-semibold">
                 הפוך ללא פעיל
               </button>
             </div>
@@ -1159,11 +1156,11 @@ function ProjectCard({ project, client, onEdit, onDelete, onStatusChange, onTogg
             <ProjectStatusBadge status={project.status} onChange={s => onStatusChange(project.id, s)} />
             <div className="flex items-center gap-2 mr-2">
               <button onClick={e => { e.stopPropagation(); onEdit(project); }}
-                className="p-1.5 hover:bg-white/10 transition" style={{ color: 'rgba(255,255,255,0.5)' }}>
+                className="ibtn ibtn-sm" style={{ color: 'rgba(255,255,255,0.5)' }}>
                 <Edit2 size={13} />
               </button>
               <button onClick={e => { e.stopPropagation(); onDelete(project.id); }}
-                className="p-1.5 hover:bg-red-500/20 transition" style={{ color: 'var(--st-bad)' }}>
+                className="ibtn ibtn-sm btn-danger">
                 <Trash2 size={13} />
               </button>
             </div>
@@ -1769,8 +1766,7 @@ export default function Clients() {
               </span>
               <button
                 onClick={() => { setNoClientWarn(false); openAdd(); }}
-                className="flex-none flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold transition hover:opacity-90"
-                style={{ background: 'rgba(253,211,36,0.18)', color: '#fcd34d', border: '1px solid rgba(253,211,36,0.35)' }}>
+                className="btn-primary flex-none flex items-center gap-1.5 text-xs">
                 <Plus size={12} /> הוסף לקוח
               </button>
               <button onClick={() => setNoClientWarn(false)}
