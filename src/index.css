@@ -162,6 +162,7 @@ body {
 
 /* ── כפתורים צהובים — טקסט כהה תמיד, ללא יוצא מן הכלל ──── */
 .btn-yellow, .btn-yellow *,
+.btn-primary, .btn-primary *,
 a.btn-recording, a.btn-recording *,
 .bg-accent, .bg-accent * {
   color: var(--navy) !important;
