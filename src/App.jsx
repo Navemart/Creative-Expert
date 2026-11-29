@@ -8,7 +8,6 @@ const Dashboard = lazy(() => import('./pages/Dashboard.jsx'));
 const Members = lazy(() => import('./pages/Members.jsx'));
 const MemberDetail = lazy(() => import('./pages/MemberDetail.jsx'));
 const Pipeline = lazy(() => import('./pages/Pipeline.jsx'));
-const Content = lazy(() => import('./pages/Content.jsx'));
 const Analytics = lazy(() => import('./pages/Analytics.jsx'));
 const Agents = lazy(() => import('./pages/Agents.jsx'));
 const Settings = lazy(() => import('./pages/Settings.jsx'));
@@ -93,7 +92,6 @@ export default function App() {
             <Route path="analytics"       element={<Analytics />} />
             <Route path="pipeline"        element={<Pipeline />} />
             <Route path="clients"         element={<Clients />} />
-            <Route path="content"         element={<Content />} />
             <Route path="recordings"      element={<ZoomRecordings />} />
             <Route path="roadmap"         element={<Roadmap />} />
             <Route path="content-library" element={<ContentLibrary />} />

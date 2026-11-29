@@ -6,7 +6,6 @@ import {
   Briefcase,
   Filter,
   Kanban,
-  FileText,
   BarChart3,
   Bot,
   Sparkles,
@@ -37,7 +36,6 @@ const NAV_ITEMS = [
   { to: '/', label: 'דשבורד', icon: LayoutDashboard, end: true },
   { to: '/analytics', label: 'נתונים עסקיים', icon: BarChart3 },
   { to: '/pipeline', label: 'לידים ומכירות', icon: Filter },
-  { to: '/content', label: 'תוכן', icon: FileText },
   { to: '/clients', label: 'לקוחות ופרויקטים', icon: Briefcase },
   { to: '/recordings', label: 'פגישות והקלטות', icon: Video },
 ];
