@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import ModalPortal from '../components/ModalPortal.jsx';
 import { useTrackPage } from '../hooks/useTrack.js';
 import { useUser } from '@clerk/clerk-react';
 import { useLocation } from 'react-router-dom';
@@ -332,6 +333,7 @@ function InstallmentBuilder({ plan, dealAmount, onChange }) {
 // ── Modal ─────────────────────────────────────────────────────
 function Modal({ title, onClose, children, footer }) {
   return (
+    <ModalPortal>
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.75)' }}>
       <div className="w-full max-w-lg  flex flex-col"
         style={{ background: 'rgb(var(--bg-surface))', border: '1px solid rgba(255,255,255,0.1)', maxHeight: '90vh', borderRadius: 'var(--radius)' }}>
@@ -353,6 +355,7 @@ function Modal({ title, onClose, children, footer }) {
         )}
       </div>
     </div>
+    </ModalPortal>
   );
 }
 
@@ -1002,6 +1005,7 @@ function ClientCard({ client, linkedProjects, onEdit, onDelete, onStatusChange, 
 
       {/* ── INACTIVE CONFIRMATION POPUP ── */}
       {showInactiveConfirm && (
+        <ModalPortal>
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4"
           style={{ background: 'rgba(0,0,0,0.75)' }}
           onClick={() => setShowInactiveConfirm(false)}>
@@ -1039,6 +1043,7 @@ function ClientCard({ client, linkedProjects, onEdit, onDelete, onStatusChange, 
             </div>
           </div>
         </div>
+        </ModalPortal>
       )}
     </div>
   );

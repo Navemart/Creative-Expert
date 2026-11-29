@@ -1,3 +1,4 @@
+import ModalPortal from '../components/ModalPortal.jsx';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useUser, useAuth } from '@clerk/clerk-react';
 import {
@@ -807,6 +808,7 @@ export default function NaveAI() {
 
       {/* ── Delete confirm modal ── */}
       {deleteConfirmId && (
+        <ModalPortal>
         <div dir="rtl" className="fixed inset-0 z-50 flex items-center justify-center" style={{ background: 'rgba(0,0,0,0.6)' }} onClick={() => setDeleteConfirmId(null)}>
           <div
             role="dialog"
@@ -825,6 +827,7 @@ export default function NaveAI() {
             </div>
           </div>
         </div>
+        </ModalPortal>
       )}
 
       {/* Close menu on outside click */}

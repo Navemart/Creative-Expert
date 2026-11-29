@@ -1,3 +1,4 @@
+import ModalPortal from '../components/ModalPortal.jsx';
 import { useState, useEffect, useRef } from 'react';
 import { useTrackPage } from '../hooks/useTrack.js';
 import { useUser } from '@clerk/clerk-react';
@@ -619,6 +620,7 @@ export default function Pipeline() {
 
       {/* ── Closed Lead Modal ── */}
       {closedModal && (
+        <ModalPortal>
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4"
           style={{ background: 'rgba(0,0,0,0.65)', backdropFilter: 'blur(6px)' }}
           onClick={() => setClosedModal(null)}>
@@ -667,6 +669,7 @@ export default function Pipeline() {
             </div>
           </div>
         </div>
+        </ModalPortal>
       )}
 
       {/* Header */}

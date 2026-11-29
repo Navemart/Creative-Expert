@@ -1,3 +1,4 @@
+import ModalPortal from '../components/ModalPortal.jsx';
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useIsAdmin } from '../hooks/useIsAdmin.js';
@@ -494,6 +495,7 @@ function AddLevelModal({ onClose, onSave }) {
   }
 
   return (
+    <ModalPortal>
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4"
       style={{ background: 'rgba(0,0,0,0.65)' }}
       onClick={e => e.target === e.currentTarget && onClose()}>
@@ -532,6 +534,7 @@ function AddLevelModal({ onClose, onSave }) {
         </div>
       </div>
     </div>
+    </ModalPortal>
   );
 }
 

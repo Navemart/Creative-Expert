@@ -1,3 +1,4 @@
+import ModalPortal from '../components/ModalPortal.jsx';
 import { useState, useEffect, useMemo } from 'react';
 import { useTrackPage } from '../hooks/useTrack.js';
 import { supabase } from '../lib/supabase.js';
@@ -62,6 +63,7 @@ function ToolModal({ initial, onSave, onClose }) {
 
   const inputCls   = 'w-full px-3 py-2.5 text-base outline-none text-white';
   return (
+    <ModalPortal>
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.75)' }}>
       <div className="w-full max-w-md p-6 space-y-5" style={{ background: S.surface, border: S.border, borderRadius: S.radius }}>
 
@@ -111,6 +113,7 @@ function ToolModal({ initial, onSave, onClose }) {
         </div>
       </div>
     </div>
+    </ModalPortal>
   );
 }
 
@@ -424,6 +427,7 @@ export default function Agents() {
 
       {/* Delete confirm */}
       {delTarget && (
+        <ModalPortal>
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4"
           style={{ background: 'rgba(0,0,0,0.75)' }}>
           <div className="w-full max-w-sm p-6 space-y-5"
@@ -445,6 +449,7 @@ export default function Agents() {
             </div>
           </div>
         </div>
+        </ModalPortal>
       )}
 
     </div>

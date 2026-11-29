@@ -1,3 +1,4 @@
+import ModalPortal from '../components/ModalPortal.jsx';
 import { useState, useEffect } from 'react';
 import { useUser } from '@clerk/clerk-react';
 import { createClient } from '@supabase/supabase-js';
@@ -480,6 +481,7 @@ function WizardModal({ onClose, onSaved, userId, existingQuarters = [] }) {
   ];
 
   return (
+    <ModalPortal>
     <div className="fixed inset-0 z-50 flex items-start justify-center p-4 overflow-y-auto" style={{ background: 'rgba(0,0,0,0.65)', backdropFilter: 'blur(6px)' }}>
       <div className="w-full max-w-2xl my-8 rounded p-8" style={{ background: 'rgb(var(--bg-surface))', border: '1px solid rgba(255,255,255,0.1)' }} dir="rtl">
         {/* Modal header */}
@@ -494,6 +496,7 @@ function WizardModal({ onClose, onSaved, userId, existingQuarters = [] }) {
         {steps[step]}
       </div>
     </div>
+    </ModalPortal>
   );
 }
 
@@ -538,6 +541,7 @@ function SubmissionDetail({ record, onClose }) {
   ) : null;
 
   return (
+    <ModalPortal>
     <div className="fixed inset-0 z-50 flex items-start justify-center p-4 overflow-y-auto" style={{ background: 'rgba(0,0,0,0.65)', backdropFilter: 'blur(6px)' }}>
       <div className="w-full max-w-2xl my-8 rounded overflow-hidden" style={{ background: 'rgb(var(--bg-surface))', border: '1px solid rgba(255,255,255,0.1)' }} dir="rtl">
         {/* Header */}
@@ -599,6 +603,7 @@ function SubmissionDetail({ record, onClose }) {
         </div>
       </div>
     </div>
+    </ModalPortal>
   );
 }
 

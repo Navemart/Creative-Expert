@@ -1,3 +1,4 @@
+import ModalPortal from '../components/ModalPortal.jsx';
 import { useState, useEffect } from 'react';
 import { useUser } from '@clerk/clerk-react';
 import { useDialog } from '../components/Dialog.jsx';
@@ -130,6 +131,7 @@ function AnalysisModal({ row, onClose }) {
   }
 
   return (
+    <ModalPortal>
     <div
       className="fixed inset-0 z-50 flex items-center justify-center p-4"
       style={{ background: 'rgba(0,0,0,0.65)', backdropFilter: 'blur(4px)' }}
@@ -199,6 +201,7 @@ function AnalysisModal({ row, onClose }) {
         </div>
       </div>
     </div>
+    </ModalPortal>
   );
 }
 

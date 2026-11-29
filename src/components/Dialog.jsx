@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, useCallback } from 'react';
 import { X, AlertTriangle, Trash2, Info } from 'lucide-react';
+import ModalPortal from './ModalPortal.jsx';
 
 // ── Context ────────────────────────────────────────────────────
 const DialogContext = createContext(null);
@@ -77,7 +78,7 @@ function DialogModal({ dialog, onClose }) {
     : 'var(--st-good)';
 
   return (
-    /* Backdrop */
+    <ModalPortal>
     <div
       className="fixed inset-0 z-[9999] flex items-center justify-center p-4"
       style={{ background: 'rgba(0,0,0,0.65)', backdropFilter: 'blur(4px)' }}
@@ -153,5 +154,6 @@ function DialogModal({ dialog, onClose }) {
         }
       `}</style>
     </div>
+    </ModalPortal>
   );
 }

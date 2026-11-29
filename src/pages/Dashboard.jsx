@@ -1,3 +1,4 @@
+import ModalPortal from '../components/ModalPortal.jsx';
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { useTrackPage } from '../hooks/useTrack.js';
 import { useDialog } from '../components/Dialog.jsx';
@@ -550,6 +551,7 @@ function RankInfoButton() {
         <span style={{ fontSize: '0.5625rem', fontWeight: 800, color: 'var(--yellow)', lineHeight: 1 }}>?</span>
       </button>
       {open && (
+        <ModalPortal>
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.65)', backdropFilter: 'blur(6px)' }} onClick={() => setOpen(false)}>
           <div dir="rtl" className="rounded p-6 w-full max-w-md" style={{ background: 'rgb(var(--bg-elevated))', border: '1px solid rgba(255,255,255,0.12)', boxShadow: '0 24px 60px rgba(0,0,0,0.7)' }} onClick={e => e.stopPropagation()}>
             {/* Header */}
@@ -590,6 +592,7 @@ function RankInfoButton() {
             </div>
           </div>
         </div>
+        </ModalPortal>
       )}
     </>
   );
@@ -1948,6 +1951,7 @@ export default function Dashboard() {
 
       {/* ── Deal → Open Project popup ── */}
       {dealProjectModal && (
+        <ModalPortal>
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4"
           style={{ background: 'rgba(0,0,0,0.65)', backdropFilter: 'blur(6px)' }}
           onClick={() => setDealProjectModal(null)}>
@@ -1995,6 +1999,7 @@ export default function Dashboard() {
             </div>
           </div>
         </div>
+        </ModalPortal>
       )}
 
       {/* ── Modals ── */}
@@ -2699,6 +2704,7 @@ export default function Dashboard() {
 
       {/* ── חגיגת רצף 10 שבועות ── */}
       {streakCelebration && (
+        <ModalPortal>
         <div
           className="fixed inset-0 z-50 flex items-center justify-center"
           style={{ background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(8px)' }}
@@ -2730,6 +2736,7 @@ export default function Dashboard() {
             </button>
           </div>
         </div>
+        </ModalPortal>
       )}
 
     </div>

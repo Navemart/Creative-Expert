@@ -1,3 +1,4 @@
+import ModalPortal from '../components/ModalPortal.jsx';
 import { useState, useEffect, useRef } from 'react';
 import { useUser } from '@clerk/clerk-react';
 import { Search, Plus, X, Star, ExternalLink, LayoutGrid, List, DollarSign, Users, Trophy, TrendingUp, Calendar, Trash2, Instagram } from 'lucide-react';
@@ -102,6 +103,7 @@ function LeadModal({ lead, onClose, onSave, onDelete }) {
   const sel = { ...inp, cursor: 'pointer' };
 
   return (
+    <ModalPortal>
     <div className="fixed inset-0 z-50 flex items-center justify-center" style={{ background: 'rgba(0,0,0,0.7)' }} onClick={onClose}>
       <div className="relative rounded overflow-hidden" dir="rtl" style={{ width: 480, maxWidth: '95vw', maxHeight: '90vh', overflowY: 'auto', background: 'rgb(var(--bg-elevated))', border: '1px solid rgba(255,255,255,0.12)', boxShadow: '0 24px 60px rgba(0,0,0,0.7)' }} onClick={e => e.stopPropagation()}>
 
@@ -206,6 +208,7 @@ function LeadModal({ lead, onClose, onSave, onDelete }) {
         </div>
       </div>
     </div>
+    </ModalPortal>
   );
 }
 
@@ -228,6 +231,7 @@ function AddLeadModal({ onClose, onAdd }) {
   }
 
   return (
+    <ModalPortal>
     <div className="fixed inset-0 z-50 flex items-center justify-center" style={{ background: 'rgba(0,0,0,0.7)' }} onClick={onClose}>
       <div className="rounded overflow-hidden" dir="rtl" style={{ width: 460, maxWidth: '95vw', maxHeight: '90vh', overflowY: 'auto', background: 'rgb(var(--bg-elevated))', border: '1px solid rgba(255,255,255,0.12)', boxShadow: '0 24px 60px rgba(0,0,0,0.7)' }} onClick={e => e.stopPropagation()}>
         <div className="flex items-center justify-between p-5" style={{ borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
@@ -282,6 +286,7 @@ function AddLeadModal({ onClose, onAdd }) {
         </div>
       </div>
     </div>
+    </ModalPortal>
   );
 }
 

@@ -1,3 +1,4 @@
+import ModalPortal from '../components/ModalPortal.jsx';
 import { useState, useEffect, useRef } from 'react';
 import { useTrackPage } from '../hooks/useTrack.js';
 import { useUser } from '@clerk/clerk-react';
@@ -116,6 +117,7 @@ function InlineEdit({ value, onSave, className, style, as: Tag = 'span', active 
 // ── Modal ─────────────────────────────────────────────────────
 function Modal({ title, onClose, children }) {
   return (
+    <ModalPortal>
     <div
       className="fixed inset-0 z-50 flex items-center justify-center p-4"
       style={{ background: 'rgba(0,0,0,0.75)' }}
@@ -137,6 +139,7 @@ function Modal({ title, onClose, children }) {
         {children}
       </div>
     </div>
+    </ModalPortal>
   );
 }
 

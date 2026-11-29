@@ -1,3 +1,4 @@
+import ModalPortal from '../components/ModalPortal.jsx';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useUser } from '@clerk/clerk-react';
@@ -420,6 +421,7 @@ function LessonEditModal({ lesson, moduleKey, sections, onClose, onSaved }) {
   );
 
   return (
+    <ModalPortal>
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4"
       style={{ background: 'rgba(0,0,0,0.65)' }}
       onClick={e => e.target === e.currentTarget && onClose()}>
@@ -472,6 +474,7 @@ function LessonEditModal({ lesson, moduleKey, sections, onClose, onSaved }) {
         </div>
       </div>
     </div>
+    </ModalPortal>
   );
 }
 
