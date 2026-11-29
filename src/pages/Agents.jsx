@@ -34,6 +34,7 @@ const S = {
   border:   '1px solid rgba(255,255,255,0.08)',
   border2:  '1px solid rgba(255,255,255,0.15)',
   muted:    'rgba(255,255,255,0.35)',
+  radius:   'var(--radius)',
 };
 
 // ─── Tool Modal ───────────────────────────────────────────────────────────────
@@ -59,14 +60,14 @@ function ToolModal({ initial, onSave, onClose }) {
     setSaving(false);
   }
 
-  const inputCls   = 'w-full rounded-xl px-3 py-2.5 text-base outline-none text-white';
+  const inputCls   = 'w-full px-3 py-2.5 text-base outline-none text-white';
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.75)' }}>
-      <div className="w-full max-w-md rounded-2xl p-6 space-y-5" style={{ background: S.surface, border: S.border }}>
+      <div className="w-full max-w-md p-6 space-y-5" style={{ background: S.surface, border: S.border, borderRadius: S.radius }}>
 
         <div className="flex items-center justify-between">
           <h3 className="text-base font-semibold text-white">{initial ? 'עריכת כלי' : 'כלי חדש'}</h3>
-          <button onClick={onClose} className="rounded-md p-1 hover:bg-white/10" style={{ color: S.muted }}>
+          <button onClick={onClose} className="ibtn ibtn-sm" style={{ color: S.muted }}>
             <X size={18} />
           </button>
         </div>
@@ -100,12 +101,11 @@ function ToolModal({ initial, onSave, onClose }) {
         </div>
 
         <div className="flex gap-3 pt-1">
-          <button onClick={onClose} className="flex-1 rounded-xl py-2.5 text-base font-semibold"
-            style={{ background: S.elevated, color: S.muted, border: S.border2 }}>
+          <button onClick={onClose} className="btn-ghost flex-1 py-2.5 text-base font-semibold">
             ביטול
           </button>
           <button onClick={handleSave} disabled={saving || !form.name.trim()}
-            className="flex-1 rounded-xl py-2.5 text-base font-bold disabled:opacity-40 transition bg-accent">
+            className="btn-primary flex-1 py-2.5 text-base font-bold disabled:opacity-40">
             {saving ? 'שומר...' : initial ? 'שמור שינויים' : 'הוסף כלי'}
           </button>
         </div>
@@ -118,26 +118,23 @@ function ToolModal({ initial, onSave, onClose }) {
 function GPTCard({ tool, editMode, onEdit, onDelete }) {
   const hasUrl = !!tool.url;
   return (
-    <div className="flex flex-col rounded-2xl p-5 relative group"
-      style={{ background: S.surface, border: S.border }}>
+    <div className="flex flex-col p-5 relative group"
+      style={{ background: S.surface, border: S.border, borderRadius: S.radius }}>
 
       {editMode && (
         <div className="absolute top-3 left-3 flex gap-1.5 opacity-0 group-hover:opacity-100 transition z-10">
-          <button onClick={() => onEdit(tool)}
-            className="h-7 w-7 rounded-lg flex items-center justify-center transition hover:bg-white/20"
-            style={{ background: 'rgba(255,255,255,0.1)', color: 'rgba(255,255,255,0.6)' }}>
+          <button onClick={() => onEdit(tool)} className="ibtn ibtn-xs"
+            style={{ color: 'rgba(255,255,255,0.6)' }}>
             <Edit2 size={12} />
           </button>
-          <button onClick={() => onDelete(tool)}
-            className="h-7 w-7 rounded-lg flex items-center justify-center transition hover:bg-red-500/30"
-            style={{ background: 'rgba(255,255,255,0.1)', color: 'rgba(255,255,255,0.6)' }}>
+          <button onClick={() => onDelete(tool)} className="ibtn ibtn-xs btn-danger">
             <Trash2 size={12} />
           </button>
         </div>
       )}
 
       <div className="flex items-start gap-3 mb-3">
-        <div className="flex-none h-8 w-8 rounded-lg flex items-center justify-center text-base"
+        <div className="flex-none h-8 w-8 flex items-center justify-center text-base"
           style={{ background: 'rgba(245,193,24,0.12)' }}>⚙️</div>
         <h3 className="text-base font-semibold text-white leading-snug mt-0.5">
           {tool.name}
@@ -155,7 +152,7 @@ function GPTCard({ tool, editMode, onEdit, onDelete }) {
           target="_blank"
           rel="noopener noreferrer"
           onClick={!hasUrl ? e => e.preventDefault() : undefined}
-          className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold hover:opacity-80 transition ${hasUrl ? 'bg-accent text-accent-foreground' : ''}`}
+          className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold hover:opacity-80 transition ${hasUrl ? 'bg-accent text-accent-foreground' : ''}`}
           style={!hasUrl ? { background: 'rgba(255,255,255,0.08)', color: 'rgba(255,255,255,0.3)', cursor: 'default' } : {}}>
           {hasUrl ? 'פתח GPT' : 'בקרוב'}
           {hasUrl && <ExternalLink size={11} />}
@@ -363,18 +360,14 @@ export default function Agents() {
             {editMode && (
               <button
                 onClick={() => setModal({ mode: 'add' })}
-                className="flex items-center gap-2 rounded-xl px-4 py-2 text-base font-bold transition bg-accent">
+                className="btn-primary flex items-center gap-2 text-base font-bold" style={{ padding: '8px 16px' }}>
                 <Plus size={15} /> כלי חדש
               </button>
             )}
             <button
               onClick={() => setEditMode(v => !v)}
-              className="flex items-center gap-2 rounded-xl px-4 py-2 text-base font-semibold transition"
-              style={{
-                background: editMode ? 'rgba(255,255,255,0.12)' : S.surface,
-                color:      editMode ? 'white' : 'rgba(255,255,255,0.5)',
-                border:     S.border,
-              }}>
+              className={editMode ? 'btn-secondary flex items-center gap-2 text-base font-semibold' : 'btn-ghost flex items-center gap-2 text-base font-semibold'}
+              style={{ padding: '8px 16px' }}>
               <Settings2 size={15} />
               {editMode ? 'סיום עריכה' : 'עריכה'}
             </button>
@@ -384,16 +377,16 @@ export default function Agents() {
 
       {/* Edit mode banner */}
       {editMode && (
-        <div className="rounded-xl px-4 py-3 text-base flex items-center gap-2"
-          style={{ background: 'rgba(245,193,24,0.1)', border: '1px solid rgba(245,193,24,0.2)', color: 'rgba(245,193,24,0.85)' }}>
+        <div className="px-4 py-3 text-base flex items-center gap-2"
+          style={{ background: 'rgba(245,193,24,0.1)', border: '1px solid rgba(245,193,24,0.2)', color: 'rgba(245,193,24,0.85)', borderRadius: 'var(--radius)' }}>
           <Settings2 size={14} />
           מצב עריכה פעיל — העבר עכבר על כרטיס כדי לערוך או למחוק
         </div>
       )}
 
       {/* Search */}
-      <div className="flex items-center gap-3 rounded-xl px-4 py-3"
-        style={{ background: S.surface, border: S.border }}>
+      <div className="flex items-center gap-3 px-4 py-3"
+        style={{ background: S.surface, border: S.border, borderRadius: S.radius }}>
         <Search size={16} style={{ color: 'rgba(255,255,255,0.3)' }} />
         <input
           type="text" placeholder="חפש GPT..."
@@ -405,8 +398,8 @@ export default function Agents() {
       {loading ? (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {Array(6).fill(0).map((_, i) => (
-            <div key={i} className="rounded-2xl p-5 animate-pulse"
-              style={{ background: S.surface, border: S.border, height: 160 }} />
+            <div key={i} className="p-5 animate-pulse"
+              style={{ background: S.surface, border: S.border, borderRadius: S.radius, height: 160 }} />
           ))}
         </div>
       ) : (
@@ -433,8 +426,8 @@ export default function Agents() {
       {delTarget && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4"
           style={{ background: 'rgba(0,0,0,0.75)' }}>
-          <div className="w-full max-w-sm rounded-2xl p-6 space-y-5"
-            style={{ background: S.surface, border: S.border }}>
+          <div className="w-full max-w-sm p-6 space-y-5"
+            style={{ background: S.surface, border: S.border, borderRadius: S.radius }}>
             <h3 className="text-base font-semibold text-white">מחיקת כלי</h3>
             <p className="text-base" style={{ color: 'rgba(255,255,255,0.5)' }}>
               בטוח שרוצה למחוק את <strong className="text-white">{delTarget.name}</strong>?<br />
@@ -442,13 +435,11 @@ export default function Agents() {
             </p>
             <div className="flex gap-3">
               <button onClick={() => setDelTarget(null)}
-                className="flex-1 rounded-xl py-2.5 text-base font-semibold"
-                style={{ background: S.elevated, color: S.muted, border: S.border2 }}>
+                className="btn-ghost flex-1 py-2.5 text-base font-semibold">
                 ביטול
               </button>
               <button onClick={() => handleDelete(delTarget)}
-                className="flex-1 rounded-xl py-2.5 text-base font-bold transition hover:opacity-90"
-                style={{ background: '#ef4444', color: 'white' }}>
+                className="btn-danger flex-1 py-2.5 text-base font-bold">
                 מחק
               </button>
             </div>

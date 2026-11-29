@@ -118,7 +118,7 @@ function CategoryBadge({ uuid, category, isAdmin, onMetaUpdate }) {
     fontSize: 11, fontWeight: 600,
     height: 19, lineHeight: '19px',
     paddingLeft: 7, paddingRight: 7,
-    borderRadius: 4,
+    borderRadius: 'var(--radius)',
     background: cs.bg, color: cs.color, border: `1px solid ${cs.border}`,
     letterSpacing: '0.02em',
   };
@@ -147,8 +147,8 @@ function CategoryBadge({ uuid, category, isAdmin, onMetaUpdate }) {
       </button>
 
       {open && (
-        <div className="absolute top-full mt-1 rounded overflow-hidden shadow-2xl z-30"
-          style={{ background: 'rgb(var(--bg-elevated))', border: '1px solid rgba(255,255,255,0.1)', minWidth: 130, right: 0 }}>
+        <div className="absolute top-full mt-1 overflow-hidden shadow-2xl z-30"
+          style={{ background: 'rgb(var(--bg-elevated))', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 'var(--radius)', minWidth: 130, right: 0 }}>
           {CATEGORIES.map(c => {
             const cc = getCatColor(c.id);
             return (
@@ -186,17 +186,14 @@ function AdminMenu({ uuid, topic, metaData, onMetaUpdate, onDelete, onEditTitle,
     <div className="relative" ref={ref}>
       <button
         onClick={() => setOpen(o => !o)}
-        className="rounded-md transition hover:opacity-70"
-        style={{
-          color: 'rgba(255,255,255,0.3)', background: 'rgba(255,255,255,0.04)',
-          width: 32, height: 32, display: 'flex', alignItems: 'center', justifyContent: 'center',
-        }}
+        className="ibtn ibtn-sm"
+        style={{ color: 'rgba(255,255,255,0.3)' }}
       >
         {saving ? <Loader2 size={14} className="animate-spin" /> : <MoreVertical size={14} />}
       </button>
 
       {open && (
-        <div className="absolute left-0 top-full mt-1 rounded overflow-visible z-30 shadow-2xl"
+        <div className="absolute left-0 top-full mt-1 overflow-visible z-30 shadow-2xl"
           style={{ background: 'rgb(var(--bg-elevated))', border: '1px solid rgba(255,255,255,0.1)', minWidth: 160 }}>
           <button onClick={() => { setOpen(false); onEditTitle(); }}
             className="w-full flex items-center gap-2 px-3 py-2 text-xs text-right hover:opacity-70 transition-opacity"
@@ -316,7 +313,7 @@ function RecordingRow({ meeting, metaData = {}, onMetaUpdate, onDelete, isAdmin,
               <input autoFocus value={inputVal}
                 onChange={e => setInputVal(e.target.value)}
                 onKeyDown={e => { if (e.key==='Enter') saveTitle(); if (e.key==='Escape') setEditing(null); }}
-                className="flex-1 min-w-0 rounded-md px-2 py-1 font-semibold text-white"
+                className="flex-1 min-w-0 px-2 py-1 font-semibold text-white"
                 style={{ fontSize: 17, background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(253,211,36,0.4)', outline: 'none' }}
                 dir="rtl" />
               <button onClick={saveTitle} disabled={saving}><Check size={14} style={{ color: 'var(--yellow)' }} /></button>
@@ -337,7 +334,7 @@ function RecordingRow({ meeting, metaData = {}, onMetaUpdate, onDelete, isAdmin,
             {/* Watch button */}
             {watchUrl && (
               <a href={watchUrl} target="_blank" rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 rounded-lg px-3 transition hover:opacity-85"
+                className="inline-flex items-center gap-1.5 px-3 transition hover:opacity-85"
                 style={{ background: 'var(--yellow)', color: 'var(--navy)', fontSize: 13, fontWeight: 600, height: 32 }}>
                 הקלטה <ExternalLink size={11} color="var(--navy)" />
               </a>
@@ -347,7 +344,7 @@ function RecordingRow({ meeting, metaData = {}, onMetaUpdate, onDelete, isAdmin,
             {attachments.map((att, idx) => (
               <div key={idx} className="flex items-center gap-1">
                 <a href={att.url} target="_blank" rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 rounded-lg px-3 transition hover:opacity-85"
+                  className="inline-flex items-center gap-1.5 px-3 transition hover:opacity-85"
                   style={{ background: 'rgba(255,255,255,0.08)', color: 'var(--gray)', border: '1px solid rgba(255,255,255,0.14)', fontSize: 13, fontWeight: 600, height: 32 }}>
                   <Link size={11} /> {att.name}
                 </a>
@@ -365,12 +362,12 @@ function RecordingRow({ meeting, metaData = {}, onMetaUpdate, onDelete, isAdmin,
               <div className="flex items-center gap-1.5 flex-wrap">
                 <input autoFocus value={linkName} onChange={e => setLinkName(e.target.value)}
                   placeholder="שם" dir="rtl"
-                  className="rounded-md px-2 py-1 text-xs text-white"
+                  className="px-2 py-1 text-xs text-white"
                   style={{ background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(255,255,255,0.15)', outline: 'none', width: 90 }} />
                 <input value={inputVal} onChange={e => setInputVal(e.target.value)}
                   onKeyDown={e => { if (e.key==='Enter') addLink(); if (e.key==='Escape') { setEditing(null); setInputVal(''); setLinkName(''); } }}
                   placeholder="https://..." dir="ltr"
-                  className="rounded-md px-2 py-1 text-xs text-white"
+                  className="px-2 py-1 text-xs text-white"
                   style={{ background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(255,255,255,0.15)', outline: 'none', width: 160 }} />
                 <button onClick={addLink} disabled={saving}><Check size={13} style={{ color: 'var(--yellow)' }} /></button>
                 <button onClick={() => { setEditing(null); setInputVal(''); setLinkName(''); }}>
@@ -384,7 +381,7 @@ function RecordingRow({ meeting, metaData = {}, onMetaUpdate, onDelete, isAdmin,
               <button
                 onClick={aiSummary ? () => setAiOpen(o => !o) : fetchAiSummary}
                 disabled={aiLoading}
-                className="inline-flex items-center gap-1.5 rounded-lg px-3 transition hover:opacity-80 disabled:opacity-40"
+                className="inline-flex items-center gap-1.5 px-3 transition hover:opacity-80 disabled:opacity-40"
                 style={{
                   height: 32, fontSize: 13,
                   color: aiOpen ? '#fde68a' : 'rgba(255,255,255,0.4)',
@@ -403,7 +400,7 @@ function RecordingRow({ meeting, metaData = {}, onMetaUpdate, onDelete, isAdmin,
               title={isStarred ? 'הסר מהשמורות' : 'שמור'}
               style={{
                 width: 32, height: 32, display: 'flex', alignItems: 'center', justifyContent: 'center',
-                borderRadius: 8, transition: 'all 0.15s',
+                borderRadius: 'var(--radius)', transition: 'all 0.15s',
                 background: isStarred ? 'rgba(253,211,36,0.1)' : 'transparent',
                 border: `1px solid ${isStarred ? 'rgba(253,211,36,0.35)' : 'rgba(255,255,255,0.1)'}`,
                 opacity: starLoading ? 0.4 : 1,
@@ -431,7 +428,7 @@ function RecordingRow({ meeting, metaData = {}, onMetaUpdate, onDelete, isAdmin,
       {/* AI summary panel */}
       {aiOpen && aiSummary && (
         <div className="pb-4" style={{ paddingRight: 68, paddingLeft: 8 }}>
-          <div className="rounded p-3 text-xs leading-relaxed whitespace-pre-wrap"
+          <div className="p-3 text-xs leading-relaxed whitespace-pre-wrap"
             style={{ background: 'rgba(253,230,138,0.04)', border: '1px solid rgba(253,230,138,0.1)', color: 'rgba(255,255,255,0.7)' }}
             dir="rtl">
             {aiSummary}
@@ -583,7 +580,7 @@ export default function ZoomRecordings() {
   const toolbarBtn = (active) => ({
     display: 'flex', alignItems: 'center', gap: 6,
     height: 42, paddingLeft: 14, paddingRight: 14,
-    borderRadius: 10, fontSize: 13, fontWeight: 600,
+    borderRadius: 'var(--radius)', fontSize: 13, fontWeight: 600,
     cursor: 'pointer', transition: 'all 0.15s', flexShrink: 0,
     background: active ? 'rgba(253,211,36,0.1)' : 'rgba(255,255,255,0.05)',
     border: `1px solid ${active ? 'rgba(253,211,36,0.3)' : 'rgba(255,255,255,0.09)'}`,
@@ -599,7 +596,7 @@ export default function ZoomRecordings() {
   if (error) return (
     <div className="w-full space-y-4">
       <h1 className="text-2xl font-bold text-white">הקלטות ופגישות</h1>
-      <div className="rounded p-6" style={{ background: 'rgba(239,79,64,0.08)', border: '1px solid rgba(239,79,64,0.2)' }}>
+      <div className="p-6" style={{ background: 'rgba(239,79,64,0.08)', border: '1px solid rgba(239,79,64,0.2)', borderRadius: 'var(--radius)' }}>
         <p className="text-sm font-semibold" style={{ color: 'var(--st-bad)' }}>שגיאה בטעינת הקלטות</p>
         <p className="text-xs mt-1" style={{ color: 'rgba(252,165,165,0.6)' }}>{error}</p>
       </div>
@@ -676,8 +673,8 @@ export default function ZoomRecordings() {
                         </div>
                         <div className="flex-1 min-w-0" style={{ paddingRight: 20 }}>
                           <div style={{ marginBottom: 8 }}>
-                            <span className="inline-block rounded select-none"
-                              style={{ background: ts2.bg, color: ts2.color, border: `1px solid ${ts2.border}`, fontSize: 11, fontWeight: 600, height: 19, lineHeight: '19px', paddingLeft: 7, paddingRight: 7, borderRadius: 4, letterSpacing: '0.02em' }}>
+                            <span className="inline-block select-none"
+                              style={{ background: ts2.bg, color: ts2.color, border: `1px solid ${ts2.border}`, fontSize: 11, fontWeight: 600, height: 19, lineHeight: '19px', paddingLeft: 7, paddingRight: 7, borderRadius: 'var(--radius)', letterSpacing: '0.02em' }}>
                               {getBadge(m.topic || '')}
                             </span>
                           </div>
@@ -687,7 +684,7 @@ export default function ZoomRecordings() {
                           </p>}
                           {m.join_url && (
                             <a href={m.join_url} target="_blank" rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1.5 rounded-lg px-3 transition hover:opacity-85"
+                              className="inline-flex items-center gap-1.5 px-3 transition hover:opacity-85"
                               style={{ background: 'var(--yellow)', color: 'var(--navy)', fontSize: 13, fontWeight: 600, height: 32 }}>
                               הצטרף <ExternalLink size={11} color="var(--navy)" />
                             </a>
@@ -721,7 +718,7 @@ export default function ZoomRecordings() {
                   placeholder="חיפוש הקלטות..."
                   dir="rtl"
                   style={{
-                    width: '100%', height: 42, borderRadius: 10,
+                    width: '100%', height: 42, borderRadius: 'var(--radius)',
                     paddingRight: 36, paddingLeft: search ? 32 : 14,
                     fontSize: 13, outline: 'none',
                     background: 'rgba(255,255,255,0.05)',
@@ -747,7 +744,7 @@ export default function ZoomRecordings() {
                   <ChevronDown size={12} style={{ transform: catDropOpen ? 'rotate(180deg)' : 'none', transition: 'transform 0.15s' }} />
                 </button>
                 {catDropOpen && (
-                  <div className="absolute top-full mt-1.5 rounded overflow-hidden shadow-2xl z-20"
+                  <div className="absolute top-full mt-1.5 overflow-hidden shadow-2xl z-20"
                     style={{ background: 'rgb(var(--bg-elevated))', border: '1px solid rgba(255,255,255,0.1)', minWidth: 160, right: 0 }}>
                     {[{ id: 'all', label: 'כל הקטגוריות' }, ...CATEGORIES].map(c => (
                       <button key={c.id} onClick={() => { setCatFilter(c.id); setCatDropOpen(false); }}
@@ -783,7 +780,7 @@ export default function ZoomRecordings() {
                   <ChevronDown size={12} style={{ transform: sortDropOpen ? 'rotate(180deg)' : 'none', transition: 'transform 0.15s' }} />
                 </button>
                 {sortDropOpen && (
-                  <div className="absolute top-full mt-1.5 rounded overflow-hidden shadow-2xl z-20"
+                  <div className="absolute top-full mt-1.5 overflow-hidden shadow-2xl z-20"
                     style={{ background: 'rgb(var(--bg-elevated))', border: '1px solid rgba(255,255,255,0.1)', minWidth: 150, right: 0 }}>
                     {[{ v: 'desc', l: 'מהחדש לישן' }, { v: 'asc', l: 'מהישן לחדש' }].map(opt => (
                       <button key={opt.v} onClick={() => { setSortOrder(opt.v); setSortDropOpen(false); }}

@@ -89,7 +89,7 @@ function InlineEdit({ value, onSave, className, style, as: Tag = 'span', active 
           ...style,
           background: 'transparent',
           outline: '1px solid rgba(253,211,36,0.6)',
-          borderRadius: 4,
+          borderRadius: 'var(--radius)',
           padding: '1px 6px',
           minWidth: 120,
           border: 'none',
@@ -121,14 +121,14 @@ function Modal({ title, onClose, children }) {
       style={{ background: 'rgba(0,0,0,0.75)' }}
     >
       <div
-        className="w-full max-w-md rounded p-6"
-        style={{ background: 'rgb(var(--bg-surface))', border: '1px solid rgba(255,255,255,0.1)' }}
+        className="w-full max-w-md p-6"
+        style={{ background: 'rgb(var(--bg-surface))', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 'var(--radius)' }}
       >
         <div className="mb-5 flex items-center justify-between">
           <h3 className="text-base font-semibold text-white">{title}</h3>
           <button
             onClick={onClose}
-            className="rounded-md p-1 hover:bg-white/10"
+            className="ibtn ibtn-sm"
             style={{ color: 'rgba(255,255,255,0.5)' }}
           >
             <X size={18} />
@@ -487,7 +487,7 @@ export default function Roadmap() {
     return (
       <div className="space-y-4">
         {[1, 2, 3].map(i => (
-          <div key={i} className="h-20 rounded animate-pulse" style={{ background: 'rgb(var(--bg-surface))' }} />
+          <div key={i} className="h-20 animate-pulse" style={{ background: 'rgb(var(--bg-surface))', borderRadius: 'var(--radius)' }} />
         ))}
       </div>
     );
@@ -503,7 +503,7 @@ export default function Roadmap() {
         {isAdmin && (
           <button
             onClick={() => setEditMode(m => !m)}
-            className="flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-[13px] font-medium transition hover:bg-white/10"
+            className="flex items-center gap-1.5 border px-3 py-1.5 text-[13px] font-medium transition hover:bg-white/10"
             style={editMode
               ? { borderColor: 'rgba(253,211,36,0.6)', color: 'var(--yellow)' }
               : { borderColor: 'rgba(255,255,255,0.15)', color: 'rgba(255,255,255,0.7)' }
@@ -518,8 +518,8 @@ export default function Roadmap() {
       {/* Overall progress — compact horizontal card */}
       {totalTasks > 0 && (
         <div
-          className="rounded-lg px-5 py-3 flex items-center gap-6"
-          style={{ background: 'rgb(var(--bg-surface))', border: '1px solid rgba(255,255,255,0.08)' }}
+          className="px-5 py-3 flex items-center gap-6"
+          style={{ background: 'rgb(var(--bg-surface))', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 'var(--radius)' }}
         >
           {/* Count + pct */}
           <div className="flex items-center gap-3 flex-none">
@@ -547,7 +547,7 @@ export default function Roadmap() {
               <div className="text-[10px] uppercase tracking-widest mb-1" style={{ color: 'rgba(255,255,255,0.25)' }}>
                 המשימה הבאה
               </div>
-              <div className="flex items-center gap-2 rounded-lg px-3 py-1.5"
+              <div className="flex items-center gap-2 px-3 py-1.5"
                 style={{ background: 'rgb(var(--bg-elevated))', border: '1px solid rgba(255,255,255,0.07)' }}>
                 <div className="h-1.5 w-1.5 rounded-full flex-none" style={{ background: 'var(--yellow)' }} />
                 <p className="text-[13px] font-medium text-white truncate">{currentMilestone.title}</p>
@@ -564,8 +564,8 @@ export default function Roadmap() {
 
       {/* Empty state */}
       {phases.length === 0 && !editMode && (
-        <div className="rounded p-10 flex flex-col items-center justify-center text-center"
-          style={{ background: 'rgb(var(--bg-surface))', border: '1px solid rgba(255,255,255,0.08)' }}>
+        <div className="p-10 flex flex-col items-center justify-center text-center"
+          style={{ background: 'rgb(var(--bg-surface))', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 'var(--radius)' }}>
           <MapIcon size={36} style={{ color: 'rgba(255,255,255,0.12)', marginBottom: 12 }} />
           <p style={{ color: 'rgba(255,255,255,0.35)', fontSize: '0.875rem' }}>מפת הדרכים טרם הוגדרה</p>
           {isAdmin && (
@@ -590,10 +590,11 @@ export default function Roadmap() {
           return (
             <div
               key={phase.id}
-              className="rounded-lg overflow-hidden"
+              className="overflow-hidden"
               style={{
                 background: 'rgb(var(--bg-surface))',
                 border: `1px solid ${dragOverId === `phase-${phase.id}` && dragging?.type === 'week' ? 'rgba(253,211,36,0.5)' : 'rgba(255,255,255,0.07)'}`,
+                borderRadius: 'var(--radius)',
                 transition: 'border-color 0.15s',
               }}
               onDragOver={editMode ? e => dndOver(e, `phase-${phase.id}`) : undefined}
@@ -659,7 +660,7 @@ export default function Roadmap() {
                   {editMode && (
                     <button
                       onClick={e => { e.stopPropagation(); deletePhase(phase.id); }}
-                      className="rounded-md p-1 transition hover:bg-red-500/20"
+                      className="ibtn ibtn-xs btn-danger"
                       style={{ color: 'rgba(255,255,255,0.3)' }}
                     >
                       <Trash2 size={13} />
@@ -749,13 +750,13 @@ export default function Roadmap() {
                               <>
                                 <button
                                   onClick={e => { e.stopPropagation(); setTaskModal({ mode: 'add', weekId: week.id }); setTaskForm({ title: '', level_label: '', category_label: '', link: '' }); }}
-                                  className="rounded-md p-1 hover:bg-white/10 transition"
+                                  className="ibtn ibtn-xs"
                                   style={{ color: 'rgba(255,255,255,0.4)' }} title="הוסף משימה">
                                   <Plus size={13} />
                                 </button>
                                 <button
                                   onClick={e => { e.stopPropagation(); deleteWeek(phase.id, week.id); }}
-                                  className="rounded-md p-1 hover:bg-red-500/20 transition"
+                                  className="ibtn ibtn-xs btn-danger"
                                   style={{ color: 'rgba(255,255,255,0.3)' }} title="מחק שבוע">
                                   <Trash2 size={12} />
                                 </button>
@@ -842,7 +843,7 @@ export default function Roadmap() {
                               <div style={{ display: 'flex', alignItems: 'center', minWidth: 0 }}>
                                 {task.category_label ? (
                                   <span style={{
-                                    fontSize: '13px', padding: '3px 9px', borderRadius: 8, fontWeight: 600,
+                                    fontSize: '13px', padding: '3px 9px', borderRadius: 'var(--radius)', fontWeight: 600,
                                     whiteSpace: 'nowrap', maxWidth: '100%', overflow: 'hidden',
                                     textOverflow: 'ellipsis', display: 'inline-block',
                                     background: categoryStyle(task.category_label).bg,
@@ -857,7 +858,7 @@ export default function Roadmap() {
                               <div style={{ display: 'flex', alignItems: 'center', gap: 5, minWidth: 0 }}>
                                 {task.level_label ? (
                                   <span style={{
-                                    fontSize: '13px', padding: '3px 9px', borderRadius: 8, fontWeight: 600,
+                                    fontSize: '13px', padding: '3px 9px', borderRadius: 'var(--radius)', fontWeight: 600,
                                     whiteSpace: 'nowrap', display: 'inline-block',
                                     background: levelStyle(task.level_label).bg,
                                     color: levelStyle(task.level_label).color,
@@ -867,7 +868,7 @@ export default function Roadmap() {
                                 ) : null}
                                 {task.tag ? (
                                   <span style={{
-                                    fontSize: '13px', padding: '3px 8px', borderRadius: 8, fontWeight: 700,
+                                    fontSize: '13px', padding: '3px 8px', borderRadius: 'var(--radius)', fontWeight: 700,
                                     fontFamily: 'monospace', display: 'inline-block',
                                     background: 'rgba(253,211,36,0.12)', color: 'var(--yellow)',
                                     whiteSpace: 'nowrap',
@@ -896,13 +897,13 @@ export default function Roadmap() {
                                   className="opacity-0 group-hover:opacity-100 transition">
                                   <button
                                     onClick={() => { setTaskModal({ mode: 'edit', weekId: week.id, task }); setTaskForm({ title: task.title, level_label: task.level_label || '', category_label: task.category_label || '', tag: task.tag || '', link: task.link || '' }); }}
-                                    className="rounded-md p-1 hover:bg-white/10 transition"
+                                    className="ibtn ibtn-xs"
                                     style={{ color: 'rgba(255,255,255,0.4)' }}>
                                     <Edit2 size={12} />
                                   </button>
                                   <button
                                     onClick={() => deleteTask(week.id, task.id)}
-                                    className="rounded-md p-1 hover:bg-red-500/20 transition"
+                                    className="ibtn ibtn-xs btn-danger"
                                     style={{ color: 'rgba(255,255,255,0.3)' }}>
                                     <Trash2 size={12} />
                                   </button>
@@ -932,7 +933,7 @@ export default function Roadmap() {
                             placeholder="שבוע #"
                             value={weekForm.week_number}
                             onChange={e => setWeekForm(f => ({ ...f, week_number: e.target.value }))}
-                            className="w-16 rounded-lg px-2.5 py-1.5 text-[13px] outline-none"
+                            className="w-16 px-2.5 py-1.5 text-[13px] outline-none"
                             style={{ background: 'rgb(var(--bg-elevated))', border: '1px solid rgba(255,255,255,0.1)', color: 'white' }}
                           />
                           <input
@@ -940,12 +941,12 @@ export default function Roadmap() {
                             value={weekForm.title}
                             onChange={e => setWeekForm(f => ({ ...f, title: e.target.value }))}
                             onKeyDown={e => { if (e.key === 'Enter') addWeek(phase.id); if (e.key === 'Escape') setAddWeekForPhase(null); }}
-                            className="flex-1 rounded-lg px-2.5 py-1.5 text-[13px] outline-none"
+                            className="flex-1 px-2.5 py-1.5 text-[13px] outline-none"
                             style={{ background: 'rgb(var(--bg-elevated))', border: '1px solid rgba(255,255,255,0.1)', color: 'white' }}
                             autoFocus
                           />
-                          <button onClick={() => addWeek(phase.id)} className="rounded-lg px-3 py-1.5 text-xs font-semibold btn-yellow">הוסף</button>
-                          <button onClick={() => setAddWeekForPhase(null)} className="rounded-lg px-2.5 py-1.5 text-xs" style={{ color: 'rgba(255,255,255,0.4)' }}>ביטול</button>
+                          <button onClick={() => addWeek(phase.id)} className="btn-primary text-xs" style={{ padding: '6px 12px' }}>הוסף</button>
+                          <button onClick={() => setAddWeekForPhase(null)} className="btn-ghost text-xs" style={{ padding: '6px 10px' }}>ביטול</button>
                         </div>
                       ) : (
                         <button
@@ -967,8 +968,8 @@ export default function Roadmap() {
         {/* Add phase */}
         {editMode && (
           <div
-            className="rounded p-3"
-            style={{ background: 'rgb(var(--bg-surface))', border: '1px dashed rgba(255,255,255,0.1)' }}
+            className="p-3"
+            style={{ background: 'rgb(var(--bg-surface))', border: '1px dashed rgba(255,255,255,0.1)', borderRadius: 'var(--radius)' }}
           >
             {showAddPhase ? (
               <div className="flex gap-2">
@@ -976,7 +977,7 @@ export default function Roadmap() {
                   placeholder="חודש #"
                   value={phaseForm.month_number}
                   onChange={e => setPhaseForm(f => ({ ...f, month_number: e.target.value }))}
-                  className="w-16 rounded-lg px-2.5 py-1.5 text-[13px] outline-none"
+                  className="w-16 px-2.5 py-1.5 text-[13px] outline-none"
                   style={{ background: 'rgb(var(--bg-elevated))', border: '1px solid rgba(255,255,255,0.1)', color: 'white' }}
                 />
                 <input
@@ -984,12 +985,12 @@ export default function Roadmap() {
                   value={phaseForm.title}
                   onChange={e => setPhaseForm(f => ({ ...f, title: e.target.value }))}
                   onKeyDown={e => { if (e.key === 'Enter') addPhase(); if (e.key === 'Escape') setShowAddPhase(false); }}
-                  className="flex-1 rounded-lg px-2.5 py-1.5 text-[13px] outline-none"
+                  className="flex-1 px-2.5 py-1.5 text-[13px] outline-none"
                   style={{ background: 'rgb(var(--bg-elevated))', border: '1px solid rgba(255,255,255,0.1)', color: 'white' }}
                   autoFocus
                 />
-                <button onClick={addPhase} className="rounded-lg px-3 py-1.5 text-[13px] font-semibold btn-yellow">הוסף שלב</button>
-                <button onClick={() => setShowAddPhase(false)} className="rounded-lg px-2.5 py-1.5 text-[13px]" style={{ color: 'rgba(255,255,255,0.4)' }}>ביטול</button>
+                <button onClick={addPhase} className="btn-primary text-xs" style={{ padding: '6px 12px' }}>הוסף שלב</button>
+                <button onClick={() => setShowAddPhase(false)} className="btn-ghost text-xs" style={{ padding: '6px 10px' }}>ביטול</button>
               </div>
             ) : (
               <button
@@ -1019,7 +1020,7 @@ export default function Roadmap() {
                 value={taskForm.title}
                 onChange={e => setTaskForm(f => ({ ...f, title: e.target.value }))}
                 placeholder="תיאור המשימה..."
-                className="w-full rounded-lg px-3 py-2.5 text-base outline-none"
+                className="w-full px-3 py-2.5 text-base outline-none"
                 style={{ background: 'rgb(var(--bg-elevated))', border: '1px solid rgba(255,255,255,0.1)', color: 'white' }}
               />
             </div>
@@ -1030,7 +1031,7 @@ export default function Roadmap() {
               <select
                 value={taskForm.level_label}
                 onChange={e => setTaskForm(f => ({ ...f, level_label: e.target.value }))}
-                className="w-full rounded-lg px-3 py-2.5 text-base outline-none"
+                className="w-full px-3 py-2.5 text-base outline-none"
                 style={{ background: 'rgb(var(--bg-elevated))', border: '1px solid rgba(255,255,255,0.1)', color: 'white' }}
               >
                 <option value="">ללא רמה</option>
@@ -1048,7 +1049,7 @@ export default function Roadmap() {
                 value={taskForm.category_label}
                 onChange={e => setTaskForm(f => ({ ...f, category_label: e.target.value }))}
                 placeholder="לדוגמה: Grow Audience, מכירות..."
-                className="w-full rounded-lg px-3 py-2.5 text-base outline-none"
+                className="w-full px-3 py-2.5 text-base outline-none"
                 style={{ background: 'rgb(var(--bg-elevated))', border: '1px solid rgba(255,255,255,0.1)', color: 'white' }}
                 dir="rtl"
               />
@@ -1066,7 +1067,7 @@ export default function Roadmap() {
                 value={taskForm.tag}
                 onChange={e => setTaskForm(f => ({ ...f, tag: e.target.value }))}
                 placeholder="לדוגמה: S3, F1, I2"
-                className="w-full rounded-lg px-3 py-2.5 text-base outline-none"
+                className="w-full px-3 py-2.5 text-base outline-none"
                 style={{ background: 'rgb(var(--bg-elevated))', border: '1px solid rgba(255,255,255,0.1)', color: 'white', fontFamily: 'monospace' }}
                 dir="ltr"
               />
@@ -1079,7 +1080,7 @@ export default function Roadmap() {
                 value={taskForm.link}
                 onChange={e => setTaskForm(f => ({ ...f, link: e.target.value }))}
                 placeholder="https://..."
-                className="w-full rounded-lg px-3 py-2.5 text-base outline-none"
+                className="w-full px-3 py-2.5 text-base outline-none"
                 style={{ background: 'rgb(var(--bg-elevated))', border: '1px solid rgba(255,255,255,0.1)', color: 'white' }}
                 onKeyDown={e => { if (e.key === 'Enter') saveTask(); }}
                 dir="ltr"
@@ -1089,7 +1090,7 @@ export default function Roadmap() {
             <button
               onClick={saveTask}
               disabled={!taskForm.title.trim()}
-              className="w-full rounded-lg py-2.5 text-base font-semibold transition hover:opacity-90 disabled:opacity-30 btn-yellow"
+              className="w-full py-2.5 text-base font-semibold transition hover:opacity-90 disabled:opacity-30 btn-yellow"
             >
               {taskModal.mode === 'add' ? 'הוסף משימה' : 'שמור שינויים'}
             </button>
