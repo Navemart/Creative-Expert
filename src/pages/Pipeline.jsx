@@ -205,10 +205,10 @@ function SelectCell({ value, options, onSave, placeholder = '— בחר —' }) 
   return (
     <>
       <div ref={triggerRef} onClick={handleOpen}
-        className="cursor-pointer text-sm rounded-md px-2 py-0.5 inline-flex items-center whitespace-nowrap select-none"
+        className="cursor-pointer text-sm px-2 py-0.5 inline-flex items-center whitespace-nowrap select-none"
         style={opt
-          ? { color: opt.color, background: opt.bg, border: `1px solid ${opt.border}` }
-          : { color: 'rgba(255,255,255,0.25)', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)' }}>
+          ? { color: opt.color, background: opt.bg, border: `1px solid ${opt.border}`, borderRadius: 'var(--radius)' }
+          : { color: 'rgba(255,255,255,0.25)', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 'var(--radius)' }}>
         {value || placeholder}
       </div>
       {open && (
@@ -249,12 +249,13 @@ function CheckCell({ value, onToggle, disabled = false }) {
     <button
       onClick={disabled ? undefined : onToggle}
       title={disabled ? 'יש לסמן תחילה הזמנה לשיחת התאמה או שיחת מכירה' : undefined}
-      className="h-[18px] w-[18px] rounded border-2 flex items-center justify-center transition-all mx-auto"
+      className="h-[18px] w-[18px] border-2 flex items-center justify-center transition-all mx-auto"
       style={{
         borderColor: disabled ? 'rgba(255,255,255,0.08)' : value ? '#22c55e' : 'rgba(255,255,255,0.18)',
         background:  disabled ? 'rgba(255,255,255,0.03)' : value ? '#22c55e' : 'transparent',
         cursor:      disabled ? 'not-allowed' : 'pointer',
         opacity:     disabled ? 0.3 : 1,
+        borderRadius: 'var(--radius)',
       }}>
       {value && !disabled && (
         <svg width="10" height="8" viewBox="0 0 10 8" fill="none">
@@ -607,8 +608,8 @@ export default function Pipeline() {
   if (loading) return (
     <div className="space-y-2">
       {[1,2,3,4,5].map(i => (
-        <div key={i} className="h-10 rounded-lg animate-pulse"
-          style={{ background: 'rgb(var(--bg-surface))' }} />
+        <div key={i} className="h-10 animate-pulse"
+          style={{ background: 'rgb(var(--bg-surface))', borderRadius: 'var(--radius)' }} />
       ))}
     </div>
   );
@@ -971,7 +972,7 @@ export default function Pipeline() {
               <div className="flex gap-0.5 mr-1" dir="ltr">
                 {[1,2,3,4,5].map(n => (
                   <button key={n} onClick={() => setFilter('minRating', filters.minRating === n ? 0 : n)}
-                    className="p-1 rounded transition hover:scale-110">
+                    className="p-1 transition hover:scale-110" style={{ borderRadius: 'var(--radius)' }}>
                     <Star size={16}
                       fill={n <= filters.minRating ? '#fbbf24' : 'none'}
                       style={{ color: n <= filters.minRating ? '#fbbf24' : 'rgba(255,255,255,0.2)' }} />
@@ -1192,7 +1193,8 @@ export default function Pipeline() {
                     {/* מחיקה */}
                     <td style={{ padding: '8px 6px', textAlign: 'center' }}>
                       <button onClick={() => deleteLead(lead.id)}
-                        className="opacity-0 group-hover:opacity-100 transition-opacity rounded p-1 hover:bg-red-500/20"
+                        className="opacity-0 group-hover:opacity-100 transition-opacity p-1 hover:bg-red-500/20"
+                        style={{ borderRadius: 'var(--radius)' }}
                         style={{ color: 'rgba(255,255,255,0.3)' }}>
                         <Trash2 size={13} />
                       </button>
