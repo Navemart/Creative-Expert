@@ -152,8 +152,8 @@ function GPTCard({ tool, editMode, onEdit, onDelete }) {
           target="_blank"
           rel="noopener noreferrer"
           onClick={!hasUrl ? e => e.preventDefault() : undefined}
-          className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold hover:opacity-80 transition ${hasUrl ? 'bg-accent text-accent-foreground' : ''}`}
-          style={!hasUrl ? { background: 'rgba(255,255,255,0.08)', color: 'rgba(255,255,255,0.3)', cursor: 'default' } : {}}>
+          className={`btn-primary inline-flex items-center gap-1.5 text-xs font-semibold ${!hasUrl ? 'opacity-30 cursor-default' : ''}`}
+          style={{ padding: '6px 12px', ...(hasUrl ? {} : { background: 'rgba(255,255,255,0.08)', color: 'rgba(255,255,255,0.3)' }) }}>
           {hasUrl ? 'פתח GPT' : 'בקרוב'}
           {hasUrl && <ExternalLink size={11} />}
         </a>
