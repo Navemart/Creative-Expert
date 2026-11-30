@@ -242,11 +242,12 @@ function WizardModal({ onClose, onSaved, userId, existingQuarters = [] }) {
                 color: isSelected ? 'var(--yellow)' : 'rgba(255,255,255,0.7)',
                 fontWeight: 600,
                 borderRadius: 'var(--radius)',
+                overflow: 'visible',
               }}
             >
               {quarterLabel(q)}
               {isPrev && (
-                <span className="absolute top-1 left-1 text-[9px] px-1.5 py-0.5" style={{ background: 'var(--yellow)', color: 'var(--navy)', fontWeight: 700, borderRadius: 'var(--radius)' }}>
+                <span className="badge badge-yellow absolute" style={{ top: -9, left: '50%', transform: 'translateX(-50%)', whiteSpace: 'nowrap' }}>
                   אחרון
                 </span>
               )}
