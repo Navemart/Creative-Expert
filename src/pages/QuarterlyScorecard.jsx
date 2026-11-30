@@ -235,17 +235,22 @@ function WizardModal({ onClose, onSaved, userId, existingQuarters = [] }) {
             <button
               key={q}
               onClick={() => set('quarter', q)}
-              className="px-3 py-2.5 text-base transition-all flex flex-col items-center justify-center gap-1.5"
+              className="px-3 py-2.5 text-base transition-all relative flex items-center justify-center"
               style={{
                 background: isSelected ? 'rgba(253,211,36,0.15)' : 'rgba(255,255,255,0.05)',
                 border: `1px solid ${isSelected ? 'var(--yellow)' : 'rgba(255,255,255,0.1)'}`,
                 color: isSelected ? 'var(--yellow)' : 'rgba(255,255,255,0.7)',
                 fontWeight: 600,
                 borderRadius: 'var(--radius)',
+                overflow: 'visible',
               }}
             >
-              {isPrev && <span className="badge badge-yellow">אחרון</span>}
               {quarterLabel(q)}
+              {isPrev && (
+                <span className="badge badge-yellow absolute" style={{ top: -9, left: '50%', transform: 'translateX(-50%)', whiteSpace: 'nowrap' }}>
+                  אחרון
+                </span>
+              )}
             </button>
           );
         })}
