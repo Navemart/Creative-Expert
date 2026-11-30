@@ -486,7 +486,7 @@ function WizardModal({ onClose, onSaved, userId, existingQuarters = [] }) {
           style={{ background: 'var(--yellow)', color: 'var(--navy)', opacity: saving ? 0.5 : 1, borderRadius: 'var(--radius)', fontWeight: 700 }}
         >
           <Check size={15} />
-          {saving ? 'שומר...' : `שלח ${quarterLabel(form.quarter)}`}
+          {saving ? 'שומר...' : 'שלח את האבחון הרבעוני'}
         </button>
       </div>
     </div>,
