@@ -624,8 +624,8 @@ export default function ZoomRecordings() {
               {t.icon && <Star size={12} fill={active ? 'var(--yellow)' : 'none'} style={{ color: active ? 'var(--yellow)' : 'rgba(255,255,255,0.35)' }} />}
               {t.l}
               {t.count !== null && t.count > 0 && (
-                <span className="rounded-full px-1.5 py-0.5 text-[11px] font-bold leading-none"
-                  style={{ background: active ? 'var(--yellow)' : 'rgba(255,255,255,0.1)', color: active ? 'var(--navy)' : 'rgba(255,255,255,0.5)' }}>
+                <span className="rounded-full px-1.5 py-0.5 text-[11px] leading-none"
+                  style={{ fontWeight: 700, background: active ? 'var(--yellow)' : 'rgba(255,255,255,0.1)', color: active ? 'var(--navy)' : 'rgba(255,255,255,0.5)' }}>
                   {t.count}
                 </span>
               )}
