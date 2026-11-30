@@ -217,8 +217,6 @@ function WizardModal({ onClose, onSaved, userId, existingQuarters = [] }) {
     onClose();
   }
 
-  const levelOption = LEVEL_OPTIONS.find(l => l.amount === form.current_level);
-
   // ── Step renders ────────────────────────────────────────────
   const steps = [
 
@@ -307,7 +305,7 @@ function WizardModal({ onClose, onSaved, userId, existingQuarters = [] }) {
       <div className="space-y-5">
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <label className="block text-xs font-semibold mb-1.5" style={{ color: 'rgba(255,255,255,0.6)' }}>החודש עם ההכנסה הגבוהה ביותר ברבעון האחרון</label>
+            <label className="block text-xs mb-1.5" style={{ color: 'rgba(255,255,255,0.6)', fontWeight: 600 }}>החודש עם ההכנסה הגבוהה ביותר ברבעון האחרון</label>
             <div className="flex items-center gap-1 px-3 py-2.5" style={{ background: 'rgb(var(--bg-elevated))', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 'var(--radius)' }}>
               <span className="text-base" style={{ color: 'rgba(255,255,255,0.4)' }}>₪</span>
               <input type="number" value={form.highest_cash_month} onChange={e => set('highest_cash_month', e.target.value)}
@@ -315,7 +313,7 @@ function WizardModal({ onClose, onSaved, userId, existingQuarters = [] }) {
             </div>
           </div>
           <div>
-            <label className="block text-xs font-semibold mb-1.5" style={{ color: 'rgba(255,255,255,0.6)' }}>היעד להכנסה בחודש אחד ברבעון הקרוב</label>
+            <label className="block text-xs mb-1.5" style={{ color: 'rgba(255,255,255,0.6)', fontWeight: 600 }}>היעד להכנסה בחודש אחד ברבעון הקרוב</label>
             <div className="flex items-center gap-1 px-3 py-2.5" style={{ background: 'rgb(var(--bg-elevated))', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 'var(--radius)' }}>
               <span className="text-base" style={{ color: 'rgba(255,255,255,0.4)' }}>₪</span>
               <input type="number" value={form.goal_cash_month} onChange={e => set('goal_cash_month', e.target.value)}
@@ -324,7 +322,7 @@ function WizardModal({ onClose, onSaved, userId, existingQuarters = [] }) {
           </div>
         </div>
         <div>
-          <label className="block text-xs font-semibold mb-2" style={{ color: 'rgba(255,255,255,0.6)' }}>מהי הדרגה הנוכחית שלך / הדרגה שבה זכית לאחרונה?</label>
+          <label className="block text-xs mb-2" style={{ color: 'rgba(255,255,255,0.6)', fontWeight: 600 }}>מהי הדרגה הנוכחית שלך / הדרגה שבה זכית לאחרונה?</label>
           <div className="flex gap-2 flex-wrap">
             {LEVEL_OPTIONS.map(l => (
               <button
@@ -347,14 +345,14 @@ function WizardModal({ onClose, onSaved, userId, existingQuarters = [] }) {
         </div>
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <label className="block text-xs font-semibold mb-1.5" style={{ color: 'rgba(255,255,255,0.6)' }}>כמה לקוחות חדשים תצטרך כדי להגיע ליעד שהגדרת?</label>
+            <label className="block text-xs mb-1.5" style={{ color: 'rgba(255,255,255,0.6)', fontWeight: 600 }}>כמה לקוחות חדשים תצטרך כדי להגיע ליעד שהגדרת?</label>
             <input type="number" value={form.clients_to_sign} onChange={e => set('clients_to_sign', e.target.value)}
               className="w-full px-3 py-2.5 text-base"
               style={{ background: 'rgb(var(--bg-elevated))', border: '1px solid rgba(255,255,255,0.1)', color: 'rgba(255,255,255,0.92)', borderRadius: 'var(--radius)' }}
               placeholder="6" />
           </div>
           <div>
-            <label className="block text-xs font-semibold mb-1.5" style={{ color: 'rgba(255,255,255,0.6)' }}>מהו הפרס שתתן לעצמך כשתגיע ליעד?</label>
+            <label className="block text-xs mb-1.5" style={{ color: 'rgba(255,255,255,0.6)', fontWeight: 600 }}>מהו הפרס שתתן לעצמך כשתגיע ליעד?</label>
             <input type="text" value={form.reward} onChange={e => set('reward', e.target.value)}
               className="w-full px-3 py-2.5 text-base"
               style={{ background: 'rgb(var(--bg-elevated))', border: '1px solid rgba(255,255,255,0.1)', color: 'rgba(255,255,255,0.92)', borderRadius: 'var(--radius)' }}
