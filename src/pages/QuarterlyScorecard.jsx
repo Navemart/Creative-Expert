@@ -343,7 +343,7 @@ function WizardModal({ onClose, onSaved, userId, existingQuarters = [] }) {
             ))}
           </div>
         </div>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-2 gap-3 items-end">
           <div>
             <label className="block text-xs mb-1.5" style={{ color: 'rgba(255,255,255,0.6)', fontWeight: 600 }}>כמה לקוחות חדשים תצטרך כדי להגיע ליעד שהגדרת?</label>
             <input type="number" value={form.clients_to_sign} onChange={e => set('clients_to_sign', e.target.value)}
