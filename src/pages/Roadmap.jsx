@@ -506,13 +506,10 @@ export default function Roadmap() {
         {isAdmin && (
           <button
             onClick={() => setEditMode(m => !m)}
-            className="flex items-center gap-1.5 border px-3 py-1.5 text-[13px] font-medium transition hover:bg-white/10"
-            style={editMode
-              ? { borderColor: 'rgba(253,211,36,0.6)', color: 'var(--yellow)' }
-              : { borderColor: 'rgba(255,255,255,0.15)', color: 'rgba(255,255,255,0.7)' }
-            }
+            className={`flex items-center gap-1.5 px-3 py-1.5 text-[13px] transition ${editMode ? 'btn-primary' : 'btn-secondary'}`}
+            style={{ height: 32 }}
           >
-            <Settings2 size={13} />
+            <Settings2 size={13} color={editMode ? 'var(--navy)' : undefined} />
             {editMode ? 'סיום עריכה' : 'עריכה'}
           </button>
         )}
@@ -551,7 +548,7 @@ export default function Roadmap() {
                 המשימה הבאה
               </div>
               <div className="flex items-center gap-2 px-3 py-1.5"
-                style={{ background: 'rgb(var(--bg-elevated))', border: '1px solid rgba(255,255,255,0.07)' }}>
+                style={{ background: 'rgb(var(--bg-elevated))', border: '1px solid rgba(255,255,255,0.07)', borderRadius: 'var(--radius)' }}>
                 <div className="h-1.5 w-1.5 rounded-full flex-none" style={{ background: 'var(--yellow)' }} />
                 <p className="text-[13px] font-medium text-white truncate">{currentMilestone.title}</p>
                 {milestonePhase && (
@@ -937,7 +934,7 @@ export default function Roadmap() {
                             value={weekForm.week_number}
                             onChange={e => setWeekForm(f => ({ ...f, week_number: e.target.value }))}
                             className="w-16 px-2.5 py-1.5 text-[13px] outline-none"
-                            style={{ background: 'rgb(var(--bg-elevated))', border: '1px solid rgba(255,255,255,0.1)', color: 'white' }}
+                            style={{ background: 'rgb(var(--bg-elevated))', border: '1px solid rgba(255,255,255,0.1)', color: 'white', borderRadius: 'var(--radius)' }}
                           />
                           <input
                             placeholder="שם השבוע"
@@ -945,7 +942,7 @@ export default function Roadmap() {
                             onChange={e => setWeekForm(f => ({ ...f, title: e.target.value }))}
                             onKeyDown={e => { if (e.key === 'Enter') addWeek(phase.id); if (e.key === 'Escape') setAddWeekForPhase(null); }}
                             className="flex-1 px-2.5 py-1.5 text-[13px] outline-none"
-                            style={{ background: 'rgb(var(--bg-elevated))', border: '1px solid rgba(255,255,255,0.1)', color: 'white' }}
+                            style={{ background: 'rgb(var(--bg-elevated))', border: '1px solid rgba(255,255,255,0.1)', color: 'white', borderRadius: 'var(--radius)' }}
                             autoFocus
                           />
                           <button onClick={() => addWeek(phase.id)} className="btn-primary text-xs" style={{ padding: '6px 12px' }}>הוסף</button>
@@ -981,7 +978,7 @@ export default function Roadmap() {
                   value={phaseForm.month_number}
                   onChange={e => setPhaseForm(f => ({ ...f, month_number: e.target.value }))}
                   className="w-16 px-2.5 py-1.5 text-[13px] outline-none"
-                  style={{ background: 'rgb(var(--bg-elevated))', border: '1px solid rgba(255,255,255,0.1)', color: 'white' }}
+                  style={{ background: 'rgb(var(--bg-elevated))', border: '1px solid rgba(255,255,255,0.1)', color: 'white', borderRadius: 'var(--radius)' }}
                 />
                 <input
                   placeholder="שם השלב"
@@ -989,7 +986,7 @@ export default function Roadmap() {
                   onChange={e => setPhaseForm(f => ({ ...f, title: e.target.value }))}
                   onKeyDown={e => { if (e.key === 'Enter') addPhase(); if (e.key === 'Escape') setShowAddPhase(false); }}
                   className="flex-1 px-2.5 py-1.5 text-[13px] outline-none"
-                  style={{ background: 'rgb(var(--bg-elevated))', border: '1px solid rgba(255,255,255,0.1)', color: 'white' }}
+                  style={{ background: 'rgb(var(--bg-elevated))', border: '1px solid rgba(255,255,255,0.1)', color: 'white', borderRadius: 'var(--radius)' }}
                   autoFocus
                 />
                 <button onClick={addPhase} className="btn-primary text-xs" style={{ padding: '6px 12px' }}>הוסף שלב</button>
@@ -1024,7 +1021,7 @@ export default function Roadmap() {
                 onChange={e => setTaskForm(f => ({ ...f, title: e.target.value }))}
                 placeholder="תיאור המשימה..."
                 className="w-full px-3 py-2.5 text-base outline-none"
-                style={{ background: 'rgb(var(--bg-elevated))', border: '1px solid rgba(255,255,255,0.1)', color: 'white' }}
+                style={{ background: 'rgb(var(--bg-elevated))', border: '1px solid rgba(255,255,255,0.1)', color: 'white', borderRadius: 'var(--radius)' }}
               />
             </div>
 
@@ -1035,7 +1032,7 @@ export default function Roadmap() {
                 value={taskForm.level_label}
                 onChange={e => setTaskForm(f => ({ ...f, level_label: e.target.value }))}
                 className="w-full px-3 py-2.5 text-base outline-none"
-                style={{ background: 'rgb(var(--bg-elevated))', border: '1px solid rgba(255,255,255,0.1)', color: 'white' }}
+                style={{ background: 'rgb(var(--bg-elevated))', border: '1px solid rgba(255,255,255,0.1)', color: 'white', borderRadius: 'var(--radius)' }}
               >
                 <option value="">ללא רמה</option>
                 {LEVEL_OPTIONS.map(l => (
@@ -1053,7 +1050,7 @@ export default function Roadmap() {
                 onChange={e => setTaskForm(f => ({ ...f, category_label: e.target.value }))}
                 placeholder="לדוגמה: Grow Audience, מכירות..."
                 className="w-full px-3 py-2.5 text-base outline-none"
-                style={{ background: 'rgb(var(--bg-elevated))', border: '1px solid rgba(255,255,255,0.1)', color: 'white' }}
+                style={{ background: 'rgb(var(--bg-elevated))', border: '1px solid rgba(255,255,255,0.1)', color: 'white', borderRadius: 'var(--radius)' }}
                 dir="rtl"
               />
               <datalist id="category-suggestions">
@@ -1071,7 +1068,7 @@ export default function Roadmap() {
                 onChange={e => setTaskForm(f => ({ ...f, tag: e.target.value }))}
                 placeholder="לדוגמה: S3, F1, I2"
                 className="w-full px-3 py-2.5 text-base outline-none"
-                style={{ background: 'rgb(var(--bg-elevated))', border: '1px solid rgba(255,255,255,0.1)', color: 'white', fontFamily: 'monospace' }}
+                style={{ background: 'rgb(var(--bg-elevated))', border: '1px solid rgba(255,255,255,0.1)', color: 'white', fontFamily: 'monospace', borderRadius: 'var(--radius)' }}
                 dir="ltr"
               />
             </div>
@@ -1084,7 +1081,7 @@ export default function Roadmap() {
                 onChange={e => setTaskForm(f => ({ ...f, link: e.target.value }))}
                 placeholder="https://..."
                 className="w-full px-3 py-2.5 text-base outline-none"
-                style={{ background: 'rgb(var(--bg-elevated))', border: '1px solid rgba(255,255,255,0.1)', color: 'white' }}
+                style={{ background: 'rgb(var(--bg-elevated))', border: '1px solid rgba(255,255,255,0.1)', color: 'white', borderRadius: 'var(--radius)' }}
                 onKeyDown={e => { if (e.key === 'Enter') saveTask(); }}
                 dir="ltr"
               />
@@ -1093,7 +1090,8 @@ export default function Roadmap() {
             <button
               onClick={saveTask}
               disabled={!taskForm.title.trim()}
-              className="w-full py-2.5 text-base font-semibold transition hover:opacity-90 disabled:opacity-30 btn-yellow"
+              className="w-full py-2.5 text-base transition hover:opacity-90 disabled:opacity-30 btn-primary"
+              style={{ fontWeight: 600 }}
             >
               {taskModal.mode === 'add' ? 'הוסף משימה' : 'שמור שינויים'}
             </button>
