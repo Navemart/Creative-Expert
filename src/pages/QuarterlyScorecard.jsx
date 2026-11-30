@@ -127,8 +127,7 @@ function StepNav({ step, total, onBack, onNext, nextLabel, nextColor = 'var(--ye
     <div className="flex items-center justify-between mt-6 pt-4" style={{ borderTop: '1px solid rgba(255,255,255,0.07)' }}>
       <button
         onClick={onBack}
-        className="flex items-center gap-1.5 px-5 py-2.5 rounded text-base font-medium transition-colors hover:bg-white/10"
-        style={{ color: 'rgba(255,255,255,0.55)' }}
+        className="flex items-center gap-1.5 px-5 py-2.5 text-base btn-ghost"
       >
         <ChevronRight size={16} /> חזרה
       </button>
@@ -136,8 +135,8 @@ function StepNav({ step, total, onBack, onNext, nextLabel, nextColor = 'var(--ye
       <button
         onClick={onNext}
         disabled={disabled}
-        className="flex items-center gap-1.5 px-6 py-2.5 rounded text-base font-bold transition-colors"
-        style={{ background: nextColor, color: 'var(--navy)', opacity: disabled ? 0.4 : 1 }}
+        className="flex items-center gap-1.5 px-6 py-2.5 text-base transition-colors"
+        style={{ background: nextColor, color: 'var(--navy)', opacity: disabled ? 0.4 : 1, borderRadius: 'var(--radius)', fontWeight: 700 }}
       >
         {nextLabel} <ChevronLeft size={15} />
       </button>
@@ -155,10 +154,12 @@ function NumberPad({ value, onChange, color }) {
           <button
             key={i}
             onClick={() => onChange(i)}
-            className="h-8 w-8 rounded-lg text-base font-semibold transition-all"
+            className="h-8 w-8 text-base transition-all"
             style={{
               background: filled ? color : 'rgba(255,255,255,0.07)',
               color: filled ? 'var(--navy)' : 'rgba(255,255,255,0.35)',
+              fontWeight: 600,
+              borderRadius: 'var(--radius)',
               border: filled ? 'none' : '1px solid rgba(255,255,255,0.1)',
               opacity: filled ? (i === value ? 1 : 0.55) : 1,
             }}
@@ -300,7 +301,7 @@ function WizardModal({ onClose, onSaved, userId, existingQuarters = [] }) {
         <div className="grid grid-cols-2 gap-3">
           <div>
             <label className="block text-xs font-semibold mb-1.5" style={{ color: 'rgba(255,255,255,0.6)' }}>החודש עם ההכנסה הגבוהה ביותר ברבעון האחרון</label>
-            <div className="flex items-center gap-1 rounded px-3 py-2.5" style={{ background: 'rgb(var(--bg-elevated))', border: '1px solid rgba(255,255,255,0.1)' }}>
+            <div className="flex items-center gap-1 px-3 py-2.5" style={{ background: 'rgb(var(--bg-elevated))', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 'var(--radius)' }}>
               <span className="text-base" style={{ color: 'rgba(255,255,255,0.4)' }}>₪</span>
               <input type="number" value={form.highest_cash_month} onChange={e => set('highest_cash_month', e.target.value)}
                 className="flex-1 bg-transparent text-base text-white outline-none" placeholder="10000" />
@@ -308,7 +309,7 @@ function WizardModal({ onClose, onSaved, userId, existingQuarters = [] }) {
           </div>
           <div>
             <label className="block text-xs font-semibold mb-1.5" style={{ color: 'rgba(255,255,255,0.6)' }}>היעד להכנסה בחודש אחד ברבעון הקרוב</label>
-            <div className="flex items-center gap-1 rounded px-3 py-2.5" style={{ background: 'rgb(var(--bg-elevated))', border: '1px solid rgba(255,255,255,0.1)' }}>
+            <div className="flex items-center gap-1 px-3 py-2.5" style={{ background: 'rgb(var(--bg-elevated))', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 'var(--radius)' }}>
               <span className="text-base" style={{ color: 'rgba(255,255,255,0.4)' }}>₪</span>
               <input type="number" value={form.goal_cash_month} onChange={e => set('goal_cash_month', e.target.value)}
                 className="flex-1 bg-transparent text-base text-white outline-none" placeholder="20000" />
@@ -339,15 +340,15 @@ function WizardModal({ onClose, onSaved, userId, existingQuarters = [] }) {
           <div>
             <label className="block text-xs font-semibold mb-1.5" style={{ color: 'rgba(255,255,255,0.6)' }}>כמה לקוחות חדשים תצטרך כדי להגיע ליעד שהגדרת?</label>
             <input type="number" value={form.clients_to_sign} onChange={e => set('clients_to_sign', e.target.value)}
-              className="w-full rounded px-3 py-2.5 text-base"
-              style={{ background: 'rgb(var(--bg-elevated))', border: '1px solid rgba(255,255,255,0.1)', color: 'rgba(255,255,255,0.92)' }}
+              className="w-full px-3 py-2.5 text-base"
+              style={{ background: 'rgb(var(--bg-elevated))', border: '1px solid rgba(255,255,255,0.1)', color: 'rgba(255,255,255,0.92)', borderRadius: 'var(--radius)' }}
               placeholder="6" />
           </div>
           <div>
             <label className="block text-xs font-semibold mb-1.5" style={{ color: 'rgba(255,255,255,0.6)' }}>מהו הפרס שתתן לעצמך כשתגיע ליעד?</label>
             <input type="text" value={form.reward} onChange={e => set('reward', e.target.value)}
-              className="w-full rounded px-3 py-2.5 text-base"
-              style={{ background: 'rgb(var(--bg-elevated))', border: '1px solid rgba(255,255,255,0.1)', color: 'rgba(255,255,255,0.92)' }}
+              className="w-full px-3 py-2.5 text-base"
+              style={{ background: 'rgb(var(--bg-elevated))', border: '1px solid rgba(255,255,255,0.1)', color: 'rgba(255,255,255,0.92)', borderRadius: 'var(--radius)' }}
               placeholder="חופשה, מתנה..." />
           </div>
         </div>
@@ -463,15 +464,15 @@ function WizardModal({ onClose, onSaved, userId, existingQuarters = [] }) {
       {err && <p className="text-base mt-3" style={{ color: 'var(--st-bad)' }}>{err}</p>}
 
       <div className="flex items-center justify-between mt-6 pt-4" style={{ borderTop: '1px solid rgba(255,255,255,0.07)' }}>
-        <button onClick={() => setStep(4)} className="flex items-center gap-1.5 px-4 py-2 rounded text-base font-medium hover:bg-white/10" style={{ color: 'rgba(255,255,255,0.55)' }}>
+        <button onClick={() => setStep(4)} className="flex items-center gap-1.5 px-4 py-2 text-base btn-ghost">
           <ChevronRight size={15} /> חזרה
         </button>
         <span className="text-[11px]" style={{ color: 'rgba(255,255,255,0.3)' }}>שלב 6 מתוך 6</span>
         <button
           onClick={submit}
           disabled={saving}
-          className="flex items-center gap-2 px-5 py-2 rounded text-base font-bold"
-          style={{ background: '#a855f7', color: 'white', opacity: saving ? 0.5 : 1 }}
+          className="flex items-center gap-2 px-5 py-2 text-base"
+          style={{ background: '#a855f7', color: 'white', opacity: saving ? 0.5 : 1, borderRadius: 'var(--radius)', fontWeight: 700 }}
         >
           <Check size={15} />
           {saving ? 'שומר...' : `שלח ${quarterLabel(form.quarter)}`}
@@ -483,14 +484,14 @@ function WizardModal({ onClose, onSaved, userId, existingQuarters = [] }) {
   return (
     <ModalPortal>
     <div className="fixed inset-0 z-50 flex items-start justify-center p-4 overflow-y-auto" style={{ background: 'rgba(0,0,0,0.65)', backdropFilter: 'blur(6px)' }}>
-      <div className="w-full max-w-2xl my-8 rounded p-8" style={{ background: 'rgb(var(--bg-surface))', border: '1px solid rgba(255,255,255,0.1)' }} dir="rtl">
+      <div className="w-full max-w-2xl my-8 p-8" style={{ background: 'rgb(var(--bg-surface))', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 'var(--radius)' }} dir="rtl">
         {/* Modal header */}
         <div className="flex items-center justify-between mb-6">
           <h3 className="text-lg font-bold text-white">
             כרטיסיית אבחון רבעוני
             <span className="mr-2 text-base font-normal" style={{ color: 'rgba(255,255,255,0.4)' }}>· {quarterLabel(form.quarter)}</span>
           </h3>
-          <button onClick={onClose} className="p-1.5 rounded-lg hover:bg-white/10" style={{ color: 'rgba(255,255,255,0.45)' }}><X size={20} /></button>
+          <button onClick={onClose} className="ibtn ibtn-sm" style={{ color: 'rgba(255,255,255,0.45)' }}><X size={20} /></button>
         </div>
         <StepBar current={step} />
         {steps[step]}
@@ -514,7 +515,7 @@ function ReviewRow({ label, value, color }) {
 function ChartTooltip({ active, payload, label }) {
   if (!active || !payload?.length) return null;
   return (
-    <div className="rounded p-3 text-base space-y-1.5" style={{ background: 'rgb(var(--bg-elevated))', border: '1px solid rgba(255,255,255,0.1)', direction: 'rtl' }}>
+    <div className="p-3 text-base space-y-1.5" style={{ background: 'rgb(var(--bg-elevated))', border: '1px solid rgba(255,255,255,0.1)', direction: 'rtl', borderRadius: 'var(--radius)' }}>
       <p className="font-bold text-white mb-2">{quarterLabel(label)}</p>
       {payload.map(p => (
         <div key={p.dataKey} className="flex items-center gap-2">
@@ -543,7 +544,7 @@ function SubmissionDetail({ record, onClose }) {
   return (
     <ModalPortal>
     <div className="fixed inset-0 z-50 flex items-start justify-center p-4 overflow-y-auto" style={{ background: 'rgba(0,0,0,0.65)', backdropFilter: 'blur(6px)' }}>
-      <div className="w-full max-w-2xl my-8 rounded overflow-hidden" style={{ background: 'rgb(var(--bg-surface))', border: '1px solid rgba(255,255,255,0.1)' }} dir="rtl">
+      <div className="w-full max-w-2xl my-8 overflow-hidden" style={{ background: 'rgb(var(--bg-surface))', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 'var(--radius)' }} dir="rtl">
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4" style={{ borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
           <div>
@@ -552,7 +553,7 @@ function SubmissionDetail({ record, onClose }) {
               {new Date(r.created_at).toLocaleDateString('he-IL')}
             </p>
           </div>
-          <button onClick={onClose} className="p-1.5 rounded-lg hover:bg-white/10" style={{ color: 'rgba(255,255,255,0.45)' }}><X size={18} /></button>
+          <button onClick={onClose} className="ibtn ibtn-sm" style={{ color: 'rgba(255,255,255,0.45)' }}><X size={18} /></button>
         </div>
 
         <div className="px-6 py-4 space-y-1">
@@ -655,15 +656,15 @@ export default function QuarterlyScorecard() {
         </div>
         <button
           onClick={() => setShowModal(true)}
-          className="flex items-center gap-2 px-5 py-2.5 rounded text-base font-bold flex-none btn-yellow"
-          style={{ background: 'var(--yellow)', color: 'var(--navy)' }}
+          className="flex items-center gap-2 px-5 py-2.5 text-base flex-none btn-primary"
+          style={{ fontWeight: 700 }}
         >
           <Plus size={16} /> + אבחון חדש
         </button>
       </div>
 
       {/* Chart */}
-      <div className="rounded p-6 space-y-5" style={{ background: 'rgb(var(--bg-surface))', border: '1px solid rgba(255,255,255,0.07)' }}>
+      <div className="p-6 space-y-5" style={{ background: 'rgb(var(--bg-surface))', border: '1px solid rgba(255,255,255,0.07)', borderRadius: 'var(--radius)' }}>
         <div>
           <h2 className="text-lg font-bold text-white">מאמץ לאורך זמן</h2>
           <p className="text-base mt-1" style={{ color: 'rgba(255,255,255,0.4)' }}>ציון עצמי 0–10 כל רבעון.</p>
@@ -674,8 +675,8 @@ export default function QuarterlyScorecard() {
             <p className="text-base" style={{ color: 'rgba(255,255,255,0.4)' }}>עדיין לא ביצעת אבחון רבעוני.</p>
             <button
               onClick={() => setShowModal(true)}
-              className="flex items-center gap-2 px-5 py-2.5 rounded text-base font-bold btn-yellow"
-              style={{ background: 'var(--yellow)', color: 'var(--navy)' }}
+              className="flex items-center gap-2 px-5 py-2.5 text-base btn-primary"
+              style={{ fontWeight: 700 }}
             >
               <Plus size={15} /> התחל את האבחון הראשון שלך
             </button>
@@ -705,8 +706,8 @@ export default function QuarterlyScorecard() {
               <div
                 key={r.id}
                 onClick={() => setDetailRec(r)}
-                className="rounded p-5 cursor-pointer transition-all flex flex-col gap-3"
-                style={{ background: 'rgb(var(--bg-surface))', border: '1px solid rgba(255,255,255,0.07)' }}
+                className="p-5 cursor-pointer transition-all flex flex-col gap-3"
+                style={{ background: 'rgb(var(--bg-surface))', border: '1px solid rgba(255,255,255,0.07)', borderRadius: 'var(--radius)' }}
                 onMouseEnter={e => { e.currentTarget.style.background = 'rgb(var(--bg-elevated))'; e.currentTarget.style.borderColor = 'rgba(255,255,255,0.18)'; }}
                 onMouseLeave={e => { e.currentTarget.style.background = 'rgb(var(--bg-surface))';  e.currentTarget.style.borderColor = 'rgba(255,255,255,0.07)'; }}
               >
