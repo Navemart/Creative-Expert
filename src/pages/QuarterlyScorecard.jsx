@@ -24,7 +24,7 @@ const LEVEL_OPTIONS = [
   { amount: 10000, label: '₪10K', color: 'var(--st-warn)' },
   { amount: 15000, label: '₪15K', color: 'var(--yellow)' },
   { amount: 20000, label: '₪20K', color: 'var(--st-good)' },
-  { amount: 30000, label: '₪30K', color: 'var(--st-good)' },
+  { amount: 30000, label: '₪30K', color: 'var(--blue)' },
 ];
 
 const STEPS = ['רבעון', 'נצחונות', 'כסף', 'מאמץ', 'כיף', 'סקירה'];
