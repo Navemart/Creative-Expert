@@ -194,7 +194,7 @@ function AdminMenu({ uuid, topic, metaData, onMetaUpdate, onDelete, onEditTitle,
 
       {open && (
         <div className="absolute left-0 top-full mt-1 overflow-visible z-30 shadow-2xl"
-          style={{ background: 'rgb(var(--bg-elevated))', border: '1px solid rgba(255,255,255,0.1)', minWidth: 160 }}>
+          style={{ background: 'rgb(var(--bg-elevated))', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 'var(--radius)', minWidth: 160 }}>
           <button onClick={() => { setOpen(false); onEditTitle(); }}
             className="w-full flex items-center gap-2 px-3 py-2 text-xs text-right hover:opacity-70 transition-opacity"
             style={{ color: 'rgba(255,255,255,0.7)' }}>
@@ -314,7 +314,7 @@ function RecordingRow({ meeting, metaData = {}, onMetaUpdate, onDelete, isAdmin,
                 onChange={e => setInputVal(e.target.value)}
                 onKeyDown={e => { if (e.key==='Enter') saveTitle(); if (e.key==='Escape') setEditing(null); }}
                 className="flex-1 min-w-0 px-2 py-1 font-semibold text-white"
-                style={{ fontSize: 17, background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(253,211,36,0.4)', outline: 'none' }}
+                style={{ fontSize: 17, background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(253,211,36,0.4)', borderRadius: 'var(--radius)', outline: 'none' }}
                 dir="rtl" />
               <button onClick={saveTitle} disabled={saving}><Check size={14} style={{ color: 'var(--yellow)' }} /></button>
               <button onClick={() => setEditing(null)}><X size={14} style={{ color: 'rgba(255,255,255,0.4)' }} /></button>
@@ -334,8 +334,8 @@ function RecordingRow({ meeting, metaData = {}, onMetaUpdate, onDelete, isAdmin,
             {/* Watch button */}
             {watchUrl && (
               <a href={watchUrl} target="_blank" rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 px-3 transition hover:opacity-85"
-                style={{ background: 'var(--yellow)', color: 'var(--navy)', fontSize: 13, fontWeight: 600, height: 32 }}>
+                className="btn-primary inline-flex items-center gap-1.5 px-3 hover:opacity-85"
+                style={{ fontSize: 13, height: 32 }}>
                 הקלטה <ExternalLink size={11} color="var(--navy)" />
               </a>
             )}
@@ -345,7 +345,7 @@ function RecordingRow({ meeting, metaData = {}, onMetaUpdate, onDelete, isAdmin,
               <div key={idx} className="flex items-center gap-1">
                 <a href={att.url} target="_blank" rel="noopener noreferrer"
                   className="inline-flex items-center gap-1.5 px-3 transition hover:opacity-85"
-                  style={{ background: 'rgba(255,255,255,0.08)', color: 'var(--gray)', border: '1px solid rgba(255,255,255,0.14)', fontSize: 13, fontWeight: 600, height: 32 }}>
+                  style={{ background: 'rgba(255,255,255,0.08)', color: 'var(--gray)', border: '1px solid rgba(255,255,255,0.14)', borderRadius: 'var(--radius)', fontSize: 13, fontWeight: 600, height: 32 }}>
                   <Link size={11} /> {att.name}
                 </a>
                 {isAdmin && (
@@ -363,12 +363,12 @@ function RecordingRow({ meeting, metaData = {}, onMetaUpdate, onDelete, isAdmin,
                 <input autoFocus value={linkName} onChange={e => setLinkName(e.target.value)}
                   placeholder="שם" dir="rtl"
                   className="px-2 py-1 text-xs text-white"
-                  style={{ background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(255,255,255,0.15)', outline: 'none', width: 90 }} />
+                  style={{ background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(255,255,255,0.15)', borderRadius: 'var(--radius)', outline: 'none', width: 90 }} />
                 <input value={inputVal} onChange={e => setInputVal(e.target.value)}
                   onKeyDown={e => { if (e.key==='Enter') addLink(); if (e.key==='Escape') { setEditing(null); setInputVal(''); setLinkName(''); } }}
                   placeholder="https://..." dir="ltr"
                   className="px-2 py-1 text-xs text-white"
-                  style={{ background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(255,255,255,0.15)', outline: 'none', width: 160 }} />
+                  style={{ background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(255,255,255,0.15)', borderRadius: 'var(--radius)', outline: 'none', width: 160 }} />
                 <button onClick={addLink} disabled={saving}><Check size={13} style={{ color: 'var(--yellow)' }} /></button>
                 <button onClick={() => { setEditing(null); setInputVal(''); setLinkName(''); }}>
                   <X size={13} style={{ color: 'rgba(255,255,255,0.4)' }} />
@@ -429,7 +429,7 @@ function RecordingRow({ meeting, metaData = {}, onMetaUpdate, onDelete, isAdmin,
       {aiOpen && aiSummary && (
         <div className="pb-4" style={{ paddingRight: 68, paddingLeft: 8 }}>
           <div className="p-3 text-xs leading-relaxed whitespace-pre-wrap"
-            style={{ background: 'rgba(253,230,138,0.04)', border: '1px solid rgba(253,230,138,0.1)', color: 'rgba(255,255,255,0.7)' }}
+            style={{ background: 'rgba(253,230,138,0.04)', border: '1px solid rgba(253,230,138,0.1)', borderRadius: 'var(--radius)', color: 'rgba(255,255,255,0.7)' }}
             dir="rtl">
             {aiSummary}
           </div>
@@ -684,8 +684,8 @@ export default function ZoomRecordings() {
                           </p>}
                           {m.join_url && (
                             <a href={m.join_url} target="_blank" rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1.5 px-3 transition hover:opacity-85"
-                              style={{ background: 'var(--yellow)', color: 'var(--navy)', fontSize: 13, fontWeight: 600, height: 32 }}>
+                              className="btn-primary inline-flex items-center gap-1.5 px-3 hover:opacity-85"
+                              style={{ fontSize: 13, height: 32 }}>
                               הצטרף <ExternalLink size={11} color="var(--navy)" />
                             </a>
                           )}
@@ -745,7 +745,7 @@ export default function ZoomRecordings() {
                 </button>
                 {catDropOpen && (
                   <div className="absolute top-full mt-1.5 overflow-hidden shadow-2xl z-20"
-                    style={{ background: 'rgb(var(--bg-elevated))', border: '1px solid rgba(255,255,255,0.1)', minWidth: 160, right: 0 }}>
+                    style={{ background: 'rgb(var(--bg-elevated))', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 'var(--radius)', minWidth: 160, right: 0 }}>
                     {[{ id: 'all', label: 'כל הקטגוריות' }, ...CATEGORIES].map(c => (
                       <button key={c.id} onClick={() => { setCatFilter(c.id); setCatDropOpen(false); }}
                         className="w-full text-right px-3 py-2 text-xs transition hover:opacity-80"
@@ -781,7 +781,7 @@ export default function ZoomRecordings() {
                 </button>
                 {sortDropOpen && (
                   <div className="absolute top-full mt-1.5 overflow-hidden shadow-2xl z-20"
-                    style={{ background: 'rgb(var(--bg-elevated))', border: '1px solid rgba(255,255,255,0.1)', minWidth: 150, right: 0 }}>
+                    style={{ background: 'rgb(var(--bg-elevated))', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 'var(--radius)', minWidth: 150, right: 0 }}>
                     {[{ v: 'desc', l: 'מהחדש לישן' }, { v: 'asc', l: 'מהישן לחדש' }].map(opt => (
                       <button key={opt.v} onClick={() => { setSortOrder(opt.v); setSortDropOpen(false); }}
                         className="w-full text-right px-3 py-2 text-xs transition hover:opacity-80"
