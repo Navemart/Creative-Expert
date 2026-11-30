@@ -19,7 +19,27 @@
   font-display: swap;
 }
 
-/* כל הטקסט — FB Alfi */
+/* FB Alfi — override לאותיות לטיניות בלבד עם Narkiss Block */
+/* הדפדפן יבחר: Narkiss לאנגלית (unicode-range לטיני), FB Alfi לעברית */
+@font-face {
+  font-family: 'FB Alfi';
+  src: url('/NarkissBlock-Regular.otf') format('opentype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0020-U+007E, U+00A0-U+00FF, U+0100-U+024F;
+}
+
+@font-face {
+  font-family: 'FB Alfi';
+  src: url('/NarkissBlock-Semibold.otf') format('opentype');
+  font-weight: 600 900;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0020-U+007E, U+00A0-U+00FF, U+0100-U+024F;
+}
+
+/* כל הטקסט — FB Alfi (עברית: קובץ FbAlfi, אנגלית: קובץ Narkiss לפי unicode-range) */
 html, body, h1, h2, h3, h4, h5, h6, p, span, button, input, textarea, a, li, div {
   font-family: 'FB Alfi', 'Assistant', 'Arial Hebrew', sans-serif;
 }

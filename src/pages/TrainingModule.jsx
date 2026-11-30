@@ -409,13 +409,13 @@ function LessonEditModal({ lesson, moduleKey, sections, onClose, onSaved }) {
       {multiline ? (
         <textarea value={draft[key]} onChange={e => setDraft(d => ({ ...d, [key]: e.target.value }))}
           placeholder={placeholder} dir={ltr ? 'ltr' : 'rtl'} rows={4}
-          className="w-full rounded-lg px-3 py-2 text-sm text-white outline-none resize-none"
-          style={{ background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(255,255,255,0.12)' }} />
+          className="w-full px-3 py-2 text-sm text-white outline-none resize-none"
+          style={{ borderRadius: 'var(--radius)', background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(255,255,255,0.12)' }} />
       ) : (
         <input value={draft[key]} onChange={e => setDraft(d => ({ ...d, [key]: e.target.value }))}
           placeholder={placeholder} dir={ltr ? 'ltr' : 'rtl'}
-          className="w-full rounded-lg px-3 py-2 text-sm text-white outline-none"
-          style={{ background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(255,255,255,0.12)' }} />
+          className="w-full px-3 py-2 text-sm text-white outline-none"
+          style={{ borderRadius: 'var(--radius)', background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(255,255,255,0.12)' }} />
       )}
     </div>
   );
@@ -425,8 +425,8 @@ function LessonEditModal({ lesson, moduleKey, sections, onClose, onSaved }) {
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4"
       style={{ background: 'rgba(0,0,0,0.65)' }}
       onClick={e => e.target === e.currentTarget && onClose()}>
-      <div className="w-full max-w-lg rounded p-6 space-y-4" dir="rtl"
-        style={{ background: 'rgb(var(--bg-surface))', border: '1px solid rgba(255,255,255,0.12)', maxHeight: '90vh', overflowY: 'auto' }}>
+      <div className="w-full max-w-lg p-6 space-y-4" dir="rtl"
+        style={{ borderRadius: 'var(--radius)', background: 'rgb(var(--bg-surface))', border: '1px solid rgba(255,255,255,0.12)', maxHeight: '90vh', overflowY: 'auto' }}>
         <div className="flex items-center justify-between mb-2">
           <h2 className="text-lg font-bold text-white">עריכת שיעור</h2>
           <button onClick={onClose} className="text-sm" style={{ color: 'rgba(255,255,255,0.4)' }}>✕</button>
@@ -437,8 +437,8 @@ function LessonEditModal({ lesson, moduleKey, sections, onClose, onSaved }) {
           <input value={draft.section_title}
             onChange={e => setDraft(d => ({ ...d, section_title: e.target.value }))}
             list="sections-list" placeholder="שם הפרק (אופציונלי)"
-            className="w-full rounded-lg px-3 py-2 text-sm text-white outline-none"
-            style={{ background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(255,255,255,0.12)' }} />
+            className="w-full px-3 py-2 text-sm text-white outline-none"
+            style={{ borderRadius: 'var(--radius)', background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(255,255,255,0.12)' }} />
           <datalist id="sections-list">
             {sections.map(s => <option key={s} value={s} />)}
           </datalist>
@@ -448,7 +448,7 @@ function LessonEditModal({ lesson, moduleKey, sections, onClose, onSaved }) {
         {field('transcript', 'תמלול', 'הכנס תמלול כאן...', true)}
 
         {/* Draft toggle */}
-        <div className="flex items-center gap-3 py-2 px-3 rounded-lg" style={{ background: draft.is_draft ? 'rgba(253,211,36,0.08)' : 'rgba(255,255,255,0.04)', border: `1px solid ${draft.is_draft ? 'rgba(253,211,36,0.25)' : 'rgba(255,255,255,0.08)'}` }}>
+        <div className="flex items-center gap-3 py-2 px-3" style={{ borderRadius: 'var(--radius)', background: draft.is_draft ? 'rgba(253,211,36,0.08)' : 'rgba(255,255,255,0.04)', border: `1px solid ${draft.is_draft ? 'rgba(253,211,36,0.25)' : 'rgba(255,255,255,0.08)'}` }}>
           <EyeOff size={15} style={{ color: draft.is_draft ? 'var(--yellow)' : 'rgba(255,255,255,0.3)', flexShrink: 0 }} />
           <div className="flex-1">
             <div className="text-sm font-medium" style={{ color: draft.is_draft ? 'var(--yellow)' : 'rgba(255,255,255,0.75)' }}>
@@ -458,19 +458,20 @@ function LessonEditModal({ lesson, moduleKey, sections, onClose, onSaved }) {
           <button
             type="button"
             onClick={() => setDraft(d => ({ ...d, is_draft: !d.is_draft }))}
-            className="text-xs px-3 py-1 rounded-lg font-semibold"
-            style={{ background: draft.is_draft ? 'rgba(253,211,36,0.2)' : 'rgba(255,255,255,0.1)', color: draft.is_draft ? 'var(--yellow)' : 'rgba(255,255,255,0.6)' }}>
+            className="text-xs px-3 py-1"
+            style={{ borderRadius: 'var(--radius)', fontWeight: 600, background: draft.is_draft ? 'rgba(253,211,36,0.2)' : 'rgba(255,255,255,0.1)', color: draft.is_draft ? 'var(--yellow)' : 'rgba(255,255,255,0.6)' }}>
             {draft.is_draft ? 'פרסם' : 'שמור כטיוטה'}
           </button>
         </div>
 
         <div className="flex gap-2 pt-2">
           <button onClick={save} disabled={saving}
-            className="flex items-center gap-1.5 rounded px-4 py-2 text-sm font-semibold disabled:opacity-50 btn-primary">
+            className="flex items-center gap-1.5 px-4 py-2 text-sm disabled:opacity-50 btn-primary"
+            style={{ fontWeight: 600 }}>
             {saving ? <Loader size={13} className="animate-spin" /> : <></>} שמור שינויים
           </button>
-          <button onClick={onClose} className="rounded px-4 py-2 text-sm"
-            style={{ color: 'rgba(255,255,255,0.4)' }}>ביטול</button>
+          <button onClick={onClose} className="px-4 py-2 text-sm"
+            style={{ borderRadius: 'var(--radius)', color: 'rgba(255,255,255,0.4)' }}>ביטול</button>
         </div>
       </div>
     </div>
@@ -663,8 +664,8 @@ function SectionList({ lessons, done, moduleKey, onToggle, isAdmin, onEdit, onDe
                         ⋯
                       </button>
                       {sectionMenu === section && (
-                        <div className="absolute left-0 top-full z-30 rounded shadow-xl py-1"
-                          style={{ background: 'rgb(var(--bg-chrome))', border: '1px solid rgba(255,255,255,0.12)', minWidth: 160 }}>
+                        <div className="absolute left-0 top-full z-30 shadow-xl py-1"
+                          style={{ borderRadius: 'var(--radius)', background: 'rgb(var(--bg-chrome))', border: '1px solid rgba(255,255,255,0.12)', minWidth: 160 }}>
                           <AdminMenuItem icon={<Pencil size={12} />} label="שנה שם" onClick={() => { setSectionMenu(null); setRenameDraft(section); setRenamingSection(section); }} />
                           {namedIdx > 0 && (
                             <AdminMenuItem icon={<ChevronUp size={12} />} label="הזז למעלה" onClick={() => { setSectionMenu(null); onMoveSection(section, -1); }} />
@@ -890,8 +891,8 @@ function LessonRow({ lesson, index, moduleKey, completed, onToggle, isAdmin, isD
             ⋯
           </button>
           {menuOpen && (
-            <div className="absolute left-0 top-full z-30 rounded shadow-xl py-1"
-              style={{ background: 'rgb(var(--bg-chrome))', border: '1px solid rgba(255,255,255,0.12)', minWidth: 160 }}>
+            <div className="absolute left-0 top-full z-30 shadow-xl py-1"
+              style={{ borderRadius: 'var(--radius)', background: 'rgb(var(--bg-chrome))', border: '1px solid rgba(255,255,255,0.12)', minWidth: 160 }}>
               <AdminMenuItem icon={<Pencil size={12} />} label="ערוך כותרת" onClick={() => { setMenuOpen(false); setTitleDraft(lesson.title); setEditingTitle(true); }} />
               <AdminMenuItem icon={<Pencil size={12} />} label="ערוך שיעור" onClick={() => { setMenuOpen(false); onEdit(lesson); }} />
               <AdminMenuItem icon={<Copy size={12} />} label="שכפל" onClick={() => { setMenuOpen(false); onDuplicate(lesson); }} />

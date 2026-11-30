@@ -129,8 +129,8 @@ function RichToolbar({ editorRef, activeImgWrapperRef, onSave, saving }) {
   const sep = <div className="w-px h-4 mx-0.5 flex-none" style={{ background: 'rgba(255,255,255,0.1)' }} />;
   const btn = (onMD, children, title) => (
     <button title={title} onMouseDown={e => { e.preventDefault(); onMD(); }}
-      className="w-7 h-7 rounded flex items-center justify-center transition-colors hover:bg-white/10 flex-none"
-      style={{ color: 'rgba(255,255,255,0.65)' }}>
+      className="w-7 h-7 flex items-center justify-center transition-colors hover:bg-white/10 flex-none"
+      style={{ borderRadius: 'var(--radius)', color: 'rgba(255,255,255,0.65)' }}>
       {children}
     </button>
   );
@@ -138,10 +138,10 @@ function RichToolbar({ editorRef, activeImgWrapperRef, onSave, saving }) {
   return (
     <div className="flex items-center flex-wrap gap-0.5 px-2 py-1.5 flex-none"
       style={{ borderBottom: '1px solid rgba(255,255,255,0.07)', background: 'rgba(15,15,25,0.97)' }}>
-      {btn(() => exec('bold'),   <span className="font-bold text-sm">B</span>,  'מודגש')}
+      {btn(() => exec('bold'),   <span className="text-sm" style={{ fontWeight: 700 }}>B</span>,  'מודגש')}
       {btn(() => exec('italic'), <span className="italic text-sm">I</span>,     'נטוי')}
       {sep}
-      {btn(() => exec('formatBlock', '<h3>'), <span className="text-xs font-black">H3</span>, 'כותרת')}
+      {btn(() => exec('formatBlock', '<h3>'), <span className="text-xs" style={{ fontWeight: 900 }}>H3</span>, 'כותרת')}
       {btn(() => exec('formatBlock', '<p>'),  <span className="text-xs">¶</span>,              'פסקה רגילה')}
       {sep}
       {btn(() => exec('insertUnorderedList'), <List size={14} />,        'רשימה')}
@@ -155,8 +155,8 @@ function RichToolbar({ editorRef, activeImgWrapperRef, onSave, saving }) {
         {[['S',25],['M',50],['L',75],['⬜',100]].map(([label, pct]) => (
           <button key={pct} title={`${pct}%`}
             onMouseDown={e => { e.preventDefault(); resizeImg(pct); }}
-            className="h-7 px-1.5 rounded text-xs font-bold transition-colors hover:bg-white/10 flex-none"
-            style={{ color: 'rgba(255,255,255,0.65)', minWidth: 22 }}>
+            className="h-7 px-1.5 text-xs transition-colors hover:bg-white/10 flex-none"
+            style={{ borderRadius: 'var(--radius)', fontWeight: 700, color: 'rgba(255,255,255,0.65)', minWidth: 22 }}>
             {label}
           </button>
         ))}
@@ -166,21 +166,23 @@ function RichToolbar({ editorRef, activeImgWrapperRef, onSave, saving }) {
       {btn(() => fileInputRef.current?.click(), <ImagePlus size={14} />, 'הוסף תמונה')}
       <div className="relative flex-none">
         <button onClick={() => setEmojiOpen(o => !o)}
-          className="w-7 h-7 rounded flex items-center justify-center text-base transition-colors hover:bg-white/10">😊</button>
+          className="w-7 h-7 flex items-center justify-center text-base transition-colors hover:bg-white/10"
+          style={{ borderRadius: 'var(--radius)' }}>😊</button>
         {emojiOpen && (
-          <div className="absolute top-full mt-1 z-50 rounded p-2 grid gap-1"
-            style={{ gridTemplateColumns: 'repeat(5,1fr)', background: 'rgba(25,25,35,0.98)', border: '1px solid rgba(255,255,255,0.12)', left: 0, minWidth: 160 }}>
+          <div className="absolute top-full mt-1 z-50 p-2 grid gap-1"
+            style={{ borderRadius: 'var(--radius)', gridTemplateColumns: 'repeat(5,1fr)', background: 'rgba(25,25,35,0.98)', border: '1px solid rgba(255,255,255,0.12)', left: 0, minWidth: 160 }}>
             {QUICK_EMOJIS.map(e => (
               <button key={e} onMouseDown={ev => { ev.preventDefault(); insertEmoji(e); }}
-                className="w-7 h-7 rounded flex items-center justify-center text-base hover:bg-white/10 transition-colors">{e}</button>
+                className="w-7 h-7 flex items-center justify-center text-base hover:bg-white/10 transition-colors"
+              style={{ borderRadius: 'var(--radius)' }}>{e}</button>
             ))}
           </div>
         )}
       </div>
       <div className="flex-1" />
       <button onClick={onSave} disabled={saving}
-        className="flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-semibold transition-opacity hover:opacity-80 disabled:opacity-50 flex-none"
-        style={{ background: 'rgba(99,204,89,0.15)', border: '1px solid rgba(99,204,89,0.3)', color: 'var(--st-good)' }}>
+        className="flex items-center gap-1.5 px-2.5 py-1 text-xs transition-opacity hover:opacity-80 disabled:opacity-50 flex-none"
+        style={{ borderRadius: 'var(--radius)', fontWeight: 600, background: 'rgba(99,204,89,0.15)', border: '1px solid rgba(99,204,89,0.3)', color: 'var(--st-good)' }}>
         {saving ? <Loader size={11} className="animate-spin" /> : <Save size={11} />} שמור
       </button>
     </div>
@@ -231,8 +233,9 @@ function NotesPanel({ lessonId, userId }) {
         onChange={onChange}
         placeholder="מה חשוב לך לזכור מהשיעור הזה?"
         dir="rtl"
-        className="w-full rounded p-3 text-sm leading-relaxed outline-none resize-none transition-colors"
+        className="w-full p-3 text-sm leading-relaxed outline-none resize-none transition-colors"
         style={{
+          borderRadius: 'var(--radius)',
           minHeight: 140,
           background: 'rgba(255,255,255,0.04)',
           border: '1px solid rgba(255,255,255,0.1)',
@@ -354,11 +357,11 @@ function ResourcesPanel({ lesson, resources, isAdmin, lessonId, onResourcesChang
         const ks = getKindStyle(r.kind);
         const isEditing = editingId === r.id;
         return (
-          <div key={r.id} className="group flex items-center gap-3 p-3 rounded transition-all cursor-pointer"
-            style={{ background: 'rgb(var(--bg-elevated))', border: `1px solid ${isEditing ? 'rgba(255,255,255,0.2)' : 'rgba(255,255,255,0.08)'}` }}
+          <div key={r.id} className="group flex items-center gap-3 p-3 transition-all cursor-pointer"
+            style={{ borderRadius: 'var(--radius)', background: 'rgb(var(--bg-elevated))', border: `1px solid ${isEditing ? 'rgba(255,255,255,0.2)' : 'rgba(255,255,255,0.08)'}` }}
             onClick={e => { if (!isEditing && !r.uploading && r.file_url) { e.stopPropagation(); window.open(r.file_url, '_blank', 'noopener,noreferrer'); } }}>
-            <div className="w-8 h-8 rounded-lg flex items-center justify-center flex-none"
-              style={{ background: ks.bg, color: ks.color }}>
+            <div className="w-8 h-8 flex items-center justify-center flex-none"
+              style={{ borderRadius: 'var(--radius)', background: ks.bg, color: ks.color }}>
               {r.uploading ? <Loader size={14} className="animate-spin" style={{ color: ks.color }} /> : getFileIcon(r.kind, 14)}
             </div>
             <div className="flex-1 min-w-0">
@@ -406,8 +409,8 @@ function ResourcesPanel({ lesson, resources, isAdmin, lessonId, onResourcesChang
       {/* Admin toggle button */}
       {isAdmin && (
         <button onClick={() => { setShowAdd(v => !v); setShowLinkForm(false); }}
-          className="flex items-center gap-2 self-start rounded-lg px-3 py-1.5 text-xs transition-all hover:opacity-80"
-          style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', color: 'rgba(255,255,255,0.4)' }}>
+          className="flex items-center gap-2 self-start px-3 py-1.5 text-xs transition-all hover:opacity-80"
+          style={{ borderRadius: 'var(--radius)', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', color: 'rgba(255,255,255,0.4)' }}>
           <Plus size={12} style={{ transform: showAdd ? 'rotate(45deg)' : 'none', transition: 'transform 0.15s' }} />
           {showAdd ? 'סגור' : 'הוסף משאב'}
         </button>
@@ -415,7 +418,7 @@ function ResourcesPanel({ lesson, resources, isAdmin, lessonId, onResourcesChang
 
       {/* Admin add controls — collapsible */}
       {isAdmin && showAdd && (
-        <div className="flex flex-col gap-2 rounded p-3" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)' }}>
+        <div className="flex flex-col gap-2 p-3" style={{ borderRadius: 'var(--radius)', background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)' }}>
 
           {/* Drop zone */}
           <div
@@ -423,8 +426,9 @@ function ResourcesPanel({ lesson, resources, isAdmin, lessonId, onResourcesChang
             onDragLeave={() => setDragOver(false)}
             onDrop={e => { e.preventDefault(); setDragOver(false); const f = e.dataTransfer.files[0]; if (f) uploadFile(f); }}
             onClick={() => fileInputRef.current?.click()}
-            className="flex flex-col items-center justify-center gap-2 rounded cursor-pointer transition-all py-5"
+            className="flex flex-col items-center justify-center gap-2 cursor-pointer transition-all py-5"
             style={{
+              borderRadius: 'var(--radius)',
               border: `2px dashed ${dragOver ? 'var(--yellow)' : 'rgba(255,255,255,0.12)'}`,
               background: dragOver ? 'rgba(253,211,36,0.06)' : 'transparent',
               color: dragOver ? 'var(--yellow)' : 'rgba(255,255,255,0.3)',
@@ -442,27 +446,27 @@ function ResourcesPanel({ lesson, resources, isAdmin, lessonId, onResourcesChang
             <div className="flex flex-col gap-2">
               <input value={linkDraft.label} onChange={e => setLinkDraft(d => ({ ...d, label: e.target.value }))}
                 placeholder="שם הקישור" dir="rtl" autoFocus
-                className="rounded-lg px-3 py-2 text-sm text-white outline-none"
-                style={{ background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(255,255,255,0.12)' }} />
+                className="px-3 py-2 text-sm text-white outline-none"
+                style={{ borderRadius: 'var(--radius)', background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(255,255,255,0.12)' }} />
               <input value={linkDraft.url} onChange={e => setLinkDraft(d => ({ ...d, url: e.target.value }))}
                 placeholder="https://..." dir="ltr"
                 onKeyDown={e => e.key === 'Enter' && addLink()}
-                className="rounded-lg px-3 py-2 text-sm text-white outline-none"
-                style={{ background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(255,255,255,0.12)' }} />
+                className="px-3 py-2 text-sm text-white outline-none"
+                style={{ borderRadius: 'var(--radius)', background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(255,255,255,0.12)' }} />
               <div className="flex gap-2">
                 <button onClick={addLink} disabled={addingLink || !linkDraft.label || !linkDraft.url}
-                  className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold disabled:opacity-40"
-                  style={{ background: 'rgba(44,46,67,0.6)', border: '1px solid rgba(99,102,241,0.4)', color: 'var(--gray)' }}>
+                  className="flex items-center gap-1.5 px-3 py-1.5 text-sm disabled:opacity-40"
+                  style={{ borderRadius: 'var(--radius)', fontWeight: 600, background: 'rgba(44,46,67,0.6)', border: '1px solid rgba(99,102,241,0.4)', color: 'var(--gray)' }}>
                   {addingLink ? <Loader size={12} className="animate-spin" /> : <Check size={12} />} הוסף
                 </button>
-                <button onClick={() => setShowLinkForm(false)} className="rounded-lg px-3 py-1.5 text-sm"
-                  style={{ color: 'rgba(255,255,255,0.35)' }}>ביטול</button>
+                <button onClick={() => setShowLinkForm(false)} className="px-3 py-1.5 text-sm"
+                  style={{ borderRadius: 'var(--radius)', color: 'rgba(255,255,255,0.35)' }}>ביטול</button>
               </div>
             </div>
           ) : (
             <button onClick={() => setShowLinkForm(true)}
-              className="flex items-center gap-2 rounded px-3 py-2.5 text-sm transition-all hover:opacity-80"
-              style={{ background: 'rgba(44,46,67,0.4)', border: '1px solid rgba(99,102,241,0.2)', color: 'var(--gray)' }}>
+              className="flex items-center gap-2 px-3 py-2.5 text-sm transition-all hover:opacity-80"
+              style={{ borderRadius: 'var(--radius)', background: 'rgba(44,46,67,0.4)', border: '1px solid rgba(99,102,241,0.2)', color: 'var(--gray)' }}>
               <Globe size={14} /> הוסף קישור
             </button>
           )}
@@ -748,12 +752,12 @@ export default function TrainingLesson() {
               onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); saveLessonTitle(); } if (e.key === 'Escape') setTitleEditing(false); }}
               onBlur={saveLessonTitle}
               dir="rtl"
-              className="w-full text-[22px] font-bold text-white leading-snug bg-transparent outline-none mb-1"
-              style={{ borderBottom: '1px solid var(--yellow)', paddingBottom: 1 }}
+              className="w-full text-[22px] leading-snug bg-transparent outline-none mb-1"
+              style={{ fontWeight: 700, color: 'white', borderBottom: '1px solid var(--yellow)', paddingBottom: 1 }}
             />
           ) : (
             <div className="flex items-center gap-2 group mb-1">
-              <h1 className="text-[22px] font-bold text-white leading-snug">
+              <h1 className="text-[22px] leading-snug" style={{ fontWeight: 700, color: 'white' }}>
                 {stripNum(lesson.title)}
               </h1>
               {isAdmin && (
@@ -784,24 +788,24 @@ export default function TrainingLesson() {
         <div className="flex items-center gap-2 flex-none">
           {isAdmin && (
             <button onClick={() => { setResDraft({ loom_url: lesson.loom_url || '', resource_url: '', resource_label: '', duration_text: lesson.duration_text || '' }); setResEditing(v => !v); }}
-              className="flex items-center gap-1.5 rounded px-3 py-2.5 text-sm transition-all hover:opacity-80"
-              style={{ background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.1)', color: 'rgba(255,255,255,0.45)' }}>
+              className="flex items-center gap-1.5 px-3 py-2.5 text-sm transition-all hover:opacity-80"
+              style={{ borderRadius: 'var(--radius)', background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.1)', color: 'rgba(255,255,255,0.45)' }}>
               <Pencil size={13} /> ערוך סרטון
             </button>
           )}
           {/* Complete button */}
           <button onClick={toggleComplete} disabled={toggling}
-            className="flex items-center gap-2 rounded px-4 py-2.5 text-sm font-semibold transition-all disabled:opacity-50"
-            style={completed
+            className="flex items-center gap-2 px-4 py-2.5 text-sm transition-all disabled:opacity-50"
+            style={{ borderRadius: 'var(--radius)', fontWeight: 600, ...(completed
               ? { background: 'rgba(22,163,74,0.18)', border: '1px solid rgba(99,204,89,0.45)', color: 'var(--st-good)' }
-              : { background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.15)', color: 'rgba(255,255,255,0.75)' }}>
+              : { background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.15)', color: 'rgba(255,255,255,0.75)' }) }}>
             {toggling ? <Loader size={14} className="animate-spin" /> : completed ? <CheckCircle2 size={14} /> : <Circle size={14} />}
-            {completed ? 'הושלם ✓' : 'סמן כהושלם'}
+            {completed ? 'הושלם' : 'סמן כהושלם'}
           </button>
           {/* Back */}
           <button onClick={() => navigate(`/training/${moduleKey}`)}
-            className="flex items-center gap-2 rounded px-4 py-2.5 text-sm font-medium transition-all hover:opacity-80"
-            style={{ background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.1)', color: 'rgba(255,255,255,0.65)' }}>
+            className="flex items-center gap-2 px-4 py-2.5 text-sm transition-all hover:opacity-80"
+            style={{ borderRadius: 'var(--radius)', fontWeight: 500, background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.1)', color: 'rgba(255,255,255,0.65)' }}>
             <ChevronRight size={15} className="rotate-180 flex-none" />
             חזרה
           </button>
@@ -810,17 +814,17 @@ export default function TrainingLesson() {
 
       {/* ── Resource/Loom edit panel ── */}
       {resEditing && (
-        <div className="rounded p-4 mb-3 space-y-3"
-          style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.1)' }}>
-          <p className="text-xs font-semibold" style={{ color: 'rgba(255,255,255,0.35)' }}>סרטון</p>
+        <div className="p-4 mb-3 space-y-3"
+          style={{ borderRadius: 'var(--radius)', background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.1)' }}>
+          <p className="text-xs" style={{ fontWeight: 600, color: 'rgba(255,255,255,0.35)' }}>סרטון</p>
           <div>
             <label className="text-xs mb-1 block" style={{ color: 'rgba(255,255,255,0.4)' }}>קישור סרטון</label>
             <input value={resDraft.loom_url}
               onChange={e => setResDraft(d => ({ ...d, loom_url: e.target.value }))}
               onBlur={e => fetchYtDuration(e.target.value)}
               placeholder="YouTube / Loom / Vimeo..." dir="ltr"
-              className="w-full rounded-lg px-3 py-2 text-sm text-white outline-none"
-              style={{ background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(255,255,255,0.12)' }} />
+              className="w-full px-3 py-2 text-sm text-white outline-none"
+              style={{ borderRadius: 'var(--radius)', background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(255,255,255,0.12)' }} />
           </div>
           <div>
             <label className="text-xs mb-1 flex items-center gap-1.5" style={{ color: 'rgba(255,255,255,0.4)' }}>
@@ -830,17 +834,17 @@ export default function TrainingLesson() {
             <input value={resDraft.duration_text}
               onChange={e => setResDraft(d => ({ ...d, duration_text: e.target.value }))}
               placeholder="06:31" dir="ltr"
-              className="w-full rounded-lg px-3 py-2 text-sm text-white outline-none"
-              style={{ background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(255,255,255,0.12)' }} />
+              className="w-full px-3 py-2 text-sm text-white outline-none"
+              style={{ borderRadius: 'var(--radius)', background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(255,255,255,0.12)' }} />
           </div>
           <div className="flex gap-2 pt-1">
             <button onClick={saveResEdit} disabled={resSaving}
-              className="flex items-center gap-1.5 rounded-lg px-4 py-2 text-sm font-semibold disabled:opacity-50"
-              style={{ background: 'rgba(99,204,89,0.2)', border: '1px solid rgba(99,204,89,0.4)', color: 'var(--st-good)' }}>
+              className="flex items-center gap-1.5 px-4 py-2 text-sm disabled:opacity-50"
+              style={{ borderRadius: 'var(--radius)', fontWeight: 600, background: 'rgba(99,204,89,0.2)', border: '1px solid rgba(99,204,89,0.4)', color: 'var(--st-good)' }}>
               {resSaving ? <Loader size={13} className="animate-spin" /> : <Check size={13} />} שמור
             </button>
-            <button onClick={() => setResEditing(false)} className="rounded-lg px-3 py-2 text-sm"
-              style={{ color: 'rgba(255,255,255,0.4)' }}>סגור</button>
+            <button onClick={() => setResEditing(false)} className="px-3 py-2 text-sm"
+              style={{ borderRadius: 'var(--radius)', color: 'rgba(255,255,255,0.4)' }}>סגור</button>
           </div>
         </div>
       )}
@@ -854,8 +858,8 @@ export default function TrainingLesson() {
       }} className="lg:![grid-template-columns:minmax(0,58fr)_minmax(0,42fr)]">
 
         {/* ── Video column ── */}
-        <div className="rounded min-w-0"
-          style={{ border: '1px solid rgba(255,255,255,0.09)', background: 'rgb(var(--bg-surface))' }}>
+        <div className="min-w-0"
+          style={{ borderRadius: 'var(--radius)', border: '1px solid rgba(255,255,255,0.09)', background: 'rgb(var(--bg-surface))' }}>
 
           {/* 16:9 video */}
           <div className="relative w-full rounded-t-xl overflow-hidden" style={{ paddingBottom: '56.25%' }}>
@@ -889,7 +893,8 @@ export default function TrainingLesson() {
                     {lesson.content_md ? 'תוכן השיעור' : 'אין תוכן עדיין'}
                   </span>
                   <button onClick={() => setContentEditing(true)}
-                    className="flex items-center gap-1.5 text-xs rounded-lg px-2 py-1 transition-opacity hover:opacity-70"
+                    className="flex items-center gap-1.5 text-xs px-2 py-1 transition-opacity hover:opacity-70"
+                    style={{ borderRadius: 'var(--radius)' }}
                     style={{ color: 'rgba(255,255,255,0.3)' }}>
                     <Pencil size={11} /> ערוך תוכן
                   </button>
@@ -931,8 +936,8 @@ export default function TrainingLesson() {
         <div className="flex flex-col min-w-0" style={{ gap: 12 }}>
 
           {/* Card 1: Tabs + content */}
-          <div className="rounded overflow-hidden"
-            style={{ border: '1px solid rgba(255,255,255,0.09)', background: 'rgb(var(--bg-surface))' }}>
+          <div className="overflow-hidden"
+            style={{ borderRadius: 'var(--radius)', border: '1px solid rgba(255,255,255,0.09)', background: 'rgb(var(--bg-surface))' }}>
 
             {/* Tab bar */}
             <div className="flex" style={{ borderBottom: '1px solid rgba(255,255,255,0.07)' }}>
@@ -974,11 +979,11 @@ export default function TrainingLesson() {
           </div>
 
           {/* Card 2: Playlist */}
-          <div className="rounded overflow-hidden"
-            style={{ border: '1px solid rgba(255,255,255,0.09)', background: 'rgb(var(--bg-surface))' }}>
+          <div className="overflow-hidden"
+            style={{ borderRadius: 'var(--radius)', border: '1px solid rgba(255,255,255,0.09)', background: 'rgb(var(--bg-surface))' }}>
             <div className="flex items-center justify-between px-4 py-3"
               style={{ borderBottom: '1px solid rgba(255,255,255,0.07)' }}>
-              <span className="text-sm font-semibold" style={{ color: 'rgba(255,255,255,0.65)' }}>
+              <span className="text-sm" style={{ fontWeight: 600, color: 'rgba(255,255,255,0.65)' }}>
                 השיעורים בפרק
               </span>
               <button onClick={() => navigate(`/training/${moduleKey}`)}

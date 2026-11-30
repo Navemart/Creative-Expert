@@ -258,9 +258,9 @@ function LevelCard({ level, isAdmin, data, onSaveText, onUploadImage, onRemoveIm
   const pct = lessonCount > 0 ? Math.round((completedCount / lessonCount) * 100) : 0;
 
   return (
-    <div className="group relative rounded overflow-hidden flex flex-col"
+    <div className="group relative overflow-hidden flex flex-col"
       onClick={() => !repoMode && !editMode && !locked && navigate(`/training/${level.key}`)}
-      style={{ width: '100%', boxShadow: '0 4px 24px rgba(0,0,0,0.35)', border: locked ? '1px solid rgba(255,255,255,0.05)' : '1px solid rgba(255,255,255,0.08)', cursor: locked ? 'default' : (repoMode || editMode ? 'default' : 'pointer'), opacity: locked ? 0.5 : 1 }}>
+      style={{ width: '100%', borderRadius: 'var(--radius)', boxShadow: '0 4px 24px rgba(0,0,0,0.35)', border: locked ? '1px solid rgba(255,255,255,0.05)' : '1px solid rgba(255,255,255,0.08)', cursor: locked ? 'default' : (repoMode || editMode ? 'default' : 'pointer'), opacity: locked ? 0.5 : 1 }}>
 
       {/* ── Illustration area ── */}
       <div ref={imgAreaRef} className="relative overflow-hidden"
@@ -335,8 +335,8 @@ function LevelCard({ level, isAdmin, data, onSaveText, onUploadImage, onRemoveIm
         {repoMode && (
           <div className="absolute inset-0 flex items-center justify-center pointer-events-none"
             style={{ background: 'rgba(0,0,0,0.18)' }}>
-            <div className="flex items-center gap-1.5 rounded px-3 py-1.5 text-xs font-semibold"
-              style={{ background: 'rgba(0,0,0,0.55)', backdropFilter: 'blur(8px)', color: 'white', border: '1px solid rgba(255,255,255,0.2)' }}>
+            <div className="flex items-center gap-1.5 px-3 py-1.5 text-xs"
+              style={{ borderRadius: 'var(--radius)', fontWeight: 600, background: 'rgba(0,0,0,0.55)', backdropFilter: 'blur(8px)', color: 'white', border: '1px solid rgba(255,255,255,0.2)' }}>
               <Move size={12} /> גרור להזזה
             </div>
           </div>
@@ -344,28 +344,28 @@ function LevelCard({ level, isAdmin, data, onSaveText, onUploadImage, onRemoveIm
 
         {isAdmin && (repoMode ? (
           <button onClick={e => { e.stopPropagation(); setRepoMode(false); }}
-            className="absolute bottom-2 left-2 flex items-center gap-1 rounded-lg px-3 py-1 text-xs font-bold transition hover:opacity-90"
-            style={{ background: 'rgba(99,204,89,0.85)', backdropFilter: 'blur(6px)', color: 'white' }}>
+            className="absolute bottom-2 left-2 flex items-center gap-1 px-3 py-1 text-xs transition hover:opacity-90"
+            style={{ borderRadius: 'var(--radius)', fontWeight: 700, background: 'var(--st-good)', backdropFilter: 'blur(6px)', color: 'white' }}>
             ✓ סיום
           </button>
         ) : (
           <div className="absolute bottom-2 left-2 flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
             <button onClick={e => { e.preventDefault(); e.stopPropagation(); fileRef.current?.click(); }}
-              className="flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold transition hover:opacity-90"
-              style={{ background: 'rgba(0,0,0,0.55)', backdropFilter: 'blur(6px)', color: 'white', border: '1px solid rgba(255,255,255,0.2)' }}>
+              className="flex items-center gap-1 px-2 py-1 text-xs transition hover:opacity-90"
+              style={{ borderRadius: 'var(--radius)', fontWeight: 600, background: 'rgba(0,0,0,0.55)', backdropFilter: 'blur(6px)', color: 'white', border: '1px solid rgba(255,255,255,0.2)' }}>
               <Camera size={12} />
               {customImg ? 'החלף' : 'הוסף תמונה'}
             </button>
             {customImg && (
               <>
                 <button onClick={e => { e.preventDefault(); e.stopPropagation(); setRepoMode(true); }}
-                  className="flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold transition hover:opacity-90"
-                  style={{ background: 'rgba(0,0,0,0.55)', backdropFilter: 'blur(6px)', color: 'white', border: '1px solid rgba(255,255,255,0.2)' }}>
+                  className="flex items-center gap-1 px-2 py-1 text-xs transition hover:opacity-90"
+                  style={{ borderRadius: 'var(--radius)', fontWeight: 600, background: 'rgba(0,0,0,0.55)', backdropFilter: 'blur(6px)', color: 'white', border: '1px solid rgba(255,255,255,0.2)' }}>
                   <Move size={12} /> הזז
                 </button>
                 <button onClick={removeImage}
-                  className="flex items-center justify-center rounded-lg p-1.5 transition hover:bg-red-500/40"
-                  style={{ background: 'rgba(0,0,0,0.55)', backdropFilter: 'blur(6px)', border: '1px solid rgba(255,255,255,0.15)' }}>
+                  className="flex items-center justify-center p-1.5 transition hover:bg-red-500/40"
+                  style={{ borderRadius: 'var(--radius)', background: 'rgba(0,0,0,0.55)', backdropFilter: 'blur(6px)', border: '1px solid rgba(255,255,255,0.15)' }}>
                   <X size={12} style={{ color: 'rgba(255,255,255,0.8)' }} />
                 </button>
               </>
@@ -385,15 +385,15 @@ function LevelCard({ level, isAdmin, data, onSaveText, onUploadImage, onRemoveIm
             <input autoFocus value={draftName} onChange={e => setDraftName(e.target.value)}
               onKeyDown={e => e.key === 'Enter' && saveEdit(e)}
               placeholder="שם השלב"
-              className="w-full rounded-lg px-3 py-1.5 text-base font-bold text-white outline-none"
-              style={{ background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(255,255,255,0.15)' }} dir="rtl" />
+              className="w-full px-3 py-1.5 text-base text-white outline-none"
+              style={{ borderRadius: 'var(--radius)', fontWeight: 700, background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(255,255,255,0.15)' }} dir="rtl" />
             <input value={draftDesc} onChange={e => setDraftDesc(e.target.value)}
               onKeyDown={e => e.key === 'Enter' && saveEdit(e)}
               placeholder="תת-כותרת / תיאור"
-              className="w-full rounded-lg px-3 py-1.5 text-xs outline-none"
-              style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', color: 'rgba(255,255,255,0.75)' }} dir="rtl" />
-            <div className="flex items-center gap-1.5 rounded-lg px-3 py-1.5"
-              style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)' }}>
+              className="w-full px-3 py-1.5 text-xs outline-none"
+              style={{ borderRadius: 'var(--radius)', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', color: 'rgba(255,255,255,0.75)' }} dir="rtl" />
+            <div className="flex items-center gap-1.5 px-3 py-1.5"
+              style={{ borderRadius: 'var(--radius)', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)' }}>
               <Link size={12} style={{ color: 'rgba(255,255,255,0.35)', flexShrink: 0 }} />
               <input value={draftUrl} onChange={e => setDraftUrl(e.target.value)}
                 onKeyDown={e => e.key === 'Enter' && saveEdit(e)}
@@ -402,8 +402,8 @@ function LevelCard({ level, isAdmin, data, onSaveText, onUploadImage, onRemoveIm
                 style={{ color: 'rgba(255,255,255,0.7)', minWidth: 0 }} dir="ltr" />
             </div>
             <button onClick={saveEdit}
-              className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition hover:opacity-90 w-full justify-center"
-              style={{ background: 'rgba(99,204,89,0.2)', border: '1px solid rgba(99,204,89,0.4)', color: 'var(--st-good)' }}>
+              className="flex items-center gap-1.5 px-3 py-1.5 text-xs transition hover:opacity-90 w-full justify-center"
+              style={{ borderRadius: 'var(--radius)', fontWeight: 700, background: 'rgba(99,204,89,0.2)', border: '1px solid rgba(99,204,89,0.4)', color: 'var(--st-good)' }}>
               <Check size={13} /> שמור
             </button>
           </div>
@@ -425,7 +425,7 @@ function LevelCard({ level, isAdmin, data, onSaveText, onUploadImage, onRemoveIm
                     {lessonCount > 0 ? `${completedCount}/${lessonCount} שיעורים` : '—'}
                   </span>
                   {lessonCount > 0 && (
-                    <span className="text-xs font-semibold" style={{ color: pct > 0 ? 'var(--yellow)' : 'rgba(255,255,255,0.25)' }}>
+                    <span className="text-xs" style={{ fontWeight: 600, color: pct > 0 ? 'var(--yellow)' : 'rgba(255,255,255,0.25)' }}>
                       {pct}%
                     </span>
                   )}
@@ -441,13 +441,13 @@ function LevelCard({ level, isAdmin, data, onSaveText, onUploadImage, onRemoveIm
               <div className="absolute bottom-3 left-3 flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity"
                 onClick={e => e.stopPropagation()}>
                 <button onClick={startEdit}
-                  className="flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold hover:opacity-90"
-                  style={{ background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.12)', color: 'rgba(255,255,255,0.6)' }}>
+                  className="flex items-center gap-1 px-2 py-1 text-xs hover:opacity-90"
+                  style={{ borderRadius: 'var(--radius)', fontWeight: 600, background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.12)', color: 'rgba(255,255,255,0.6)' }}>
                   <Pencil size={11} /> ערוך
                 </button>
                 <button ref={moreBtnRef} onClick={handleMoreBtn}
-                  className="flex items-center justify-center rounded-lg px-2 py-1 text-xs font-semibold hover:opacity-90"
-                  style={{ background: moreMenuOpen ? 'rgba(255,255,255,0.12)' : 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.12)', color: 'rgba(255,255,255,0.6)' }}>
+                  className="flex items-center justify-center px-2 py-1 text-xs hover:opacity-90"
+                  style={{ borderRadius: 'var(--radius)', fontWeight: 600, background: moreMenuOpen ? 'rgba(255,255,255,0.12)' : 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.12)', color: 'rgba(255,255,255,0.6)' }}>
                   ⋯
                 </button>
               </div>
@@ -464,11 +464,11 @@ function AddLevelCard({ onClick }) {
   return (
     <button
       onClick={onClick}
-      className="group relative rounded flex flex-col items-center justify-center transition-all hover:border-white/20"
-      style={{ width: '100%', aspectRatio: '4 / 3', border: '2px dashed rgba(255,255,255,0.12)', background: 'rgba(255,255,255,0.02)', cursor: 'pointer' }}>
+      className="group relative flex flex-col items-center justify-center transition-all hover:border-white/20"
+      style={{ width: '100%', aspectRatio: '4 / 3', borderRadius: 'var(--radius)', border: '2px dashed rgba(255,255,255,0.12)', background: 'rgba(255,255,255,0.02)', cursor: 'pointer' }}>
       <div className="flex flex-col items-center gap-3 transition-transform group-hover:scale-105">
-        <div className="w-12 h-12 rounded flex items-center justify-center"
-          style={{ background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.12)' }}>
+        <div className="w-12 h-12 flex items-center justify-center"
+          style={{ borderRadius: 'var(--radius)', background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.12)' }}>
           <Plus size={22} style={{ color: 'rgba(255,255,255,0.4)' }} />
         </div>
         <div className="text-center">
@@ -499,8 +499,8 @@ function AddLevelModal({ onClose, onSave }) {
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4"
       style={{ background: 'rgba(0,0,0,0.65)' }}
       onClick={e => e.target === e.currentTarget && onClose()}>
-      <div className="w-full max-w-md rounded p-6 space-y-4" dir="rtl"
-        style={{ background: 'rgb(var(--bg-surface))', border: '1px solid rgba(255,255,255,0.12)' }}>
+      <div className="w-full max-w-md p-6 space-y-4" dir="rtl"
+        style={{ borderRadius: 'var(--radius)', background: 'rgb(var(--bg-surface))', border: '1px solid rgba(255,255,255,0.12)' }}>
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-bold text-white">הוסף שלב חדש</h2>
           <button onClick={onClose} style={{ color: 'rgba(255,255,255,0.4)', fontSize: 18, lineHeight: 1 }}>✕</button>
@@ -510,27 +510,28 @@ function AddLevelModal({ onClose, onSave }) {
           <input autoFocus value={name} onChange={e => setName(e.target.value)}
             onKeyDown={e => e.key === 'Enter' && handleSave()}
             placeholder="לדוגמה: השלב המתקדם"
-            className="w-full rounded-lg px-3 py-2 text-sm text-white outline-none"
-            style={{ background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(255,255,255,0.15)' }} dir="rtl" />
+            className="w-full px-3 py-2 text-sm text-white outline-none"
+            style={{ borderRadius: 'var(--radius)', background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(255,255,255,0.15)' }} dir="rtl" />
         </div>
         <div>
           <label className="text-xs block mb-1" style={{ color: 'rgba(255,255,255,0.4)' }}>תיאור קצר</label>
           <input value={desc} onChange={e => setDesc(e.target.value)}
             onKeyDown={e => e.key === 'Enter' && handleSave()}
             placeholder="תיאור קצר של השלב"
-            className="w-full rounded-lg px-3 py-2 text-sm outline-none"
-            style={{ background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(255,255,255,0.1)', color: 'rgba(255,255,255,0.75)' }} dir="rtl" />
+            className="w-full px-3 py-2 text-sm outline-none"
+            style={{ borderRadius: 'var(--radius)', background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(255,255,255,0.1)', color: 'rgba(255,255,255,0.75)' }} dir="rtl" />
         </div>
         <p className="text-xs" style={{ color: 'rgba(255,255,255,0.3)' }}>
           השלב יהיה נעול לתלמידים כברירת מחדל. תוכל להוסיף תמונה ולהגדיר POSI אחרי היצירה.
         </p>
         <div className="flex gap-2 pt-1">
           <button onClick={handleSave} disabled={!name.trim() || saving}
-            className="flex items-center gap-1.5 rounded px-4 py-2 text-sm font-semibold disabled:opacity-40 btn-primary">
+            className="flex items-center gap-1.5 px-4 py-2 text-sm disabled:opacity-40 btn-primary"
+            style={{ fontWeight: 600 }}>
             {saving ? <Loader size={13} className="animate-spin" /> : <Plus size={13} />} צור שלב
           </button>
-          <button onClick={onClose} className="rounded px-4 py-2 text-sm"
-            style={{ color: 'rgba(255,255,255,0.4)' }}>ביטול</button>
+          <button onClick={onClose} className="px-4 py-2 text-sm"
+            style={{ borderRadius: 'var(--radius)', color: 'rgba(255,255,255,0.4)' }}>ביטול</button>
         </div>
       </div>
     </div>
@@ -756,8 +757,8 @@ export default function ContentLibrary() {
       {/* Fixed-position ⋯ dropdown — renders outside overflow-hidden cards */}
       {moreMenu && (
         <div
-          className="fixed z-50 rounded shadow-xl py-1"
-          style={{ top: moreMenu.y, left: moreMenu.x, background: 'rgb(var(--bg-chrome))', border: '1px solid rgba(255,255,255,0.12)', minWidth: 170 }}
+          className="fixed z-50 shadow-xl py-1"
+          style={{ top: moreMenu.y, left: moreMenu.x, borderRadius: 'var(--radius)', background: 'rgb(var(--bg-chrome))', border: '1px solid rgba(255,255,255,0.12)', minWidth: 170 }}
           onClick={e => e.stopPropagation()}>
           {orderedLevels.findIndex(l => l.key === moreMenu.key) > 0 && (
             <MoreMenuBtn icon={<ChevronUp size={12} />} label="הזז למעלה" onClick={() => { reorderModule(moreMenu.key, -1); setMoreMenu(null); }} />
