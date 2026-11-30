@@ -246,7 +246,7 @@ function WizardModal({ onClose, onSaved, userId, existingQuarters = [] }) {
             >
               {quarterLabel(q)}
               {isPrev && (
-                <span className="badge badge-yellow absolute" style={{ top: 4, left: 4 }}>
+                <span className="badge badge-yellow absolute" style={{ top: '50%', left: 6, transform: 'translateY(-50%)' }}>
                   אחרון
                 </span>
               )}
