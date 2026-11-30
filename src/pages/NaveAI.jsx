@@ -14,10 +14,10 @@ import remarkBreaks from 'remark-breaks';
 const NAVE_AI_ID = 'c75373cc-18d4-4bab-b932-96605bacf5af';
 
 const SUGGESTIONS = [
-  { icon: '💰', text: 'איך אני יכול לתמחר את הפרויקט הזה?' },
-  { icon: '🎯', text: 'תעזור לי לשפר את הצעת הערך שלי.' },
-  { icon: '🗣️', text: 'בוא נעבור על שיחת מכירה שהייתה לי.' },
-  { icon: '📣', text: 'איך אפשר להשיג יותר פניות איכותיות?' },
+  { icon: '💰', title: 'תמחור הפרויקט הבא שלי', desc: 'נחשב יחד מה לגבות וכיצד להציג זאת ללקוח.' },
+  { icon: '🎯', title: 'שיפור הצעת הערך שלי', desc: 'נעבוד על המסרים כדי שיתחברו ללקוחות הנכונים.' },
+  { icon: '🗣️', title: 'ניתוח שיחת מכירה', desc: 'נסקור שיחה שהייתה לך ונמצא מה אפשר לשפר.' },
+  { icon: '📣', title: 'יותר פניות איכותיות', desc: 'נאתר מה עוצר פניות ונבנה אסטרטגיה שעובדת.' },
 ];
 
 // ─── API helpers ──────────────────────────────────────────────
@@ -56,8 +56,8 @@ function CopyButton({ text }) {
   return (
     <button
       onClick={() => { navigator.clipboard.writeText(text).catch(() => {}); setCopied(true); setTimeout(() => setCopied(false), 1800); }}
-      className="flex items-center gap-1 px-2 py-0.5 rounded transition-colors hover:bg-white/10"
-      style={{ color: 'rgba(255,255,255,0.4)', fontSize: 11 }}
+      className="flex items-center gap-1 px-2 py-0.5 transition-colors hover:bg-white/10"
+      style={{ borderRadius: 'var(--radius)', color: 'rgba(255,255,255,0.4)', fontSize: 11 }}
     >
       {copied ? <Check size={11} /> : <Copy size={11} />}
       {copied ? 'הועתק' : 'העתק'}
@@ -157,7 +157,8 @@ function ChatMessage({ msg, onCopy, onRetry }) {
                 <a
                   key={i}
                   href={`/training?search=${encodeURIComponent(title)}`}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm transition-colors hover:bg-white/15"
+                  className="flex items-center gap-1.5 px-3 py-1.5 text-sm transition-colors hover:bg-white/15"
+                  style={{ borderRadius: 'var(--radius)' }}
                   style={{ background: 'rgba(255,255,255,0.08)', color: 'rgba(255,255,255,0.75)', border: '1px solid rgba(255,255,255,0.12)', textDecoration: 'none' }}
                 >
                   📚 {title}
@@ -168,7 +169,8 @@ function ChatMessage({ msg, onCopy, onRetry }) {
           {msg.content && !isNetworkError && (
             <button
               onClick={() => onCopy(cleanContent)}
-              className="flex items-center gap-1 px-2 py-0.5 rounded transition-colors hover:bg-white/10 mb-3"
+              className="flex items-center gap-1 px-2 py-0.5 transition-colors hover:bg-white/10 mb-3"
+              style={{ borderRadius: 'var(--radius)' }}
               style={{ color: 'rgba(255,255,255,0.3)', fontSize: 12 }}
             >
               <Copy size={12} /> העתק
@@ -178,12 +180,12 @@ function ChatMessage({ msg, onCopy, onRetry }) {
       )}
       {isUser && (
         <div
-          className="max-w-[80%] px-5 py-3.5 rounded-2xl"
+          className="max-w-[80%] px-5 py-3.5"
           style={{ background: 'rgba(255,255,255,0.1)', color: 'rgba(255,255,255,0.9)', borderRadius: '4px 18px 18px 18px', fontSize: '15px', lineHeight: 1.75 }}
         >
           {msg.content}
           {msg.images && msg.images.map((img, i) => (
-            <img key={i} src={`data:${img.mediaType};base64,${img.data}`} alt="" className="mt-2 rounded-lg max-h-48 object-contain" />
+            <img key={i} src={`data:${img.mediaType};base64,${img.data}`} alt="" className="mt-2 max-h-48 object-contain" style={{ borderRadius: 'var(--radius)' }} />
           ))}
         </div>
       )}
@@ -530,8 +532,8 @@ export default function NaveAI() {
             <div className="flex-none p-3 border-b" style={{ borderColor: 'rgba(255,255,255,0.07)' }}>
               <button
                 onClick={startFresh}
-                className="w-full flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors hover:bg-white/10"
-                style={{ color: 'rgba(255,255,255,0.75)', border: '1px solid rgba(255,255,255,0.12)' }}
+                className="w-full flex items-center gap-2 px-3 py-2.5 text-sm transition-colors hover:bg-white/10"
+                style={{ borderRadius: 'var(--radius)', fontWeight: 500, color: 'rgba(255,255,255,0.75)', border: '1px solid rgba(255,255,255,0.12)' }}
               >
                 <Plus size={14} />
                 שיחה חדשה
@@ -545,7 +547,8 @@ export default function NaveAI() {
                   value={search}
                   onChange={e => setSearch(e.target.value)}
                   placeholder="חיפוש שיחות..."
-                  className="w-full rounded-lg pr-8 pl-3 py-2 text-xs outline-none"
+                  className="w-full pr-8 pl-3 py-2 text-xs outline-none"
+                  style={{ borderRadius: 'var(--radius)' }}
                   style={{ background: 'rgba(255,255,255,0.05)', color: 'rgba(255,255,255,0.75)', border: '1px solid rgba(255,255,255,0.08)' }}
                   dir="rtl"
                 />
@@ -575,7 +578,8 @@ export default function NaveAI() {
                             onChange={e => setRenameValue(e.target.value)}
                             onBlur={() => renameSession(s.id, renameValue)}
                             onKeyDown={e => { if (e.key === 'Enter') renameSession(s.id, renameValue); if (e.key === 'Escape') setRenamingId(null); }}
-                            className="w-full rounded-lg px-3 py-2 text-xs outline-none"
+                            className="w-full px-3 py-2 text-xs outline-none"
+                            style={{ borderRadius: 'var(--radius)' }}
                             style={{ background: 'rgba(255,255,255,0.1)', color: 'white', border: '1px solid rgba(253,211,36,0.4)' }}
                             autoFocus
                             dir="rtl"
@@ -583,7 +587,8 @@ export default function NaveAI() {
                         ) : (
                           <button
                             onClick={() => openSession(s)}
-                            className="w-full text-right rounded-lg px-3 py-2 text-xs truncate transition-colors hover:bg-white/08 flex items-center gap-2"
+                            className="w-full text-right px-3 py-2 text-xs truncate transition-colors hover:bg-white/08 flex items-center gap-2"
+                            style={{ borderRadius: 'var(--radius)' }}
                             style={{
                               color: s.id === currentId ? 'white' : 'rgba(255,255,255,0.55)',
                               background: s.id === currentId ? 'rgba(255,255,255,0.09)' : 'transparent',
@@ -597,8 +602,8 @@ export default function NaveAI() {
                         {renamingId !== s.id && (
                           <button
                             onClick={e => { e.stopPropagation(); setMenuId(menuId === s.id ? null : s.id); }}
-                            className="absolute left-1 top-1/2 -translate-y-1/2 opacity-100 md:opacity-0 md:group-hover:opacity-100 focus:opacity-100 transition-opacity rounded p-1 hover:bg-white/10"
-                            style={{ color: 'rgba(255,255,255,0.4)' }}
+                            className="absolute left-1 top-1/2 -translate-y-1/2 opacity-100 md:opacity-0 md:group-hover:opacity-100 focus:opacity-100 transition-opacity p-1 hover:bg-white/10"
+                            style={{ borderRadius: 'var(--radius)', color: 'rgba(255,255,255,0.4)' }}
                           >
                             <MoreHorizontal size={13} />
                           </button>
@@ -606,8 +611,8 @@ export default function NaveAI() {
 
                         {menuId === s.id && (
                           <div
-                            className="absolute left-0 top-full z-50 rounded-lg py-1 shadow-xl"
-                            style={{ background: 'rgb(30,34,64)', border: '1px solid rgba(255,255,255,0.1)', minWidth: 140 }}
+                            className="absolute left-0 top-full z-50 py-1 shadow-xl"
+                            style={{ borderRadius: 'var(--radius)', background: 'rgb(30,34,64)', border: '1px solid rgba(255,255,255,0.1)', minWidth: 140 }}
                             onClick={e => e.stopPropagation()}
                           >
                             <button
@@ -647,18 +652,18 @@ export default function NaveAI() {
           <div className="flex items-center gap-3">
             <button
               onClick={() => setHistoryOpen(v => !v)}
-              className="rounded-lg p-1.5 transition-colors hover:bg-white/10"
-              style={{ color: 'rgba(255,255,255,0.45)' }}
+              className="p-1.5 transition-colors hover:bg-white/10"
+              style={{ borderRadius: 'var(--radius)', color: 'rgba(255,255,255,0.45)' }}
               title={historyOpen ? 'סגור היסטוריה' : 'פתח היסטוריה'}
             >
               {historyOpen ? <ChevronLeft size={16} /> : <ChevronRight size={16} />}
             </button>
 
             <div className="flex items-center gap-2">
-              <div className="w-7 h-7 rounded-lg flex items-center justify-center" style={{ background: 'var(--yellow)' }}>
+              <div className="w-7 h-7 flex items-center justify-center" style={{ borderRadius: 'var(--radius)', background: 'var(--yellow)' }}>
                 <Bot size={14} style={{ color: 'var(--navy)' }} />
               </div>
-              <span className="font-semibold text-sm" style={{ color: 'white' }}>Nave AI</span>
+              <span className="text-sm" style={{ fontWeight: 600, color: 'white' }}>Nave AI</span>
               {inChat && currentId && (
                 <span className="text-xs truncate max-w-[180px]" style={{ color: 'rgba(255,255,255,0.3)' }}>
                   {sessions.find(s => s.id === currentId)?.title}
@@ -670,8 +675,8 @@ export default function NaveAI() {
           {/* Left: new chat */}
           <button
             onClick={startFresh}
-            className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs transition-colors hover:bg-white/10"
-            style={{ color: 'rgba(255,255,255,0.45)', border: '1px solid rgba(255,255,255,0.1)' }}
+            className="flex items-center gap-1.5 px-3 py-1.5 text-xs transition-colors hover:bg-white/10"
+            style={{ borderRadius: 'var(--radius)', color: 'rgba(255,255,255,0.45)', border: '1px solid rgba(255,255,255,0.1)' }}
           >
             <Plus size={13} />
             שיחה חדשה
@@ -683,12 +688,12 @@ export default function NaveAI() {
           /* ── Empty / home state ── */
           <div className="flex-1 min-h-0 overflow-y-auto">
           <div className="min-h-full flex flex-col items-center justify-center px-6 py-10">
-            <div className="w-12 h-12 rounded-2xl flex items-center justify-center mb-5" style={{ background: 'var(--yellow)' }}>
+            <div className="w-12 h-12 flex items-center justify-center mb-5" style={{ borderRadius: 'var(--radius)', background: 'var(--yellow)' }}>
               <Bot size={22} style={{ color: 'var(--navy)' }} />
             </div>
             <h1
-              className="font-bold mb-2 text-center"
-              style={{ color: 'white', fontSize: 'clamp(22px, 3vw, 28px)', fontFamily: 'RagSans, sans-serif' }}
+              className="mb-2 text-center"
+              style={{ fontWeight: 700, color: 'white', fontSize: 'clamp(22px, 3vw, 28px)' }}
             >
               {firstName ? `היי ${firstName}, על מה עובדים?` : 'על מה עובדים היום?'}
             </h1>
@@ -697,17 +702,25 @@ export default function NaveAI() {
             </p>
 
             {/* Suggestions */}
-            <div className="w-full max-w-2xl grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-8">
+            <div className="w-full max-w-3xl grid grid-cols-1 sm:grid-cols-2 gap-3 mb-8">
               {SUGGESTIONS.map((s, i) => (
                 <button
                   key={i}
-                  onClick={() => sendMessage(s.text)}
-                  className="flex items-center gap-3 px-4 py-3.5 rounded-xl text-right transition-colors hover:bg-white/08 group"
-                  style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)', color: 'rgba(255,255,255,0.75)', fontSize: 14, lineHeight: 1.5 }}
+                  onClick={() => sendMessage(s.title)}
+                  className="flex items-center gap-4 px-5 py-5 text-right transition-colors hover:bg-white/06"
+                  style={{ borderRadius: 'var(--radius)', background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.09)' }}
                   dir="rtl"
                 >
-                  <span className="text-lg flex-none">{s.icon}</span>
-                  <span>{s.text}</span>
+                  <div
+                    className="flex items-center justify-center flex-none"
+                    style={{ width: 38, height: 38, borderRadius: 'var(--radius)', background: 'rgba(255,255,255,0.07)', fontSize: 18 }}
+                  >
+                    {s.icon}
+                  </div>
+                  <div className="flex flex-col text-right min-w-0 gap-0.5">
+                    <span style={{ color: 'rgba(255,255,255,0.9)', fontWeight: 600, fontSize: 14 }}>{s.title}</span>
+                    <span style={{ color: 'rgba(255,255,255,0.38)', fontSize: 12, lineHeight: 1.55 }}>{s.desc}</span>
+                  </div>
                 </button>
               ))}
             </div>
@@ -750,7 +763,7 @@ export default function NaveAI() {
                   <div className="flex justify-end mb-4" dir="rtl">
                     <div className="flex gap-1 items-center py-3">
                       {[0, 1, 2].map(i => (
-                        <div key={i} className="w-1.5 h-1.5 rounded-full" style={{ background: 'rgba(255,255,255,0.3)', animation: `pulse 1.2s ease-in-out ${i * 0.2}s infinite` }} />
+                        <div key={i} className="w-1.5 h-1.5" style={{ borderRadius: '50%', background: 'rgba(255,255,255,0.3)', animation: `pulse 1.2s ease-in-out ${i * 0.2}s infinite` }} />
                       ))}
                     </div>
                   </div>
@@ -763,8 +776,8 @@ export default function NaveAI() {
             {!atBottom && (
               <button
                 onClick={() => { messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' }); setAtBottom(true); }}
-                className="absolute bottom-36 left-1/2 -translate-x-1/2 flex items-center gap-1.5 rounded-full px-3 py-1.5 shadow-lg transition-all hover:scale-105"
-                style={{ background: 'rgb(var(--bg-elevated))', color: 'rgba(255,255,255,0.6)', border: '1px solid rgba(255,255,255,0.1)', fontSize: 12 }}
+                className="absolute bottom-36 left-1/2 -translate-x-1/2 flex items-center gap-1.5 px-3 py-1.5 shadow-lg transition-all hover:scale-105"
+                style={{ borderRadius: 'var(--radius)', background: 'rgb(var(--bg-elevated))', color: 'rgba(255,255,255,0.6)', border: '1px solid rgba(255,255,255,0.1)', fontSize: 12 }}
               >
                 <ArrowDown size={13} /> חזור למטה
               </button>
@@ -777,8 +790,8 @@ export default function NaveAI() {
                   <div className="flex justify-end mb-2">
                     <button
                       onClick={() => { abortCtrl?.abort(); setLoading(false); }}
-                      className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs transition-colors hover:bg-white/10"
-                      style={{ color: 'rgba(255,255,255,0.4)', border: '1px solid rgba(255,255,255,0.1)' }}
+                      className="flex items-center gap-1.5 px-3 py-1.5 text-xs transition-colors hover:bg-white/10"
+                      style={{ borderRadius: 'var(--radius)', color: 'rgba(255,255,255,0.4)', border: '1px solid rgba(255,255,255,0.1)' }}
                     >
                       <StopCircle size={12} /> עצור
                     </button>
@@ -814,16 +827,16 @@ export default function NaveAI() {
             role="dialog"
             aria-modal="true"
             aria-labelledby="delete-dialog-title"
-            className="rounded-2xl p-6 max-w-sm w-full mx-4 shadow-2xl"
-            style={{ background: 'rgb(var(--bg-surface))', border: '1px solid rgba(255,255,255,0.1)' }}
+            className="p-6 max-w-sm w-full mx-4 shadow-2xl"
+            style={{ borderRadius: 'var(--radius)', background: 'rgb(var(--bg-surface))', border: '1px solid rgba(255,255,255,0.1)' }}
             onClick={e => e.stopPropagation()}
           >
-            <h3 id="delete-dialog-title" className="font-bold mb-2" style={{ color: 'white', fontSize: 16 }}>מחיקת שיחה</h3>
+            <h3 id="delete-dialog-title" className="mb-2" style={{ fontWeight: 700, color: 'white', fontSize: 16 }}>מחיקת שיחה</h3>
             <p className="mb-5 text-sm" style={{ color: 'rgba(255,255,255,0.5)' }}>האם למחוק את השיחה? לא ניתן לשחזר.</p>
             <div className="flex gap-3 justify-end">
               {/* eslint-disable-next-line jsx-a11y/no-autofocus */}
-              <button autoFocus onClick={() => setDeleteConfirmId(null)} className="px-4 py-2 rounded-lg text-sm transition-colors hover:bg-white/10" style={{ color: 'rgba(255,255,255,0.6)' }}>ביטול</button>
-              <button onClick={() => deleteSession(deleteConfirmId)} className="px-4 py-2 rounded-lg text-sm font-medium" style={{ background: 'rgba(255,80,80,0.15)', color: 'rgb(255,100,100)', border: '1px solid rgba(255,80,80,0.2)' }}>מחק</button>
+              <button autoFocus onClick={() => setDeleteConfirmId(null)} className="px-4 py-2 text-sm transition-colors hover:bg-white/10" style={{ borderRadius: 'var(--radius)', color: 'rgba(255,255,255,0.6)' }}>ביטול</button>
+              <button onClick={() => deleteSession(deleteConfirmId)} className="px-4 py-2 text-sm" style={{ borderRadius: 'var(--radius)', fontWeight: 500, background: 'rgba(255,80,80,0.15)', color: 'rgb(255,100,100)', border: '1px solid rgba(255,80,80,0.2)' }}>מחק</button>
             </div>
           </div>
         </div>
@@ -857,10 +870,10 @@ function Composer({ inputRef, fileInputRef, input, setInput, attachments, setAtt
       {attachments.length > 0 && (
         <div className="flex flex-wrap gap-2 mb-3">
           {attachments.map((file, i) => (
-            <div key={i} className="relative group flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs"
-              style={{ background: 'rgba(255,255,255,0.08)', color: 'rgba(255,255,255,0.65)', border: '1px solid rgba(255,255,255,0.1)' }}>
+            <div key={i} className="relative group flex items-center gap-1.5 px-2.5 py-1.5 text-xs"
+              style={{ borderRadius: 'var(--radius)', background: 'rgba(255,255,255,0.08)', color: 'rgba(255,255,255,0.65)', border: '1px solid rgba(255,255,255,0.1)' }}>
               {file.type.startsWith('image/') ? (
-                <img src={URL.createObjectURL(file)} alt="" className="w-8 h-8 object-cover rounded-lg" />
+                <img src={URL.createObjectURL(file)} alt="" className="w-8 h-8 object-cover" style={{ borderRadius: 'var(--radius)' }} />
               ) : (
                 <Paperclip size={11} className="flex-none" />
               )}
@@ -913,8 +926,8 @@ function Composer({ inputRef, fileInputRef, input, setInput, attachments, setAtt
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            className="flex items-center justify-center rounded-lg transition-colors hover:bg-white/10 focus:outline-none"
-            style={{ color: 'rgba(255,255,255,0.35)', width: 34, height: 34 }}
+            className="flex items-center justify-center transition-colors hover:bg-white/10 focus:outline-none"
+            style={{ borderRadius: 'var(--radius)', color: 'rgba(255,255,255,0.35)', width: 34, height: 34 }}
             title="הוסף קובץ או תמונה"
           >
             <Paperclip size={17} />
@@ -935,8 +948,9 @@ function Composer({ inputRef, fileInputRef, input, setInput, attachments, setAtt
           aria-label="שלח הודעה"
           onClick={onSubmit}
           disabled={!canSend}
-          className="flex items-center justify-center rounded-xl transition-all focus:outline-none disabled:opacity-30"
+          className="flex items-center justify-center transition-all focus:outline-none disabled:opacity-30"
           style={{
+            borderRadius: 'var(--radius)',
             width: 42, height: 42,
             background: canSend ? 'var(--yellow)' : 'rgba(255,255,255,0.08)',
             color: canSend ? 'rgb(var(--accent-foreground))' : 'rgba(255,255,255,0.4)',
