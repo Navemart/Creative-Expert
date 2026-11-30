@@ -237,11 +237,13 @@ function WizardModal({ onClose, onSaved, userId, existingQuarters = [] }) {
             <button
               key={q}
               onClick={() => set('quarter', q)}
-              className="rounded px-3 py-2.5 text-base font-semibold text-right transition-all relative"
+              className="px-3 py-2.5 text-base text-right transition-all relative"
               style={{
                 background: isSelected ? 'rgba(253,211,36,0.15)' : 'rgba(255,255,255,0.05)',
                 border: `1px solid ${isSelected ? 'var(--yellow)' : 'rgba(255,255,255,0.1)'}`,
                 color: isSelected ? 'var(--yellow)' : 'rgba(255,255,255,0.7)',
+                fontWeight: 600,
+                borderRadius: 'var(--radius)',
               }}
             >
               {quarterLabel(q)}
@@ -269,14 +271,17 @@ function WizardModal({ onClose, onSaved, userId, existingQuarters = [] }) {
           <label className="block text-base font-semibold mb-2 text-white">כיף + חופש</label>
           <p className="text-xs mb-2" style={{ color: 'rgba(255,255,255,0.4)' }}>אילו זכרונות מגניבים יצרתם בשלושת החודשים האחרונים?</p>
           <textarea rows={3} value={form.fun_freedom} onChange={e => set('fun_freedom', e.target.value)}
-            className="w-full rounded px-4 py-3 text-base resize-none" placeholder="שתף..." />
+            className="w-full px-4 py-3 text-base resize-none outline-none"
+            style={{ background: 'rgb(var(--bg-elevated))', border: '1px solid rgba(255,255,255,0.1)', color: 'rgba(255,255,255,0.9)', borderRadius: 'var(--radius)' }}
+            placeholder="שתף..." />
         </div>
         <div>
           <label className="block text-base font-semibold mb-2 text-white">ההשפעה שלך</label>
           <p className="text-xs mb-2" style={{ color: 'rgba(255,255,255,0.4)' }}>שלושת הנצחונות הגדולים ביותר שלך ושל העסק.</p>
           {['impact_win_1','impact_win_2','impact_win_3'].map((k, i) => (
             <input key={k} type="text" value={form[k]} onChange={e => set(k, e.target.value)}
-              className="w-full rounded px-4 py-3 text-base mb-2"
+              className="w-full px-4 py-3 text-base mb-2 outline-none"
+              style={{ background: 'rgb(var(--bg-elevated))', border: '1px solid rgba(255,255,255,0.1)', color: 'rgba(255,255,255,0.9)', borderRadius: 'var(--radius)' }}
               placeholder={`נצחון ${i + 1}...`} />
           ))}
         </div>
@@ -284,7 +289,9 @@ function WizardModal({ onClose, onSaved, userId, existingQuarters = [] }) {
           <label className="block text-base font-semibold mb-2 text-white">החזון שלך</label>
           <p className="text-xs mb-2" style={{ color: 'rgba(255,255,255,0.4)' }}>מה הדבר שאתם מתרגשים לקראתו בשלושת החודשים הבאים?</p>
           <textarea rows={3} value={form.vision_next} onChange={e => set('vision_next', e.target.value)}
-            className="w-full rounded px-4 py-3 text-base resize-none" placeholder="החזון שלי..." />
+            className="w-full px-4 py-3 text-base resize-none outline-none"
+            style={{ background: 'rgb(var(--bg-elevated))', border: '1px solid rgba(255,255,255,0.1)', color: 'rgba(255,255,255,0.9)', borderRadius: 'var(--radius)' }}
+            placeholder="החזון שלי..." />
         </div>
       </div>
       <StepNav step={2} total={6} onBack={() => setStep(0)} onNext={() => setStep(2)} nextLabel="הבא — כסף" nextColor="var(--st-good)" />
@@ -323,11 +330,13 @@ function WizardModal({ onClose, onSaved, userId, existingQuarters = [] }) {
               <button
                 key={l.amount}
                 onClick={() => set('current_level', l.amount)}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-base font-bold transition-all"
+                className="flex items-center gap-1.5 px-3 py-1.5 text-base transition-all"
                 style={{
                   background: form.current_level === l.amount ? l.color + '30' : 'rgba(255,255,255,0.06)',
                   border: `1.5px solid ${form.current_level === l.amount ? l.color : 'rgba(255,255,255,0.12)'}`,
                   color: form.current_level === l.amount ? l.color : 'rgba(255,255,255,0.65)',
+                  fontWeight: 700,
+                  borderRadius: 'var(--radius)',
                 }}
               >
                 <span className="h-2 w-2 rounded-full" style={{ background: l.color }} />
@@ -366,7 +375,7 @@ function WizardModal({ onClose, onSaved, userId, existingQuarters = [] }) {
       </div>
       <div className="space-y-5">
         {EFFORT_METRICS.map(m => (
-          <div key={m.key} className="rounded p-4 space-y-3" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.07)' }}>
+          <div key={m.key} className="p-4 space-y-3" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.07)', borderRadius: 'var(--radius)' }}>
             <div className="flex items-center justify-between">
               <span className="text-base font-bold text-white">{m.label}</span>
               <span className="text-base font-bold" style={{ color: m.color }}>{form[m.key]}/10</span>
@@ -377,7 +386,8 @@ function WizardModal({ onClose, onSaved, userId, existingQuarters = [] }) {
                 rows={2}
                 value={form[m.note_key]}
                 onChange={e => set(m.note_key, e.target.value)}
-                className="w-full rounded-lg px-3 py-2 text-base resize-none"
+                className="w-full px-3 py-2 text-base resize-none outline-none"
+                style={{ background: 'rgb(var(--bg-elevated))', border: '1px solid rgba(255,255,255,0.1)', color: 'rgba(255,255,255,0.9)', borderRadius: 'var(--radius)' }}
                 placeholder="מה מונע ממך להיות לפחות 8?"
               />
             )}
@@ -396,13 +406,14 @@ function WizardModal({ onClose, onSaved, userId, existingQuarters = [] }) {
       </div>
       <div className="space-y-3">
         {['fun_month_1','fun_month_2','fun_month_3'].map((k, i) => (
-          <div key={k} className="rounded p-4" style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)' }}>
+          <div key={k} className="p-4" style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 'var(--radius)' }}>
             <p className="text-base font-bold text-white mb-2">{months[i]}</p>
             <input
               type="text"
               value={form[k]}
               onChange={e => set(k, e.target.value)}
-              className="w-full rounded-lg px-3 py-2 text-base"
+              className="w-full px-3 py-2 text-base outline-none"
+              style={{ background: 'rgb(var(--bg-elevated))', border: '1px solid rgba(255,255,255,0.1)', color: 'rgba(255,255,255,0.9)', borderRadius: 'var(--radius)' }}
               placeholder="+ הוסף פעילות..."
             />
           </div>
@@ -423,7 +434,7 @@ function WizardModal({ onClose, onSaved, userId, existingQuarters = [] }) {
         <ReviewRow label="רבעון" value={quarterLabel(form.quarter)} />
 
         {/* Wins */}
-        <div className="rounded p-4 space-y-2" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.07)' }}>
+        <div className="p-4 space-y-2" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.07)', borderRadius: 'var(--radius)' }}>
           <p className="text-xs font-bold uppercase tracking-widest mb-3" style={{ color: '#eab308' }}>נצחונות</p>
           {form.fun_freedom && <ReviewRow label="כיף + חופש" value={form.fun_freedom} />}
           {[form.impact_win_1, form.impact_win_2, form.impact_win_3].filter(Boolean).map((w, i) => (
@@ -433,7 +444,7 @@ function WizardModal({ onClose, onSaved, userId, existingQuarters = [] }) {
         </div>
 
         {/* Money */}
-        <div className="rounded p-4 space-y-2" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.07)' }}>
+        <div className="p-4 space-y-2" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.07)', borderRadius: 'var(--radius)' }}>
           <p className="text-xs font-bold uppercase tracking-widest mb-3" style={{ color: 'var(--st-good)' }}>כסף</p>
           {form.highest_cash_month && <ReviewRow label="חודש גבוה ברבעון שעבר" value={`₪${Number(form.highest_cash_month).toLocaleString()}`} />}
           {form.goal_cash_month    && <ReviewRow label="יעד חודש כסף"          value={`₪${Number(form.goal_cash_month).toLocaleString()}`} />}
@@ -443,7 +454,7 @@ function WizardModal({ onClose, onSaved, userId, existingQuarters = [] }) {
         </div>
 
         {/* Effort */}
-        <div className="rounded p-4 space-y-2" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.07)' }}>
+        <div className="p-4 space-y-2" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.07)', borderRadius: 'var(--radius)' }}>
           <p className="text-xs font-bold uppercase tracking-widest mb-3" style={{ color: '#3b82f6' }}>מאמץ</p>
           {EFFORT_METRICS.map(m => (
             <ReviewRow key={m.key} label={m.label} value={`${form[m.key]}/10`} color={m.color} />
@@ -452,7 +463,7 @@ function WizardModal({ onClose, onSaved, userId, existingQuarters = [] }) {
 
         {/* Fun */}
         {(form.fun_month_1 || form.fun_month_2 || form.fun_month_3) && (
-          <div className="rounded p-4 space-y-2" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.07)' }}>
+          <div className="p-4 space-y-2" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.07)', borderRadius: 'var(--radius)' }}>
             <p className="text-xs font-bold uppercase tracking-widest mb-3" style={{ color: 'var(--st-warn)' }}>כיף</p>
             {[['fun_month_1', months[0]], ['fun_month_2', months[1]], ['fun_month_3', months[2]]].map(([k, mo]) =>
               form[k] ? <ReviewRow key={k} label={mo} value={form[k]} /> : null
