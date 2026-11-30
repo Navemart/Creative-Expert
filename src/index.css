@@ -48,6 +48,7 @@ html, body, h1, h2, h3, h4, h5, h6, p, span, button, input, textarea, a, li, div
   --st-mid:  #FDD324;
   --st-warn: #FF9227;
   --st-bad:  #EF4F40;
+  --blue:    #6366f1;
 
   /* Radius */
   --radius: 10px;

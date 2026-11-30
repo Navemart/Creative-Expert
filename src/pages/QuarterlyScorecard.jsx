@@ -14,21 +14,21 @@ const supabase = createClient(
 
 // ── Constants ─────────────────────────────────────────────────
 const EFFORT_METRICS = [
-  { key: 'effort_short',     note_key: 'effort_short_note',     label: 'תוכן קצר',                color: '#6366f1' },
+  { key: 'effort_short',     note_key: 'effort_short_note',     label: 'תוכן קצר',                color: 'var(--blue)' },
   { key: 'effort_relations', note_key: 'effort_relations_note', label: 'שיחות ומערכות יחסים',    color: 'var(--st-good)' },
-  { key: 'effort_proposals', note_key: 'effort_proposals_note', label: 'הצעות',                   color: '#f59e0b' },
+  { key: 'effort_proposals', note_key: 'effort_proposals_note', label: 'הצעות',                   color: 'var(--yellow)' },
 ];
 
 const LEVEL_OPTIONS = [
   { amount: 5000,  label: '₪5K',  color: 'var(--st-bad)' },
   { amount: 10000, label: '₪10K', color: 'var(--st-warn)' },
-  { amount: 15000, label: '₪15K', color: '#eab308' },
+  { amount: 15000, label: '₪15K', color: 'var(--yellow)' },
   { amount: 20000, label: '₪20K', color: 'var(--st-good)' },
-  { amount: 30000, label: '₪30K', color: '#a855f7' },
+  { amount: 30000, label: '₪30K', color: 'var(--st-good)' },
 ];
 
 const STEPS = ['רבעון', 'נצחונות', 'כסף', 'מאמץ', 'כיף', 'סקירה'];
-const STEP_COLORS = ['rgba(255,255,255,0.6)', '#eab308', 'var(--st-good)', '#3b82f6', 'var(--st-warn)', '#a855f7'];
+const STEP_COLORS = ['rgba(255,255,255,0.6)', 'var(--yellow)', 'var(--st-good)', 'var(--blue)', 'var(--st-warn)', 'var(--yellow)'];
 
 const HE_MONTHS = ['ינואר','פברואר','מרץ','אפריל','מאי','יוני','יולי','אוגוסט','ספטמבר','אוקטובר','נובמבר','דצמבר'];
 
@@ -248,7 +248,7 @@ function WizardModal({ onClose, onSaved, userId, existingQuarters = [] }) {
             >
               {quarterLabel(q)}
               {isPrev && (
-                <span className="absolute top-1 left-1 text-[9px] font-bold px-1.5 py-0.5 rounded" style={{ background: 'var(--yellow)', color: 'var(--navy)' }}>
+                <span className="absolute top-1 left-1 text-[9px] px-1.5 py-0.5" style={{ background: 'var(--yellow)', color: 'var(--navy)', fontWeight: 700, borderRadius: 'var(--radius)' }}>
                   אחרון
                 </span>
               )}
@@ -256,7 +256,7 @@ function WizardModal({ onClose, onSaved, userId, existingQuarters = [] }) {
           );
         })}
       </div>
-      <StepNav step={1} total={6} onBack={onClose} onNext={() => setStep(1)} nextLabel="הבא — נצחונות" nextColor="#eab308" />
+      <StepNav step={1} total={6} onBack={onClose} onNext={() => setStep(1)} nextLabel="הבא — נצחונות" nextColor="var(--yellow)" />
     </div>,
 
     // 1 — Wins
@@ -362,7 +362,7 @@ function WizardModal({ onClose, onSaved, userId, existingQuarters = [] }) {
           </div>
         </div>
       </div>
-      <StepNav step={3} total={6} onBack={() => setStep(1)} onNext={() => setStep(3)} nextLabel="הבא — מאמץ" nextColor="#3b82f6" />
+      <StepNav step={3} total={6} onBack={() => setStep(1)} onNext={() => setStep(3)} nextLabel="הבא — מאמץ" nextColor="var(--blue)" />
     </div>,
 
     // 3 — Effort
@@ -419,7 +419,7 @@ function WizardModal({ onClose, onSaved, userId, existingQuarters = [] }) {
           </div>
         ))}
       </div>
-      <StepNav step={5} total={6} onBack={() => setStep(3)} onNext={() => setStep(5)} nextLabel="הבא — סקירה" nextColor="#a855f7" />
+      <StepNav step={5} total={6} onBack={() => setStep(3)} onNext={() => setStep(5)} nextLabel="הבא — סקירה" nextColor="var(--yellow)" />
     </div>,
 
     // 5 — Review
@@ -435,7 +435,7 @@ function WizardModal({ onClose, onSaved, userId, existingQuarters = [] }) {
 
         {/* Wins */}
         <div className="p-4 space-y-2" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.07)', borderRadius: 'var(--radius)' }}>
-          <p className="text-xs font-bold uppercase tracking-widest mb-3" style={{ color: '#eab308' }}>נצחונות</p>
+          <p className="text-xs font-bold uppercase tracking-widest mb-3" style={{ color: 'var(--yellow)' }}>נצחונות</p>
           {form.fun_freedom && <ReviewRow label="כיף + חופש" value={form.fun_freedom} />}
           {[form.impact_win_1, form.impact_win_2, form.impact_win_3].filter(Boolean).map((w, i) => (
             <ReviewRow key={i} label={`נצחון ${i + 1}`} value={w} />
@@ -455,7 +455,7 @@ function WizardModal({ onClose, onSaved, userId, existingQuarters = [] }) {
 
         {/* Effort */}
         <div className="p-4 space-y-2" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.07)', borderRadius: 'var(--radius)' }}>
-          <p className="text-xs font-bold uppercase tracking-widest mb-3" style={{ color: '#3b82f6' }}>מאמץ</p>
+          <p className="text-xs font-bold uppercase tracking-widest mb-3" style={{ color: 'var(--blue)' }}>מאמץ</p>
           {EFFORT_METRICS.map(m => (
             <ReviewRow key={m.key} label={m.label} value={`${form[m.key]}/10`} color={m.color} />
           ))}
@@ -483,7 +483,7 @@ function WizardModal({ onClose, onSaved, userId, existingQuarters = [] }) {
           onClick={submit}
           disabled={saving}
           className="flex items-center gap-2 px-5 py-2 text-base"
-          style={{ background: '#a855f7', color: 'white', opacity: saving ? 0.5 : 1, borderRadius: 'var(--radius)', fontWeight: 700 }}
+          style={{ background: 'var(--yellow)', color: 'var(--navy)', opacity: saving ? 0.5 : 1, borderRadius: 'var(--radius)', fontWeight: 700 }}
         >
           <Check size={15} />
           {saving ? 'שומר...' : `שלח ${quarterLabel(form.quarter)}`}
@@ -571,7 +571,7 @@ function SubmissionDetail({ record, onClose }) {
           {/* Wins */}
           {(r.fun_freedom || r.impact_win_1 || r.vision_next) && (
             <div className="mb-2">
-              <p className="text-xs font-bold uppercase tracking-widest py-2 mb-1" style={{ color: '#eab308' }}>נצחונות</p>
+              <p className="text-xs font-bold uppercase tracking-widest py-2 mb-1" style={{ color: 'var(--yellow)' }}>נצחונות</p>
               <Row label="כיף + חופש"          value={r.fun_freedom} />
               <Row label="נצחון 1"              value={r.impact_win_1} />
               <Row label="נצחון 2"              value={r.impact_win_2} />
@@ -594,7 +594,7 @@ function SubmissionDetail({ record, onClose }) {
 
           {/* Effort */}
           <div className="mb-2">
-            <p className="text-xs font-bold uppercase tracking-widest py-2 mb-1" style={{ color: '#3b82f6' }}>מאמץ</p>
+            <p className="text-xs font-bold uppercase tracking-widest py-2 mb-1" style={{ color: 'var(--blue)' }}>מאמץ</p>
             {EFFORT_METRICS.map(m => (
               <div key={m.key}>
                 <Row label={m.label} value={`${r[m.key]}/10`} color={m.color} />
@@ -670,7 +670,7 @@ export default function QuarterlyScorecard() {
           className="flex items-center gap-2 px-5 py-2.5 text-base flex-none btn-primary"
           style={{ fontWeight: 700 }}
         >
-          <Plus size={16} /> + אבחון חדש
+          <Plus size={16} /> אבחון חדש
         </button>
       </div>
 
@@ -724,7 +724,7 @@ export default function QuarterlyScorecard() {
               >
                 {/* Quarter label */}
                 <div className="flex items-center gap-2">
-                  <span className="h-2.5 w-2.5 rounded-full flex-none" style={{ background: lvl?.color || '#a855f7' }} />
+                  <span className="h-2.5 w-2.5 rounded-full flex-none" style={{ background: lvl?.color || 'var(--gray)' }} />
                   <span className="text-base font-bold text-white">{quarterLabel(r.quarter)}</span>
                 </div>
 
