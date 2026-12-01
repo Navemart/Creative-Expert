@@ -5,20 +5,20 @@ import { X } from 'lucide-react';
 const PERCENTS = ['עלות', 20, 30, 40, 50, 60, 70, 80, 90, 100, 150, 200];
 
 const C = {
-  accent:  '#f5c518',
+  accent:  '#FDD324',
   green:   'var(--st-good)',
-  purple:  '#b06aff',
+  purple:  'var(--blue)',
   red:     'var(--st-bad)',
-  muted:   'rgba(255,255,255,0.45)',
+  muted:   'var(--gray)',
   surface: 'rgb(var(--bg-surface))',
   elevated:'rgb(var(--bg-elevated))',
-  border:  'rgba(255,255,255,0.08)',
-  border2: 'rgba(255,255,255,0.16)',
+  border:  'var(--line)',
+  border2: 'var(--line-strong)',
 };
 
 const STAR_COLORS = {
-  red:    { background: 'rgba(255,90,114,0.12)', borderColor: 'rgba(255,90,114,0.5)', color: 'var(--st-bad)' },
-  yellow: { background: 'rgba(245,197,24,0.12)', borderColor: 'rgba(245,197,24,0.5)', color: '#f5c518' },
+  red:    { background: 'rgba(239,79,64,0.12)', borderColor: 'rgba(239,79,64,0.5)', color: 'var(--st-bad)' },
+  yellow: { background: 'rgba(253,211,36,0.12)', borderColor: 'rgba(253,211,36,0.5)', color: '#FDD324' },
   green:  { background: 'rgba(99,204,89,0.12)', borderColor: 'rgba(99,204,89,0.5)', color: 'var(--st-good)' },
 };
 
@@ -164,10 +164,10 @@ function TipBox({ type }) {
         type="button"
         onMouseEnter={()=>setShow(true)}
         onMouseLeave={()=>setShow(false)}
-        style={{ width:18, height:18, borderRadius:'50%', background:C.accent, color:'#000', fontSize: '0.75rem', fontWeight:700, border:'none', cursor:'pointer', display:'inline-flex', alignItems:'center', justifyContent:'center', flexShrink:0, marginRight:6, lineHeight:1 }}
+        style={{ width:18, height:18, borderRadius:'50%', background:C.accent, color:'#1C1D2E', fontSize: '0.75rem', fontWeight:700, border:'none', cursor:'pointer', display:'inline-flex', alignItems:'center', justifyContent:'center', flexShrink:0, marginRight:6, lineHeight:1 }}
       >?</button>
       {show && (
-        <div style={{ position:'absolute', right:0, top:26, width:280, background:C.surface, border:`1px solid rgba(245,197,24,0.3)`, borderRadius:8, padding:'14px 16px', zIndex:100, boxShadow:'0 8px 24px rgba(0,0,0,0.4)' }}>
+        <div style={{ position:'absolute', right:0, top:26, width:280, background:C.surface, border:`1px solid rgba(253,211,36,0.3)`, borderRadius:'var(--radius)', padding:'14px 16px', zIndex:100, boxShadow:'0 8px 24px rgba(0,0,0,0.4)' }}>
           <div style={{ fontSize:'0.75rem', fontWeight:700, color:C.accent, marginBottom:8 }}>{t.title}</div>
           <div style={{ fontSize:'0.75rem', color:C.muted, lineHeight:1.7, whiteSpace:'pre-line' }}>{t.body}</div>
         </div>
@@ -182,7 +182,7 @@ const posNum = (val, setter) => { const n = parseFloat(val); setter(isNaN(n) ? '
 
 function NumberInput({ value, onChange, placeholder='0', width=70 }) {
   return (
-    <div style={{ display:'inline-flex', alignItems:'center', gap:3, background:C.elevated, border:`1px solid ${C.border2}`, borderRadius:8, padding:'5px 8px' }}>
+    <div style={{ display:'inline-flex', alignItems:'center', gap:3, background:C.elevated, border:`1px solid ${C.border2}`, borderRadius:'var(--radius)', padding:'5px 8px' }}>
       <span style={{ fontSize:'0.8125rem', color:C.accent, fontWeight:700, flexShrink:0 }}>₪</span>
       <input
         type="number"
@@ -217,10 +217,10 @@ function StepHeader({ number, title, subtitle, done }) {
       <div style={{
         width:36, height:36, borderRadius:'50%', flexShrink:0,
         display:'flex', alignItems:'center', justifyContent:'center',
-        background: done ? 'rgba(99,204,89,0.15)' : 'rgba(245,197,24,0.12)',
-        border: `2px solid ${done ? 'var(--st-good)' : 'rgba(245,197,24,0.4)'}`,
+        background: done ? 'rgba(99,204,89,0.15)' : 'rgba(253,211,36,0.12)',
+        border: `2px solid ${done ? 'var(--st-good)' : 'rgba(253,211,36,0.4)'}`,
         fontSize:'0.9375rem', fontWeight:700,
-        color: done ? 'var(--st-good)' : '#f5c518',
+        color: done ? 'var(--st-good)' : '#FDD324',
         transition:'all 0.3s',
       }}>
         {done ? '✓' : number}
@@ -433,10 +433,10 @@ export default function PricingCalculator() {
   }
 
   // ─── Render ────────────────────────────────────────────────────────────────
-  const cardStyle = { background:C.surface, border:`1px solid ${C.border}`, borderRadius:8, padding:24 };
-  const inputStyle = { background:C.elevated, border:`1px solid ${C.border2}`, borderRadius:8, padding:'7px 10px', fontSize:'0.9375rem', color:'rgba(255,255,255,0.92)', outline:'none', fontFamily:'inherit', width:'100%', boxSizing:'border-box' };
-  const btnPrimary = { padding:'9px 20px', borderRadius:9, background:C.accent, color:'#000', fontSize:'0.875rem', fontWeight:700, border:'none', cursor:'pointer', fontFamily:'inherit' };
-  const btnGhost   = { padding:'9px 20px', borderRadius:9, background:C.elevated, color:'rgba(255,255,255,0.85)', fontSize:'0.875rem', fontWeight:500, border:`1px solid ${C.border2}`, cursor:'pointer', fontFamily:'inherit' };
+  const cardStyle = { background:C.surface, border:`1px solid ${C.border}`, borderRadius:'var(--radius)', padding:24 };
+  const inputStyle = { background:C.elevated, border:`1px solid ${C.border2}`, borderRadius:'var(--radius)', padding:'7px 10px', fontSize:'0.9375rem', color:'rgba(255,255,255,0.92)', outline:'none', fontFamily:'inherit', width:'100%', boxSizing:'border-box' };
+  const btnPrimary = { padding:'9px 20px', borderRadius:'var(--radius)', background:C.accent, color:'#1C1D2E', fontSize:'0.875rem', fontWeight:700, border:'none', cursor:'pointer', fontFamily:'inherit' };
+  const btnGhost   = { padding:'9px 20px', borderRadius:'var(--radius)', background:C.elevated, color:'rgba(255,255,255,0.85)', fontSize:'0.875rem', fontWeight:500, border:`1px solid ${C.border2}`, cursor:'pointer', fontFamily:'inherit' };
 
   // Bar position helpers for rec result
   const recBarLeft  = rec?.low  != null ? ((rec.low -20)/(200-20)*100).toFixed(1) : '0';
@@ -450,25 +450,26 @@ export default function PricingCalculator() {
         .calc-shake{animation:calcShake 0.45s ease both;}
         input.calc-ghost-input,input.calc-ghost-input[type="text"]{background:transparent!important;border:none!important;border-bottom:1px solid transparent!important;border-radius:0!important;box-shadow:none!important;outline:none;font-family:inherit;padding:4px 2px;}
         input.calc-ghost-input:hover,input.calc-ghost-input[type="text"]:hover{border-bottom-color:rgba(255,255,255,0.2)!important;}
-        input.calc-ghost-input:focus,input.calc-ghost-input[type="text"]:focus{border-bottom-color:#f5c518!important;}
+        input.calc-ghost-input:focus,input.calc-ghost-input[type="text"]:focus{border-bottom-color:#FDD324!important;}
         .pill-hover:hover{opacity:0.85;}
-        .del-btn-r{width:26px;height:26px;border-radius:6px;border:1px solid rgba(255,77,109,0.35);background:rgba(255,77,109,0.08);color:#ff5a72;cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center;transition:all 0.15s;line-height:1;padding:0;font-family:inherit;}
-        .del-btn-r:hover{background:rgba(255,77,109,0.2);border-color:#ff5a72;}
-        .add-row-r{display:flex;align-items:center;gap:8px;margin-top:14px;padding:8px 14px;border-radius:8px;border:1px dashed rgba(245,197,24,0.5);background:transparent;color:#f5c518;font-size:14px;cursor:pointer;font-family:inherit;transition:all 0.15s;width:100%;}
-        .add-row-r:hover{border-color:#f5c518;background:rgba(245,197,24,0.06);}
-        .rec-slider{-webkit-appearance:none;appearance:none;width:100%;height:6px;border-radius:6px;outline:none;cursor:pointer;background:rgba(255,255,255,0.1);}
-        .rec-slider::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:22px;height:22px;border-radius:50%;cursor:pointer;border:2px solid rgb(var(--bg-elevated));box-shadow:0 0 0 2px currentColor;}
-        .rec-slider::-moz-range-thumb{width:22px;height:22px;border-radius:50%;cursor:pointer;border:2px solid rgb(var(--bg-elevated));}
-        .pill-btn-r{flex:1;padding:10px 14px;border-radius:9px;border:1px solid rgba(255,255,255,0.16);background:rgb(var(--bg-elevated));color:rgba(255,255,255,0.5);font-size:14px;font-weight:600;cursor:pointer;font-family:inherit;transition:all 0.15s;text-align:center;}
-        .pill-btn-r:hover{border-color:#f5c518;color:#f5c518;background:rgba(245,197,24,0.05);}
-        .pill-btn-r.active{background:rgba(245,197,24,0.12);border-color:#f5c518;color:#f5c518;}
-        .temp-btn-r{display:flex;flex-direction:column;align-items:center;gap:6px;padding:16px 10px;border-radius:12px;border:1px solid rgba(255,255,255,0.16);background:rgb(var(--bg-elevated));cursor:pointer;font-family:inherit;text-align:center;transition:all 0.15s;width:100%;}
+        .del-btn-r{width:26px;height:26px;border-radius:var(--radius);border:1px solid rgba(239,79,64,0.35);background:rgba(239,79,64,0.08);color:var(--st-bad);cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center;transition:all 0.15s;line-height:1;padding:0;font-family:inherit;}
+        .del-btn-r:hover{background:rgba(239,79,64,0.2);border-color:var(--st-bad);}
+        .add-row-r{display:flex;align-items:center;gap:8px;margin-top:14px;padding:8px 14px;border-radius:var(--radius);border:1px dashed rgba(253,211,36,0.5);background:transparent;color:#FDD324;font-size:14px;cursor:pointer;font-family:inherit;transition:all 0.15s;width:100%;}
+        .add-row-r:hover{border-color:#FDD324;background:rgba(253,211,36,0.06);}
+        .rec-slider{-webkit-appearance:none;appearance:none;width:100%;height:5px;border-radius:4px;outline:none;cursor:pointer;background:var(--line);}
+        .rec-slider::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:20px;height:20px;border-radius:50%;cursor:pointer;border:2.5px solid rgb(var(--bg-elevated));box-shadow:0 0 0 2.5px currentColor;transition:transform 0.15s;}
+        .rec-slider::-webkit-slider-thumb:hover{transform:scale(1.15);}
+        .rec-slider::-moz-range-thumb{width:20px;height:20px;border-radius:50%;cursor:pointer;border:2.5px solid rgb(var(--bg-elevated));}
+        .pill-btn-r{flex:1;padding:10px 14px;border-radius:var(--radius);border:1px solid var(--line-strong);background:rgb(var(--bg-elevated));color:var(--gray);font-size:14px;font-weight:600;cursor:pointer;font-family:inherit;transition:all 0.15s;text-align:center;}
+        .pill-btn-r:hover{border-color:#FDD324;color:#FDD324;background:rgba(253,211,36,0.05);}
+        .pill-btn-r.active{background:rgba(253,211,36,0.12);border-color:#FDD324;color:#FDD324;}
+        .temp-btn-r{display:flex;flex-direction:column;align-items:center;gap:6px;padding:16px 10px;border-radius:var(--radius);border:1px solid var(--line-strong);background:rgb(var(--bg-elevated));cursor:pointer;font-family:inherit;text-align:center;transition:all 0.15s;width:100%;}
         .temp-btn-r:hover{background:rgba(255,255,255,0.05);transform:translateY(-2px);}
-        .history-item-r{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:10px;cursor:pointer;transition:background 0.12s;}
+        .history-item-r{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:var(--radius);cursor:pointer;transition:background 0.12s;}
         .history-item-r:hover{background:rgb(var(--bg-elevated));}
-        .history-del-r{width:24px;height:24px;border-radius:6px;border:1px solid rgba(255,90,114,0.3);background:rgba(255,90,114,0.07);color:#ff5a72;cursor:pointer;font-size:14px;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all 0.12s;font-family:inherit;opacity:0;}
+        .history-del-r{width:24px;height:24px;border-radius:var(--radius);border:1px solid rgba(239,79,64,0.3);background:rgba(239,79,64,0.07);color:var(--st-bad);cursor:pointer;font-size:14px;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all 0.12s;font-family:inherit;opacity:0;}
         .history-item-r:hover .history-del-r{opacity:1;}
-        .history-del-r:hover{background:rgba(255,90,114,0.2);opacity:1!important;}
+        .history-del-r:hover{background:rgba(239,79,64,0.2);opacity:1!important;}
         input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0;}
         input[type=number]{-moz-appearance:textfield;}
 
@@ -508,11 +509,13 @@ export default function PricingCalculator() {
         position:'fixed', bottom:0, left:0, right:0, zIndex:50,
         background:'rgb(var(--bg-chrome))',
         borderTop: selectedPct !== null
-          ? '1px solid rgba(245,197,24,0.35)'
-          : '1px solid rgba(255,255,255,0.08)',
+          ? '1px solid rgba(253,211,36,0.35)'
+          : 'var(--line)',
         transform: buffer > 0 ? 'translateY(0)' : 'translateY(100%)',
         transition:'transform 0.35s cubic-bezier(0.22,1,0.36,1)',
+        paddingRight:250,
       }}>
+        <div style={{ maxWidth:1100, margin:'0 auto' }}>
         <div className="cr-sticky">
 
           {/* Left: stat chips */}
@@ -559,6 +562,7 @@ export default function PricingCalculator() {
           </div>
 
         </div>
+        </div>
       </div>
 
       <div style={{ maxWidth:1100, margin:'0 auto', paddingBottom:100 }}>
@@ -584,10 +588,10 @@ export default function PricingCalculator() {
             <div style={{ position:'relative' }} ref={historyRef}>
               <button type="button" onClick={()=>setShowHistory(o=>!o)}
                 style={{ ...btnGhost, display:'flex', alignItems:'center', gap:8, height:36, padding:'0 16px', color: showHistory ? C.accent : undefined, borderColor: showHistory ? C.accent : undefined }}>
-                🕐 היסטוריה {quotes.length>0 && <span style={{ fontSize:'0.6875rem', background:C.accent, color:'#000', borderRadius:10, padding:'1px 6px', fontWeight:700 }}>{quotes.length}</span>}
+                🕐 היסטוריה {quotes.length>0 && <span style={{ fontSize:'0.6875rem', background:C.accent, color:'#1C1D2E', borderRadius:9999, padding:'1px 6px', fontWeight:700 }}>{quotes.length}</span>}
               </button>
               {showHistory && (
-                <div style={{ position:'absolute', top:'calc(100% + 10px)', left:0, width:340, background:C.surface, border:`1px solid ${C.border2}`, borderRadius:8, padding:6, zIndex:200, boxShadow:'0 20px 48px rgba(0,0,0,0.6)' }}>
+                <div style={{ position:'absolute', top:'calc(100% + 10px)', left:0, width:340, background:C.surface, border:`1px solid ${C.border2}`, borderRadius:'var(--radius)', padding:6, zIndex:200, boxShadow:'0 20px 48px rgba(0,0,0,0.6)' }}>
                   <div style={{ padding:'10px 14px 8px', borderBottom:`1px solid ${C.border}`, marginBottom:4 }}>
                     <div style={{ fontSize:'0.6875rem', fontWeight:700, color:C.muted, textTransform:'uppercase', letterSpacing:'0.08em' }}>הצעות מחיר שמורות</div>
                   </div>
@@ -599,7 +603,7 @@ export default function PricingCalculator() {
                       </div>
                     ) : quotes.map(q=>(
                       <div key={q.id} className="history-item-r" onClick={()=>loadQuote(q)}>
-                        <div style={{ width:36, height:36, borderRadius:9, background:'rgba(245,197,24,0.1)', border:'1px solid rgba(245,197,24,0.2)', display:'flex', alignItems:'center', justifyContent:'center', fontSize:'1rem', flexShrink:0 }}>📄</div>
+                        <div style={{ width:36, height:36, borderRadius:'var(--radius)', background:'rgba(253,211,36,0.1)', border:'1px solid rgba(253,211,36,0.2)', display:'flex', alignItems:'center', justifyContent:'center', fontSize:'1rem', flexShrink:0 }}>📄</div>
                         <div style={{ flex:1, minWidth:0 }}>
                           <div style={{ fontSize:'0.8125rem', fontWeight:700, color:'rgba(255,255,255,0.95)', whiteSpace:'nowrap', overflow:'hidden', textOverflow:'ellipsis' }}>{q.name}</div>
                           <div style={{ fontSize:'0.6875rem', color:C.muted, marginTop:2 }}>{new Date(q.date).toLocaleDateString('he-IL')}</div>
@@ -667,7 +671,7 @@ export default function PricingCalculator() {
                         <input type="number" min="0" value={row.hours}
                           onChange={e=>updateWorkRow(row.id,'hours', String(Math.max(0, parseFloat(e.target.value)||0)||''))}
                           onKeyDown={blockMinus} onWheel={noScroll}
-                          style={{ width:70, background:C.elevated, border:`1px solid ${C.border2}`, borderRadius:8, padding:'7px 8px', fontSize:'0.9375rem', color:'rgba(255,255,255,0.92)', textAlign:'center', outline:'none' }} />
+                          style={{ width:70, background:C.elevated, border:`1px solid ${C.border2}`, borderRadius:'var(--radius)', padding:'7px 8px', fontSize:'0.9375rem', color:'rgba(255,255,255,0.92)', textAlign:'center', outline:'none' }} />
                       </td>
                       <td style={{ padding:'8px 6px', borderBottom:`1px solid ${C.border}`, textAlign:'center', color:C.accent, fontWeight:700, fontSize:'0.875rem' }}>
                         {fmt(subtotal)}
@@ -692,8 +696,8 @@ export default function PricingCalculator() {
               </tfoot>
             </table>
             {buffer === 0 && (
-              <div style={{ marginTop:14, padding:'12px 16px', borderRadius:10, background:'rgba(245,197,24,0.05)', border:'1px dashed rgba(245,197,24,0.2)', fontSize:'0.8125rem', color:'rgba(255,255,255,0.35)', lineHeight:1.6 }}>
-                💡 התחל עם <strong style={{ color:'rgba(245,197,24,0.7)', fontWeight:600 }}>מחיר לשעה × שעות</strong> עבור כל תפקיד — המחיר יחושב אוטומטית
+              <div style={{ marginTop:14, padding:'12px 16px', borderRadius:'var(--radius)', background:'rgba(253,211,36,0.05)', border:'1px dashed rgba(253,211,36,0.2)', fontSize:'0.8125rem', color:'rgba(255,255,255,0.35)', lineHeight:1.6 }}>
+                💡 התחל עם <strong style={{ color:'rgba(253,211,36,0.7)', fontWeight:600 }}>מחיר לשעה × שעות</strong> עבור כל תפקיד — המחיר יחושב אוטומטית
               </div>
             )}
             <button type="button" className="add-row-r" onClick={addWorkRow}><span style={{fontSize:'1.125rem'}}>+</span> הוסף תפקיד</button>
@@ -747,7 +751,7 @@ export default function PricingCalculator() {
               </tfoot>
             </table>
             {totalExp === 0 && (
-              <div style={{ marginTop:10, fontSize:'0.75rem', color:'rgba(255,90,114,0.75)' }}>
+              <div style={{ marginTop:10, fontSize:'0.75rem', color:'rgba(239,79,64,0.75)' }}>
                 ⚠️ חובה להוסיף לפחות הוצאה אחת
               </div>
             )}
@@ -757,7 +761,7 @@ export default function PricingCalculator() {
         </div>
 
         {/* ── Cost buffer box ───────────────────────────────────────────────── */}
-        <div style={{ marginTop:12, marginBottom:16, background:'rgba(176,106,255,0.08)', border:'1px solid rgba(176,106,255,0.25)', borderRadius:8, padding:'20px 24px', display:'flex', alignItems:'center', justifyContent:'center', gap:16, textAlign:'center' }}>
+        <div style={{ marginTop:12, marginBottom:16, background:'rgba(99,102,241,0.08)', border:'1px solid rgba(99,102,241,0.25)', borderRadius:'var(--radius)', padding:'20px 24px', display:'flex', alignItems:'center', justifyContent:'center', gap:16, textAlign:'center' }}>
           <div style={{ fontSize:'1rem', color:C.purple, fontWeight:600 }}>עלות פרויקט + 10% מקום לטעויות</div>
           <div style={{ fontSize:'2.5rem', fontWeight:700, color:C.purple, letterSpacing:-1 }}>{fmt(buffer)}</div>
         </div>
@@ -796,17 +800,17 @@ export default function PricingCalculator() {
                 : 'rgba(255,255,255,0.25)';
               const fillPct = ((val - 1) / 9) * 100;
               return (
-                <div key={key} style={{ display:'flex', flexDirection:'column', gap:12, background:C.elevated, borderRadius:10, padding:16 }}>
-                  <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between' }}>
-                    <div style={{ fontSize:'0.875rem', fontWeight:600, color:'rgba(255,255,255,0.9)' }}>{label}</div>
+                <div key={key} style={{ display:'flex', flexDirection:'column', gap:10, background:C.elevated, borderRadius:'var(--radius)', padding:'14px 16px' }}>
+                  <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', gap:10 }}>
+                    <div style={{ fontSize:'0.8125rem', fontWeight:600, color:'rgba(255,255,255,0.88)', fontFamily:'inherit', lineHeight:1.4 }}>{label}</div>
                     <div style={{
-                      minWidth:36, height:36, borderRadius:8,
-                      background: val > 0 ? sliderColor.replace('0.5','0.15') : 'rgba(255,255,255,0.06)',
-                      border: `1.5px solid ${val > 0 ? sliderColor : 'rgba(255,255,255,0.12)'}`,
+                      minWidth:38, height:38, borderRadius:'var(--radius)', flexShrink:0,
+                      background: val > 0 ? sliderColor.replace('0.5','0.14') : 'rgba(255,255,255,0.05)',
+                      border: `1.5px solid ${val > 0 ? sliderColor : 'var(--line)'}`,
                       display:'flex', alignItems:'center', justifyContent:'center',
-                      fontSize:'1rem', fontWeight:700,
-                      color: val > 0 ? sliderColor : 'rgba(255,255,255,0.2)',
-                      transition:'all 0.2s',
+                      fontSize:'1rem', fontWeight:700, fontFamily:'inherit',
+                      color: val > 0 ? sliderColor : 'rgba(255,255,255,0.18)',
+                      transition:'all 0.2s var(--ease)',
                     }}>
                       {val > 0 ? val : '—'}
                     </div>
@@ -819,12 +823,12 @@ export default function PricingCalculator() {
                     className="rec-slider"
                     style={{
                       background: val > 0
-                        ? `linear-gradient(to left, ${sliderColor} ${fillPct}%, rgba(255,255,255,0.1) ${fillPct}%)`
-                        : undefined,
+                        ? `linear-gradient(to left, ${sliderColor} ${fillPct}%, var(--line) ${fillPct}%)`
+                        : 'var(--line)',
                       color: sliderColor,
                     }}
                   />
-                  <div style={{ display:'flex', justifyContent:'space-between', fontSize:'0.6875rem', color:'rgba(255,255,255,0.3)', marginTop:-6 }}>
+                  <div style={{ display:'flex', justifyContent:'space-between', fontSize:'0.6875rem', color:'var(--gray)', opacity:0.5, marginTop:-4, fontFamily:'inherit' }}>
                     <span>1 — {minLabel}</span>
                     <span>{maxLabel} — 10</span>
                   </div>
@@ -833,13 +837,13 @@ export default function PricingCalculator() {
             })}
 
             {/* Client temperature */}
-            <div style={{ gridColumn:'1 / -1', display:'flex', flexDirection:'column', gap:10, background:C.elevated, borderRadius:10, padding:16 }}>
+            <div style={{ gridColumn:'1 / -1', display:'flex', flexDirection:'column', gap:10, background:C.elevated, borderRadius:'var(--radius)', padding:16 }}>
               <div style={{ fontSize:'0.875rem', fontWeight:600, color:'rgba(255,255,255,0.9)' }}>טמפרטורת הלקוח</div>
               <div style={{ fontSize:'0.8125rem', color:C.muted, marginTop:-6 }}>כמה הלקוח מכיר אותך ומוכן לשלם</div>
               <div className="cr-client">
                 {[
                   { type:'referral_good', icon:'🔥', label:'רותח',  desc:'לקוח חוזר או המלצה חזקה', labelColor:'#ff6b35', activeBorder:'#ff6b35', activeBg:'rgba(255,107,53,0.08)' },
-                  { type:'inbound',       icon:'☀️',  label:'חם',    desc:'ראה עבודות, הגיע מוכן',   labelColor:C.accent, activeBorder:C.accent,   activeBg:'rgba(245,197,24,0.08)' },
+                  { type:'inbound',       icon:'☀️',  label:'חם',    desc:'ראה עבודות, הגיע מוכן',   labelColor:C.accent, activeBorder:C.accent,   activeBg:'rgba(253,211,36,0.08)' },
                   { type:'referral_weak', icon:'🌤',  label:'פושר',  desc:'ממישהו שעשית בזול',        labelColor:'#8a9bbf', activeBorder:'#8a9bbf', activeBg:'rgba(138,155,191,0.08)' },
                   { type:'new',           icon:'🧊',  label:'קר',    desc:'לא מכיר אותך בכלל',        labelColor:'#5b8dee', activeBorder:'#5b8dee', activeBg:'rgba(91,141,238,0.08)' },
                 ].map(t=>(
@@ -858,9 +862,9 @@ export default function PricingCalculator() {
             <div className="cr-budget" style={{ gridColumn:'1 / -1', borderTop:`1px solid ${C.border}`, paddingTop:24 }}>
 
               {/* Budget */}
-              <div style={{ background:C.elevated, border:`1px solid ${C.border2}`, borderRadius:8, padding:'18px 20px' }}>
+              <div style={{ background:C.elevated, border:`1px solid ${C.border2}`, borderRadius:'var(--radius)', padding:'18px 20px' }}>
                 <div style={{ display:'flex', alignItems:'center', gap:10, marginBottom:14 }}>
-                  <div style={{ width:32, height:32, borderRadius:9, background:'rgba(245,197,24,0.1)', border:'1px solid rgba(245,197,24,0.2)', display:'flex', alignItems:'center', justifyContent:'center', fontSize:'0.9375rem', flexShrink:0 }}>💰</div>
+                  <div style={{ width:32, height:32, borderRadius:'var(--radius)', background:'rgba(253,211,36,0.1)', border:'1px solid rgba(253,211,36,0.2)', display:'flex', alignItems:'center', justifyContent:'center', fontSize:'0.9375rem', flexShrink:0 }}>💰</div>
                   <div>
                     <div style={{ fontSize:'0.8125rem', fontWeight:700, color:'rgba(255,255,255,0.9)' }}>הלקוח שיתף תקציב?</div>
                     <div style={{ fontSize:'0.6875rem', color:C.muted, marginTop:1 }}>נתחשב בו אם הגיוני</div>
@@ -874,7 +878,7 @@ export default function PricingCalculator() {
                   <div style={{ marginTop:14 }}>
                     <div style={{ height:1, background:C.border, marginBottom:14 }} />
                     <div style={{ fontSize:'0.6875rem', color:C.muted, marginBottom:8, fontWeight:600, textTransform:'uppercase', letterSpacing:'0.06em' }}>תקציב הלקוח</div>
-                    <div style={{ display:'flex', alignItems:'center', background:C.surface, border:'1px solid rgba(245,197,24,0.25)', borderRadius:10, padding:'10px 14px', gap:6 }}>
+                    <div style={{ display:'flex', alignItems:'center', background:C.surface, border:'1px solid rgba(253,211,36,0.25)', borderRadius:'var(--radius)', padding:'10px 14px', gap:6 }}>
                       <span style={{ fontSize:'0.8125rem', fontWeight:700, color:C.accent }}>₪</span>
                       <input type="number" min="0" value={budgetAmount} onChange={e=>setBudgetAmount(String(Math.max(0,parseFloat(e.target.value)||0)||''))} onKeyDown={blockMinus} onWheel={noScroll} placeholder="0"
                         style={{ flex:1, background:'transparent', border:'none', fontSize:'1.125rem', fontWeight:700, color:C.accent, fontFamily:'inherit', outline:'none', textAlign:'right', width:'100%' }} />
@@ -884,9 +888,9 @@ export default function PricingCalculator() {
               </div>
 
               {/* Quoted range */}
-              <div style={{ background:C.elevated, border:`1px solid ${C.border2}`, borderRadius:8, padding:'18px 20px' }}>
+              <div style={{ background:C.elevated, border:`1px solid ${C.border2}`, borderRadius:'var(--radius)', padding:'18px 20px' }}>
                 <div style={{ display:'flex', alignItems:'center', gap:10, marginBottom:14 }}>
-                  <div style={{ width:32, height:32, borderRadius:9, background:'rgba(176,106,255,0.1)', border:'1px solid rgba(176,106,255,0.2)', display:'flex', alignItems:'center', justifyContent:'center', fontSize:'0.9375rem', flexShrink:0 }}>💬</div>
+                  <div style={{ width:32, height:32, borderRadius:'var(--radius)', background:'rgba(99,102,241,0.1)', border:'1px solid rgba(99,102,241,0.2)', display:'flex', alignItems:'center', justifyContent:'center', fontSize:'0.9375rem', flexShrink:0 }}>💬</div>
                   <div>
                     <div style={{ fontSize:'0.8125rem', fontWeight:700, color:'rgba(255,255,255,0.9)' }}>הלקוח שמע טווח מחירים?</div>
                     <div style={{ fontSize:'0.6875rem', color:C.muted, marginTop:1 }}>ההמלצה תישאר קרוב לטווח</div>
@@ -901,13 +905,13 @@ export default function PricingCalculator() {
                     <div style={{ height:1, background:C.border, marginBottom:14 }} />
                     <div style={{ fontSize:'0.6875rem', color:C.muted, marginBottom:8, fontWeight:600, textTransform:'uppercase', letterSpacing:'0.06em' }}>הטווח שציינת</div>
                     <div style={{ display:'flex', alignItems:'center', gap:8 }}>
-                      <div style={{ flex:1, display:'flex', alignItems:'center', background:C.surface, border:'1px solid rgba(176,106,255,0.25)', borderRadius:10, padding:'10px 14px', gap:6 }}>
+                      <div style={{ flex:1, display:'flex', alignItems:'center', background:C.surface, border:'1px solid rgba(99,102,241,0.25)', borderRadius:'var(--radius)', padding:'10px 14px', gap:6 }}>
                         <span style={{ fontSize:'0.8125rem', fontWeight:700, color:C.purple }}>₪</span>
                         <input type="number" min="0" value={rangeMin} onChange={e=>setRangeMin(String(Math.max(0,parseFloat(e.target.value)||0)||''))} onKeyDown={blockMinus} onWheel={noScroll} placeholder="מינ׳"
                           style={{ flex:1, background:'transparent', border:'none', fontSize:'1rem', fontWeight:700, color:C.purple, fontFamily:'inherit', outline:'none', textAlign:'right', width:'100%' }} />
                       </div>
                       <span style={{ color:C.muted, fontSize:'0.75rem', fontWeight:500, flexShrink:0 }}>עד</span>
-                      <div style={{ flex:1, display:'flex', alignItems:'center', background:C.surface, border:'1px solid rgba(176,106,255,0.25)', borderRadius:10, padding:'10px 14px', gap:6 }}>
+                      <div style={{ flex:1, display:'flex', alignItems:'center', background:C.surface, border:'1px solid rgba(99,102,241,0.25)', borderRadius:'var(--radius)', padding:'10px 14px', gap:6 }}>
                         <span style={{ fontSize:'0.8125rem', fontWeight:700, color:C.purple }}>₪</span>
                         <input type="number" min="0" value={rangeMax} onChange={e=>setRangeMax(String(Math.max(0,parseFloat(e.target.value)||0)||''))} onKeyDown={blockMinus} onWheel={noScroll} placeholder="מקס׳"
                           style={{ flex:1, background:'transparent', border:'none', fontSize:'1rem', fontWeight:700, color:C.purple, fontFamily:'inherit', outline:'none', textAlign:'right', width:'100%' }} />
@@ -922,7 +926,7 @@ export default function PricingCalculator() {
 
           {/* Rec result */}
           {rec && !rec.incomplete && (
-            <div style={{ marginTop:20, borderRadius:8, padding:'18px 22px', display:'flex', alignItems:'center', justifyContent:'space-between', gap:20, background:'rgba(99,204,89,0.07)', border:'1px solid rgba(99,204,89,0.2)' }}>
+            <div style={{ marginTop:20, borderRadius:'var(--radius)', padding:'18px 22px', display:'flex', alignItems:'center', justifyContent:'space-between', gap:20, background:'rgba(99,204,89,0.07)', border:'1px solid rgba(99,204,89,0.2)' }}>
               <div style={{ minWidth:140 }}>
                 <div style={{ fontSize:'0.8125rem', color:C.muted, marginBottom:4 }}>אחוז רווח מומלץ</div>
                 <div style={{ fontSize:'2rem', fontWeight:700, color:C.green, letterSpacing:-1 }}>
@@ -939,7 +943,7 @@ export default function PricingCalculator() {
             </div>
           )}
           {rec?.incomplete && (
-            <div style={{ marginTop:20, borderRadius:8, padding:'18px 22px', background:'rgba(255,255,255,0.03)', border:`1px solid ${C.border2}`, display:'flex', alignItems:'center', gap:14 }}>
+            <div style={{ marginTop:20, borderRadius:'var(--radius)', padding:'18px 22px', background:'rgba(255,255,255,0.03)', border:`1px solid ${C.border2}`, display:'flex', alignItems:'center', gap:14 }}>
               <div style={{ fontSize:'1.625rem', flexShrink:0 }}>🔒</div>
               <div>
                 <div style={{ fontSize:'0.875rem', fontWeight:700, color:'rgba(255,255,255,0.95)', marginBottom:4 }}>ההמלצה תופיע כשכל השאלות יענו</div>
@@ -966,29 +970,29 @@ export default function PricingCalculator() {
             </div>
             <div style={{ display:'flex', flexDirection:'column', gap:8, alignItems:'flex-end' }}>
               {selectedPct==='עלות' && (
-                <div style={{ background:'rgba(255,90,114,0.07)', border:'1px solid rgba(255,90,114,0.3)', borderRadius:10, padding:'8px 14px', display:'flex', alignItems:'center', gap:8, minWidth:320 }}>
+                <div style={{ background:'rgba(239,79,64,0.07)', border:'1px solid rgba(239,79,64,0.3)', borderRadius:'var(--radius)', padding:'8px 14px', display:'flex', alignItems:'center', gap:8, minWidth:320 }}>
                   <div style={{ fontSize:'1rem', flexShrink:0 }}>⚠️</div>
                   <div>
                     <div style={{ fontSize:'0.75rem', fontWeight:700, color:C.red, marginBottom:2 }}>אין רווח בפרויקט הזה</div>
-                    <div style={{ fontSize:'0.6875rem', color:'rgba(255,90,114,0.8)', lineHeight:1.5 }}>כל הוצאה בלתי צפויה תגרום להפסד ישיר.</div>
+                    <div style={{ fontSize:'0.6875rem', color:'rgba(239,79,64,0.8)', lineHeight:1.5 }}>כל הוצאה בלתי צפויה תגרום להפסד ישיר.</div>
                   </div>
                 </div>
               )}
               {selectedPct && selectedPct!=='עלות' && !rec?.recPct && (
-                <div style={{ background:'rgba(245,197,24,0.07)', border:'1px solid rgba(245,197,24,0.3)', borderRadius:10, padding:'8px 14px', display:'flex', alignItems:'center', gap:8, minWidth:320 }}>
+                <div style={{ background:'rgba(253,211,36,0.07)', border:'1px solid rgba(253,211,36,0.3)', borderRadius:'var(--radius)', padding:'8px 14px', display:'flex', alignItems:'center', gap:8, minWidth:320 }}>
                   <div style={{ fontSize:'1rem', flexShrink:0 }}>💡</div>
                   <div>
                     <div style={{ fontSize:'0.75rem', fontWeight:700, color:C.accent, marginBottom:2 }}>לא נלקחו בחשבון פרמטרים חשובים</div>
-                    <div style={{ fontSize:'0.6875rem', color:'rgba(245,197,24,0.8)', lineHeight:1.5 }}>ענה על השאלות למעלה כדי לקבל המלצה אישית.</div>
+                    <div style={{ fontSize:'0.6875rem', color:'rgba(253,211,36,0.8)', lineHeight:1.5 }}>ענה על השאלות למעלה כדי לקבל המלצה אישית.</div>
                   </div>
                 </div>
               )}
               {selectedPct && selectedPct!=='עלות' && rec && !rec.incomplete && typeof selectedPct==='number' && (selectedPct < rec.low || selectedPct > rec.high) && selectedPct !== rec.recPct && (
-                <div style={{ background:'rgba(245,197,24,0.07)', border:'1px solid rgba(245,197,24,0.3)', borderRadius:10, padding:'8px 14px', display:'flex', alignItems:'center', gap:8, minWidth:320 }}>
+                <div style={{ background:'rgba(253,211,36,0.07)', border:'1px solid rgba(253,211,36,0.3)', borderRadius:'var(--radius)', padding:'8px 14px', display:'flex', alignItems:'center', gap:8, minWidth:320 }}>
                   <div style={{ fontSize:'1rem', flexShrink:0 }}>⚠️</div>
                   <div>
                     <div style={{ fontSize:'0.75rem', fontWeight:700, color:C.accent, marginBottom:2 }}>מחוץ לטווח המומלץ</div>
-                    <div style={{ fontSize:'0.6875rem', color:'rgba(245,197,24,0.8)', lineHeight:1.5 }}>האחוז שבחרת חורג מההמלצה — שים לב.</div>
+                    <div style={{ fontSize:'0.6875rem', color:'rgba(253,211,36,0.8)', lineHeight:1.5 }}>האחוז שבחרת חורג מההמלצה — שים לב.</div>
                   </div>
                 </div>
               )}
@@ -1006,10 +1010,10 @@ export default function PricingCalculator() {
 
               let border = C.border, bg = 'transparent', textColor = 'rgba(255,255,255,0.85)', barColor = C.muted;
               if (isSelected) {
-                if (isSpecial) { border='rgba(255,90,114,0.5)'; bg='rgba(255,90,114,0.07)'; textColor=C.red; }
+                if (isSpecial) { border='rgba(239,79,64,0.5)'; bg='rgba(239,79,64,0.07)'; textColor=C.red; }
                 else if (color==='green')  { border=C.green;  bg='rgba(99,204,89,0.1)';  textColor=C.green;  barColor=C.green; }
-                else if (color==='yellow') { border=C.accent; bg='rgba(245,197,24,0.1)';  textColor=C.accent; barColor=C.accent; }
-                else if (color==='red')    { border=C.red;    bg='rgba(255,90,114,0.1)';  textColor=C.red;    barColor=C.red; }
+                else if (color==='yellow') { border=C.accent; bg='rgba(253,211,36,0.1)';  textColor=C.accent; barColor=C.accent; }
+                else if (color==='red')    { border=C.red;    bg='rgba(239,79,64,0.1)';   textColor=C.red;    barColor=C.red; }
                 else                       { border=C.green;  bg='rgba(99,204,89,0.1)';  textColor=C.green;  barColor=C.green; }
               }
               // Highlight rec pill (not selected)
@@ -1018,7 +1022,7 @@ export default function PricingCalculator() {
 
               return (
                 <div key={pct} onClick={()=>setSelectedPct(pct)}
-                  style={{ borderRadius:10, padding:'12px 6px 10px', textAlign:'center', border:`${isSelected?'2px':'1px'} ${isSpecial&&isSelected?'dashed':'solid'} ${border}`, cursor:'pointer', background:bg, position:'relative', overflow:'hidden', transition:'all 0.15s', userSelect:'none' }}>
+                  style={{ borderRadius:'var(--radius)', padding:'12px 6px 10px', textAlign:'center', border:`${isSelected?'2px':'1px'} ${isSpecial&&isSelected?'dashed':'solid'} ${border}`, cursor:'pointer', background:bg, position:'relative', overflow:'hidden', transition:'all 0.15s', userSelect:'none' }}>
                   {isSpecial ? (
                     <>
                       <div style={{ fontSize:'0.75rem', fontWeight:700, color:textColor, lineHeight:1.3, position:'relative', zIndex:1 }}>פרויקט<br/>במחיר עלות</div>
@@ -1041,7 +1045,7 @@ export default function PricingCalculator() {
         </div>
 
         {/* ── Final banner ──────────────────────────────────────────────────── */}
-        <div className="cr-banner" style={{ background:'linear-gradient(to left,rgba(245,197,24,0.22) 0%,rgba(245,197,24,0.06) 100%)', border:'1px solid rgba(245,197,24,0.3)', borderRadius:8 }}>
+        <div className="cr-banner" style={{ background:'linear-gradient(to left,rgba(253,211,36,0.22) 0%,rgba(253,211,36,0.06) 100%)', border:'1px solid rgba(253,211,36,0.3)', borderRadius:'var(--radius)' }}>
           <div style={{ display:'flex', gap:32 }}>
             <div style={{ display:'flex', flexDirection:'column', alignItems:'flex-start' }}>
               <div style={{ fontSize:'0.875rem', color:C.muted, marginBottom:5 }}>רווח</div>
@@ -1070,7 +1074,7 @@ export default function PricingCalculator() {
       {showFeModal && (
         <div onClick={e=>{ if(e.target===e.currentTarget) setShowFeModal(false); }}
           style={{ position:'fixed', inset:0, background:'rgba(0,0,0,0.65)', zIndex:300, display:'flex', alignItems:'center', justifyContent:'center' }}>
-          <div style={{ background:C.surface, border:`1px solid ${C.border2}`, borderRadius:8, padding:28, width:'90%', maxWidth:520, maxHeight:'90vh', overflowY:'auto' }}>
+          <div style={{ background:C.surface, border:`1px solid ${C.border2}`, borderRadius:'var(--radius)', padding:28, width:'90%', maxWidth:520, maxHeight:'90vh', overflowY:'auto' }}>
             <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:4 }}>
               <div style={{ fontSize:'1.125rem', fontWeight:700, color:'white' }}>⚡ חישוב הוצאות קבועות</div>
               <button type="button" onClick={()=>setShowFeModal(false)} style={{ background:'transparent', border:'none', cursor:'pointer', color:C.muted, display:'flex', alignItems:'center' }}><X size={18}/></button>
@@ -1087,7 +1091,7 @@ export default function PricingCalculator() {
                 </div>
                 <div style={{ display:'flex', flexDirection:'column', gap:6 }}>
                   <div style={{ fontSize:'0.75rem', color:C.muted, fontWeight:600 }}>שעות הפרויקט</div>
-                  <div style={{ background:'rgba(245,197,24,0.07)', border:'1px solid rgba(245,197,24,0.25)', borderRadius:8, padding:'8px 14px', fontSize:'1rem', fontWeight:700, color:C.accent }}>
+                  <div style={{ background:'rgba(253,211,36,0.07)', border:'1px solid rgba(253,211,36,0.25)', borderRadius:'var(--radius)', padding:'8px 14px', fontSize:'1rem', fontWeight:700, color:C.accent }}>
                     {Math.round(feProjectHours)} שעות
                   </div>
                 </div>
@@ -1100,7 +1104,7 @@ export default function PricingCalculator() {
                 <div key={r.id} style={{ display:'grid', gridTemplateColumns:'1fr auto', gap:10, alignItems:'center', marginBottom:10 }}>
                   <input type="text" value={r.name} onChange={e=>setFeRows(rows=>rows.map(x=>x.id===r.id?{...x,name:e.target.value}:x))}
                     placeholder="שם הוצאה" style={{ ...inputStyle, background:'rgb(var(--bg-elevated))', border:`1px solid ${C.border2}` }} />
-                  <div style={{ display:'inline-flex', alignItems:'center', gap:3, background:C.elevated, border:`1px solid ${C.border2}`, borderRadius:8, padding:'5px 8px' }}>
+                  <div style={{ display:'inline-flex', alignItems:'center', gap:3, background:C.elevated, border:`1px solid ${C.border2}`, borderRadius:'var(--radius)', padding:'5px 8px' }}>
                     <span style={{ fontSize:'0.8125rem', color:C.accent, fontWeight:700 }}>₪</span>
                     <input type="number" min="0" value={r.amount} onKeyDown={blockMinus} onWheel={noScroll} onChange={e=>setFeRows(rows=>rows.map(x=>x.id===r.id?{...x,amount:String(Math.max(0,parseFloat(e.target.value)||0)||'')}:x))}
                       placeholder="0" style={{ width:70, background:'transparent', border:'none', fontSize:'0.9375rem', color:'rgba(255,255,255,0.92)', textAlign:'center', outline:'none' }} />
@@ -1122,7 +1126,7 @@ export default function PricingCalculator() {
       {/* ── Overwrite modal ───────────────────────────────────────────────────── */}
       {showOverwrite && (
         <div style={{ position:'fixed', inset:0, background:'rgba(0,0,0,0.65)', zIndex:300, display:'flex', alignItems:'center', justifyContent:'center' }}>
-          <div style={{ background:C.surface, border:`1px solid ${C.border2}`, borderRadius:8, padding:28, width:'90%', maxWidth:360, textAlign:'center' }}>
+          <div style={{ background:C.surface, border:`1px solid ${C.border2}`, borderRadius:'var(--radius)', padding:28, width:'90%', maxWidth:360, textAlign:'center' }}>
             <div style={{ fontSize:'2.25rem', marginBottom:12 }}>💾</div>
             <div style={{ fontSize:'1.0625rem', fontWeight:700, color:'white', marginBottom:8 }}>עדכן הצעה קיימת?</div>
             <div style={{ fontSize:'0.8125rem', color:C.muted, lineHeight:1.6, marginBottom:22 }}>
