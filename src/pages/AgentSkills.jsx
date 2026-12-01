@@ -14,8 +14,8 @@ function TagPill({ label, active, onClick }) {
   return (
     <button
       onClick={onClick}
-      className="px-3 py-1 rounded-full text-xs font-medium transition-colors whitespace-nowrap"
-      style={{
+      className="px-3 py-1 text-xs transition-colors whitespace-nowrap"
+      style={{ borderRadius: 'var(--radius)', fontWeight: 500,
         background: active ? 'rgb(var(--accent))' : 'rgba(255,255,255,0.08)',
         color: active ? 'rgb(var(--accent-foreground))' : 'rgba(255,255,255,0.7)',
         border: active ? 'none' : '1px solid rgba(255,255,255,0.1)',
@@ -31,8 +31,9 @@ function FeaturedCard({ skill, isAdmin, onEdit, onDelete, onDownload, onPreview 
   if (!skill) return null;
   return (
     <div
-      className="rounded-2xl p-6 mb-6 relative overflow-hidden"
+      className="p-6 mb-6 relative overflow-hidden"
       style={{
+        borderRadius: 'var(--radius)',
         background: 'linear-gradient(135deg, rgba(245,193,24,0.12) 0%, rgb(var(--bg-surface)) 60%)',
         border: '1px solid rgba(245,193,24,0.25)',
       }}
@@ -40,14 +41,14 @@ function FeaturedCard({ skill, isAdmin, onEdit, onDelete, onDownload, onPreview 
       {/* label */}
       <div className="flex items-center gap-1.5 mb-3">
         <Star size={12} fill="rgb(var(--accent))" color="rgb(var(--accent))" />
-        <span className="text-xs font-semibold uppercase tracking-widest" style={{ color: 'rgb(var(--accent))' }}>
+        <span className="text-xs uppercase tracking-widest" style={{ color: 'rgb(var(--accent))', fontWeight: 600 }}>
           סקיל השבוע
         </span>
       </div>
 
       <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
         <div className="flex-1 min-w-0">
-          <h2 className="text-2xl font-black mb-1" style={{ color: 'white' }}>{skill.title}</h2>
+          <h2 className="text-2xl mb-1" style={{ color: 'white', fontWeight: 900 }}>{skill.title}</h2>
           <p className="text-sm mb-4 leading-relaxed" style={{ color: 'rgba(255,255,255,0.65)', maxWidth: '55ch' }}>
             {skill.description}
           </p>
@@ -56,8 +57,8 @@ function FeaturedCard({ skill, isAdmin, onEdit, onDelete, onDownload, onPreview 
             {/* author */}
             <div className="flex items-center gap-2">
               <div
-                className="w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-bold flex-none"
-                style={{ background: 'rgba(245,193,24,0.2)', color: 'rgb(var(--accent))' }}
+                className="w-6 h-6 flex items-center justify-center text-[10px] flex-none"
+                style={{ borderRadius: '50%', fontWeight: 700, background: 'rgba(245,193,24,0.2)', color: 'rgb(var(--accent))' }}
               >
                 {skill.author?.[0] || 'N'}
               </div>
@@ -74,8 +75,8 @@ function FeaturedCard({ skill, isAdmin, onEdit, onDelete, onDownload, onPreview 
             {skill.tags?.slice(0, 3).map(t => (
               <span
                 key={t}
-                className="px-2 py-0.5 rounded-md text-[11px]"
-                style={{ background: 'rgba(255,255,255,0.08)', color: 'rgba(255,255,255,0.55)' }}
+                className="px-2 py-0.5 text-[11px]"
+                style={{ borderRadius: 'var(--radius)', background: 'rgba(255,255,255,0.08)', color: 'rgba(255,255,255,0.55)' }}
               >
                 {t}
               </span>
@@ -89,15 +90,15 @@ function FeaturedCard({ skill, isAdmin, onEdit, onDelete, onDownload, onPreview 
             <>
               <button
                 onClick={() => onEdit(skill)}
-                className="p-2 rounded-xl transition-colors"
-                style={{ background: 'rgba(255,255,255,0.08)', color: 'rgba(255,255,255,0.6)' }}
+                className="p-2 transition-colors"
+                style={{ borderRadius: 'var(--radius)', background: 'rgba(255,255,255,0.08)', color: 'rgba(255,255,255,0.6)' }}
               >
                 <Edit2 size={14} />
               </button>
               <button
                 onClick={() => onDelete(skill)}
-                className="p-2 rounded-xl transition-colors"
-                style={{ background: 'rgba(255,255,255,0.08)', color: 'rgba(255,255,255,0.6)' }}
+                className="p-2 transition-colors"
+                style={{ borderRadius: 'var(--radius)', background: 'rgba(255,255,255,0.08)', color: 'rgba(255,255,255,0.6)' }}
               >
                 <Trash2 size={14} />
               </button>
@@ -107,16 +108,16 @@ function FeaturedCard({ skill, isAdmin, onEdit, onDelete, onDownload, onPreview 
             <a
               href={`/api/skills/${skill.id}/download`}
               onClick={() => onDownload(skill.id)}
-              className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium transition-opacity hover:opacity-80"
-              style={{ background: 'rgba(255,255,255,0.1)', color: 'white', border: '1px solid rgba(255,255,255,0.15)' }}
+              className="flex items-center gap-1.5 px-4 py-2 text-sm transition-opacity hover:opacity-80"
+              style={{ borderRadius: 'var(--radius)', fontWeight: 500, background: 'rgba(255,255,255,0.1)', color: 'white', border: '1px solid rgba(255,255,255,0.15)' }}
             >
               <Download size={14} /> הורדה
             </a>
           )}
           <button
             onClick={() => onPreview(skill)}
-            className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold btn-yellow"
-            style={{ background: 'rgb(var(--accent))', color: 'rgb(var(--accent-foreground))' }}
+            className="flex items-center gap-1.5 px-4 py-2 text-sm btn-yellow"
+            style={{ borderRadius: 'var(--radius)', fontWeight: 600, background: 'rgb(var(--accent))', color: 'rgb(var(--accent-foreground))' }}
           >
             <ExternalLink size={14} /> פתח
           </button>
@@ -131,15 +132,16 @@ function SkillCard({ skill, isAdmin, onEdit, onDelete, onDownload, onClick }) {
   return (
     <div
       onClick={onClick}
-      className="rounded-2xl p-5 flex flex-col gap-3 cursor-pointer transition-all hover:translate-y-[-2px]"
+      className="p-5 flex flex-col gap-3 cursor-pointer transition-all hover:translate-y-[-2px]"
       style={{
+        borderRadius: 'var(--radius)',
         background: 'rgb(var(--bg-surface))',
         border: '1px solid rgba(255,255,255,0.08)',
         opacity: skill.published ? 1 : 0.5,
       }}
     >
       <div className="flex-1">
-        <h3 className="font-semibold text-sm mb-1.5 leading-snug" style={{ color: 'white' }}>
+        <h3 className="text-sm mb-1.5 leading-snug" style={{ color: 'white', fontWeight: 600 }}>
           {skill.title}
         </h3>
         <p className="text-xs leading-relaxed line-clamp-3" style={{ color: 'rgba(255,255,255,0.55)' }}>
@@ -153,8 +155,8 @@ function SkillCard({ skill, isAdmin, onEdit, onDelete, onDownload, onClick }) {
           {skill.tags.slice(0, 3).map(t => (
             <span
               key={t}
-              className="px-2 py-0.5 rounded-md text-[10px]"
-              style={{ background: 'rgba(255,255,255,0.07)', color: 'rgba(255,255,255,0.5)' }}
+              className="px-2 py-0.5 text-[10px]"
+              style={{ borderRadius: 'var(--radius)', background: 'rgba(255,255,255,0.07)', color: 'rgba(255,255,255,0.5)' }}
             >
               {t}
             </span>
@@ -166,8 +168,8 @@ function SkillCard({ skill, isAdmin, onEdit, onDelete, onDownload, onClick }) {
       <div className="flex items-center justify-between pt-1 border-t" style={{ borderColor: 'rgba(255,255,255,0.06)' }}>
         <div className="flex items-center gap-1.5">
           <div
-            className="w-5 h-5 rounded-full flex items-center justify-center text-[9px] font-bold flex-none"
-            style={{ background: 'rgba(245,193,24,0.15)', color: 'rgb(var(--accent))' }}
+            className="w-5 h-5 flex items-center justify-center text-[9px] flex-none"
+            style={{ borderRadius: '50%', fontWeight: 700, background: 'rgba(245,193,24,0.15)', color: 'rgb(var(--accent))' }}
           >
             {skill.author?.[0] || 'N'}
           </div>
@@ -179,15 +181,15 @@ function SkillCard({ skill, isAdmin, onEdit, onDelete, onDownload, onClick }) {
             <>
               <button
                 onClick={e => { e.stopPropagation(); onEdit(skill); }}
-                className="p-1 rounded-lg transition-colors hover:bg-white/10"
-                style={{ color: 'rgba(255,255,255,0.4)' }}
+                className="p-1 transition-colors hover:bg-white/10"
+                style={{ borderRadius: 'var(--radius)', color: 'rgba(255,255,255,0.4)' }}
               >
                 <Edit2 size={12} />
               </button>
               <button
                 onClick={e => { e.stopPropagation(); onDelete(skill); }}
-                className="p-1 rounded-lg transition-colors hover:bg-white/10"
-                style={{ color: 'rgba(255,255,255,0.4)' }}
+                className="p-1 transition-colors hover:bg-white/10"
+                style={{ borderRadius: 'var(--radius)', color: 'rgba(255,255,255,0.4)' }}
               >
                 <Trash2 size={12} />
               </button>
@@ -218,8 +220,9 @@ function SkillPreviewModal({ skill, isAdmin, onClose, onEdit, onDelete, onDownlo
       onClick={e => { if (e.target === e.currentTarget) onClose(); }}
     >
       <div
-        className="w-full max-w-lg rounded-2xl flex flex-col"
+        className="w-full max-w-lg flex flex-col"
         style={{
+          borderRadius: 'var(--radius)',
           background: 'rgb(var(--bg-surface))',
           border: '1px solid rgba(255,255,255,0.1)',
           boxShadow: '0 32px 64px rgba(0,0,0,0.6)',
@@ -229,15 +232,15 @@ function SkillPreviewModal({ skill, isAdmin, onClose, onEdit, onDelete, onDownlo
         {/* Header */}
         <div className="flex items-start justify-between px-6 pt-6 pb-4">
           <div className="flex-1 min-w-0 pr-4">
-            <h2 className="text-xl font-black leading-tight mb-2" style={{ color: 'white' }}>
+            <h2 className="text-xl leading-tight mb-2" style={{ color: 'white', fontWeight: 900 }}>
               {skill.title}
             </h2>
             {/* Meta row */}
             <div className="flex flex-wrap items-center gap-3">
               <div className="flex items-center gap-1.5">
                 <div
-                  className="w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-bold flex-none"
-                  style={{ background: 'rgba(245,193,24,0.2)', color: 'rgb(var(--accent))' }}
+                  className="w-6 h-6 flex items-center justify-center text-[10px] flex-none"
+                  style={{ borderRadius: '50%', fontWeight: 700, background: 'rgba(245,193,24,0.2)', color: 'rgb(var(--accent))' }}
                 >
                   {skill.author?.[0] || 'N'}
                 </div>
@@ -256,8 +259,8 @@ function SkillPreviewModal({ skill, isAdmin, onClose, onEdit, onDelete, onDownlo
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 rounded-xl hover:bg-white/10 transition-colors flex-none"
-            style={{ color: 'rgba(255,255,255,0.5)' }}
+            className="p-1.5 hover:bg-white/10 transition-colors flex-none"
+            style={{ borderRadius: 'var(--radius)', color: 'rgba(255,255,255,0.5)' }}
           >
             <X size={16} />
           </button>
@@ -269,8 +272,8 @@ function SkillPreviewModal({ skill, isAdmin, onClose, onEdit, onDelete, onDownlo
             {skill.tags.map(t => (
               <span
                 key={t}
-                className="px-2.5 py-1 rounded-full text-xs font-medium"
-                style={{ background: 'rgba(255,255,255,0.08)', color: 'rgba(255,255,255,0.6)', border: '1px solid rgba(255,255,255,0.1)' }}
+                className="px-2.5 py-1 text-xs"
+                style={{ borderRadius: 'var(--radius)', fontWeight: 500, background: 'rgba(255,255,255,0.08)', color: 'rgba(255,255,255,0.6)', border: '1px solid rgba(255,255,255,0.1)' }}
               >
                 {t}
               </span>
@@ -284,8 +287,8 @@ function SkillPreviewModal({ skill, isAdmin, onClose, onEdit, onDelete, onDownlo
             <a
               href={`/api/skills/${skill.id}/download`}
               onClick={handleDownloadClick}
-              className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold btn-yellow"
-              style={{ background: 'rgb(var(--accent))', color: 'rgb(var(--accent-foreground))' }}
+              className="flex items-center gap-2 px-4 py-2 text-sm btn-yellow"
+              style={{ borderRadius: 'var(--radius)', fontWeight: 600, background: 'rgb(var(--accent))', color: 'rgb(var(--accent-foreground))' }}
             >
               <Download size={14} /> הורד קובץ
             </a>
@@ -294,15 +297,15 @@ function SkillPreviewModal({ skill, isAdmin, onClose, onEdit, onDelete, onDownlo
             <>
               <button
                 onClick={() => { onClose(); onEdit(skill); }}
-                className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs transition-colors"
-                style={{ background: 'rgba(255,255,255,0.07)', color: 'rgba(255,255,255,0.6)', border: '1px solid rgba(255,255,255,0.1)' }}
+                className="flex items-center gap-1.5 px-3 py-2 text-xs transition-colors"
+                style={{ borderRadius: 'var(--radius)', background: 'rgba(255,255,255,0.07)', color: 'rgba(255,255,255,0.6)', border: '1px solid rgba(255,255,255,0.1)' }}
               >
                 <Edit2 size={13} /> עריכה
               </button>
               <button
                 onClick={() => { onClose(); onDelete(skill); }}
-                className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs transition-colors"
-                style={{ background: 'rgba(255,255,255,0.07)', color: 'rgba(255,100,100,0.7)', border: '1px solid rgba(255,255,255,0.1)' }}
+                className="flex items-center gap-1.5 px-3 py-2 text-xs transition-colors"
+                style={{ borderRadius: 'var(--radius)', background: 'rgba(255,255,255,0.07)', color: 'rgba(255,100,100,0.7)', border: '1px solid rgba(255,255,255,0.1)' }}
               >
                 <Trash2 size={13} /> מחיקה
               </button>
@@ -398,7 +401,7 @@ function SkillDialog({ skill, onClose, onSave }) {
     border: '1px solid rgba(255,255,255,0.12)',
     color: 'white',
     outline: 'none',
-    borderRadius: '0.625rem',
+    borderRadius: 'var(--radius)',
     padding: '0.6rem 0.875rem',
     fontSize: '0.875rem',
     width: '100%',
@@ -418,15 +421,15 @@ function SkillDialog({ skill, onClose, onSave }) {
       onClick={e => { if (e.target === e.currentTarget) onClose(); }}
     >
       <div
-        className="w-full max-w-md rounded-2xl flex flex-col"
-        style={{ background: 'rgb(var(--bg-surface))', border: '1px solid rgba(255,255,255,0.1)', boxShadow: '0 24px 48px rgba(0,0,0,0.5)', maxHeight: 'calc(100vh - 88px)' }}
+        className="w-full max-w-md flex flex-col"
+        style={{ borderRadius: 'var(--radius)', background: 'rgb(var(--bg-surface))', border: '1px solid rgba(255,255,255,0.1)', boxShadow: '0 24px 48px rgba(0,0,0,0.5)', maxHeight: 'calc(100vh - 88px)' }}
       >
         {/* Header */}
         <div className="flex items-center justify-between px-6 pt-5 pb-4" style={{ borderBottom: '1px solid rgba(255,255,255,0.07)' }}>
-          <h3 className="font-black text-base" style={{ color: 'white' }}>
+          <h3 className="text-base" style={{ color: 'white', fontWeight: 900 }}>
             {skill ? 'עריכת סקיל' : 'פרסום סקיל'}
           </h3>
-          <button onClick={onClose} className="p-1 rounded-lg hover:bg-white/10 transition-colors" style={{ color: 'rgba(255,255,255,0.5)' }}>
+          <button onClick={onClose} className="p-1 hover:bg-white/10 transition-colors" style={{ borderRadius: 'var(--radius)', color: 'rgba(255,255,255,0.5)' }}>
             <X size={16} />
           </button>
         </div>
@@ -439,19 +442,20 @@ function SkillDialog({ skill, onClose, onSave }) {
             onDragLeave={() => setDragOver(false)}
             onDrop={handleFileDrop}
             onClick={() => document.getElementById('skill-file-input').click()}
-            className="rounded-xl flex flex-col items-center justify-center gap-2 py-7 cursor-pointer transition-all"
+            className="flex flex-col items-center justify-center gap-2 py-7 cursor-pointer transition-all"
             style={{
+              borderRadius: 'var(--radius)',
               border: `1.5px dashed ${dragOver ? 'rgb(var(--accent))' : 'rgba(255,255,255,0.15)'}`,
               background: dragOver ? 'rgba(245,193,24,0.06)' : 'rgba(255,255,255,0.03)',
             }}
           >
-            <div className="w-9 h-9 rounded-xl flex items-center justify-center" style={{ background: 'rgba(255,255,255,0.08)' }}>
+            <div className="w-9 h-9 flex items-center justify-center" style={{ borderRadius: 'var(--radius)', background: 'rgba(255,255,255,0.08)' }}>
               <Download size={17} style={{ color: 'rgba(255,255,255,0.5)', transform: 'rotate(180deg)' }} />
             </div>
             {fileName
-              ? <span className="text-sm font-medium" style={{ color: 'white' }}>{fileName}</span>
+              ? <span className="text-sm" style={{ color: 'white', fontWeight: 500 }}>{fileName}</span>
               : <>
-                  <span className="text-sm font-medium" style={{ color: 'rgba(255,255,255,0.75)' }}>לחץ לבחירת קובץ .md או .zip</span>
+                  <span className="text-sm" style={{ color: 'rgba(255,255,255,0.75)', fontWeight: 500 }}>לחץ לבחירת קובץ .md או .zip</span>
                   <span className="text-xs" style={{ color: 'rgba(255,255,255,0.35)' }}>גודל מקסימלי 5MB</span>
                 </>
             }
@@ -510,16 +514,16 @@ function SkillDialog({ skill, onClose, onSave }) {
         <div className="flex items-center justify-between px-6 py-4" style={{ borderTop: '1px solid rgba(255,255,255,0.07)' }}>
           <button
             onClick={onClose}
-            className="px-4 py-2 text-sm rounded-xl transition-colors"
-            style={{ color: 'rgba(255,255,255,0.55)', background: 'transparent' }}
+            className="px-4 py-2 text-sm transition-colors"
+            style={{ borderRadius: 'var(--radius)', color: 'rgba(255,255,255,0.55)', background: 'transparent' }}
           >
             ביטול
           </button>
           <button
             onClick={submit}
             disabled={saving || !form.title.trim()}
-            className="px-5 py-2 text-sm font-semibold rounded-xl flex items-center gap-1.5 disabled:opacity-40 btn-yellow"
-            style={{ background: 'rgb(var(--accent))', color: 'rgb(var(--accent-foreground))' }}
+            className="px-5 py-2 text-sm flex items-center gap-1.5 disabled:opacity-40 btn-yellow"
+            style={{ borderRadius: 'var(--radius)', fontWeight: 600, background: 'rgb(var(--accent))', color: 'rgb(var(--accent-foreground))' }}
           >
             <Check size={13} /> {saving ? 'שומר...' : 'פרסם סקיל'}
           </button>
@@ -611,7 +615,7 @@ export default function AgentSkills() {
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
         <div>
-          <h1 className="text-3xl font-black" style={{ color: 'white' }}>סקילים</h1>
+          <h1 className="text-3xl" style={{ color: 'white', fontWeight: 900 }}>סקילים</h1>
           <p className="text-sm mt-0.5" style={{ color: 'rgba(255,255,255,0.45)' }}>
             {filtered.length} סקילים
           </p>
@@ -619,8 +623,8 @@ export default function AgentSkills() {
         {isAdmin && (
           <button
             onClick={() => setDialog('add')}
-            className="flex items-center gap-2 px-4 py-2.5 text-sm font-semibold rounded-xl btn-yellow"
-            style={{ background: 'rgb(var(--accent))', color: 'rgb(var(--accent-foreground))' }}
+            className="flex items-center gap-2 px-4 py-2.5 text-sm btn-yellow"
+            style={{ borderRadius: 'var(--radius)', fontWeight: 600, background: 'rgb(var(--accent))', color: 'rgb(var(--accent-foreground))' }}
           >
             <Plus size={15} /> + הוספת סקיל
           </button>
@@ -635,8 +639,9 @@ export default function AgentSkills() {
             value={search}
             onChange={e => setSearch(e.target.value)}
             placeholder="חיפוש סקילים..."
-            className="w-full rounded-xl pr-9 pl-4 py-2.5 text-sm"
+            className="w-full pr-9 pl-4 py-2.5 text-sm"
             style={{
+              borderRadius: 'var(--radius)',
               background: 'rgb(var(--bg-surface))',
               border: '1px solid rgba(255,255,255,0.1)',
               color: 'white',
@@ -648,8 +653,9 @@ export default function AgentSkills() {
           <select
             value={sort}
             onChange={e => setSort(e.target.value)}
-            className="h-full rounded-xl px-4 pl-8 py-2.5 text-sm appearance-none"
+            className="h-full px-4 pl-8 py-2.5 text-sm appearance-none"
             style={{
+              borderRadius: 'var(--radius)',
               background: 'rgb(var(--bg-surface))',
               border: '1px solid rgba(255,255,255,0.1)',
               color: 'rgba(255,255,255,0.75)',
@@ -719,8 +725,8 @@ export default function AgentSkills() {
           {isAdmin && (
             <button
               onClick={() => setDialog('add')}
-              className="px-4 py-2 text-sm font-semibold rounded-xl mt-1 btn-yellow"
-              style={{ background: 'rgb(var(--accent))', color: 'rgb(var(--accent-foreground))' }}
+              className="px-4 py-2 text-sm mt-1 btn-yellow"
+              style={{ borderRadius: 'var(--radius)', fontWeight: 600, background: 'rgb(var(--accent))', color: 'rgb(var(--accent-foreground))' }}
             >
               <Plus size={14} className="inline ml-1" /> הוסף סקיל ראשון
             </button>
