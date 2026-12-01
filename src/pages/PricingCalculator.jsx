@@ -587,7 +587,7 @@ export default function PricingCalculator() {
             {/* History */}
             <div style={{ position:'relative' }} ref={historyRef}>
               <button type="button" onClick={()=>setShowHistory(o=>!o)}
-                style={{ ...btnGhost, display:'flex', alignItems:'center', gap:8, height:36, padding:'0 16px', color: showHistory ? C.accent : undefined, borderColor: showHistory ? C.accent : undefined }}>
+                style={{ ...btnGhost, display:'flex', alignItems:'center', gap:8, height:36, padding:'0 16px', color: showHistory ? C.accent : undefined, borderColor: showHistory ? C.accent : C.border2 }}>
                 🕐 היסטוריה {quotes.length>0 && <span style={{ fontSize:'0.6875rem', background:C.accent, color:'#1C1D2E', borderRadius:9999, padding:'1px 6px', fontWeight:700 }}>{quotes.length}</span>}
               </button>
               {showHistory && (
