@@ -148,7 +148,7 @@ function ProgressBar({ current, best, rankAmount, monthsCount, sectionLabel, cur
     >
       {/* Header */}
       <div className="flex items-center gap-2 mb-1.5">
-        <p className="text-xs font-semibold uppercase tracking-widest" style={{ color: 'rgba(255,255,255,0.35)' }}>ההתקדמות שלך בדרגות</p>
+        <p className="text-xs uppercase tracking-widest" style={{ fontWeight: 600, color: 'rgba(255,255,255,0.35)' }}>ההתקדמות שלך בדרגות</p>
         <RankInfoButton />
       </div>
 
@@ -159,13 +159,13 @@ function ProgressBar({ current, best, rankAmount, monthsCount, sectionLabel, cur
           <div className="relative h-5 mb-1">
             {current > 0 && !tooClose && (
               <div className="absolute bottom-0 flex flex-col items-center" style={{ left: `${currentPct}%`, transform: 'translateX(-50%)' }}>
-                <span className="text-xs font-bold text-white leading-none">₪{(current / 1000).toFixed(1)}K</span>
+                <span className="text-xs leading-none" style={{ fontWeight: 700, color: 'white' }}>₪{(current / 1000).toFixed(1)}K</span>
                 <div className="h-2 w-px bg-white/50 mt-0.5" />
               </div>
             )}
             {best > 0 && best !== current && (
               <div className="absolute bottom-0 flex flex-col items-center" style={{ left: `${bestPct}%`, transform: 'translateX(-50%)' }}>
-                <span className="text-xs font-bold leading-none" style={{ color: 'var(--yellow)' }}>₪{(best / 1000).toFixed(1)}K</span>
+                <span className="text-xs leading-none" style={{ fontWeight: 700, color: 'var(--yellow)' }}>₪{(best / 1000).toFixed(1)}K</span>
                 <div className="h-2 w-px mt-0.5" style={{ background: 'var(--yellow)', opacity: 0.7 }} />
               </div>
             )}
@@ -184,9 +184,9 @@ function ProgressBar({ current, best, rankAmount, monthsCount, sectionLabel, cur
         {/* Best dot — מאחורה */}
         {best > 0 && best !== current && (
           <div className="absolute top-1/2 group" style={{ left: `${bestPct}%`, transform: 'translate(-50%, -50%)', zIndex: 1 }}>
-            <div className="rounded-full border-2 cursor-default" style={{ width: 14, height: 14, background: 'var(--yellow)', borderColor: 'white', boxShadow: '0 0 8px rgba(245,193,24,0.6), 0 2px 6px rgba(0,0,0,0.4)' }} />
-            <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-2 py-1 rounded-md text-[11px] font-semibold whitespace-nowrap opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity"
-              style={{ background: 'var(--navy-light)', border: '1px solid var(--line-strong)', color: 'rgba(255,255,255,0.85)' }}>
+            <div className="border-2 cursor-default" style={{ borderRadius: '50%', width: 14, height: 14, background: 'var(--yellow)', borderColor: 'white', boxShadow: '0 0 8px rgba(245,193,24,0.6), 0 2px 6px rgba(0,0,0,0.4)' }} />
+            <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-2 py-1 text-[11px] whitespace-nowrap opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity"
+              style={{ borderRadius: 'var(--radius)', fontWeight: 600, background: 'var(--navy-light)', border: '1px solid var(--line-strong)', color: 'rgba(255,255,255,0.85)' }}>
               {bestLabel}
             </div>
           </div>
@@ -195,9 +195,9 @@ function ProgressBar({ current, best, rankAmount, monthsCount, sectionLabel, cur
         {/* Now dot — מעל */}
         {current > 0 && (
           <div className="absolute top-1/2 group" style={{ left: `${currentPct}%`, transform: 'translate(-50%, -50%)', zIndex: 2 }}>
-            <div className="rounded-full border-2 border-white cursor-default" style={{ width: 18, height: 18, background: currentRankDisplay.color, boxShadow: `0 0 10px ${currentRankDisplay.color}99, 0 2px 6px rgba(0,0,0,0.5)` }} />
-            <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-2 py-1 rounded-md text-[11px] font-semibold whitespace-nowrap opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity"
-              style={{ background: 'var(--navy-light)', border: '1px solid var(--line-strong)', color: 'rgba(255,255,255,0.85)' }}>
+            <div className="border-2 border-white cursor-default" style={{ borderRadius: '50%', width: 18, height: 18, background: currentRankDisplay.color, boxShadow: `0 0 10px ${currentRankDisplay.color}99, 0 2px 6px rgba(0,0,0,0.5)` }} />
+            <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-2 py-1 text-[11px] whitespace-nowrap opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity"
+              style={{ borderRadius: 'var(--radius)', fontWeight: 600, background: 'var(--navy-light)', border: '1px solid var(--line-strong)', color: 'rgba(255,255,255,0.85)' }}>
               {currentLabel}
             </div>
           </div>
@@ -1683,10 +1683,10 @@ export default function Dashboard() {
       {/* ── 1. Header ── */}
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-3">
-          <h1 className="font-bold text-white" style={{ fontSize: 'var(--t-hero)' }}>{getGreeting()}, {firstName}.</h1>
+          <h1 style={{ fontSize: 'var(--t-hero)', fontWeight: 700, color: 'white' }}>{getGreeting()}, {firstName}.</h1>
           {storedRank && (
-            <span className="rounded-md px-2.5 py-1 text-xs font-bold whitespace-nowrap"
-              style={{ border: `1.5px solid ${storedRank.color}`, color: storedRank.color, background: storedRank.color + '18' }}>
+            <span className="px-2.5 py-1 text-xs whitespace-nowrap"
+              style={{ borderRadius: 'var(--radius)', fontWeight: 700, border: `1.5px solid ${storedRank.color}`, color: storedRank.color, background: storedRank.color + '18' }}>
               {storedRank.label}
             </span>
           )}
@@ -1820,10 +1820,10 @@ export default function Dashboard() {
       <div className="flex gap-5 max-sm:flex-col">
 
         {/* ימין: פגישות קרובות */}
-        <div className="rounded p-5 flex flex-col gap-4 w-full sm:w-[37%] sm:flex-none" style={{ background: 'rgb(var(--bg-surface))', border: '1px solid rgba(255,255,255,0.08)' }}>
+        <div className="p-5 flex flex-col gap-4 w-full sm:w-[37%] sm:flex-none" style={{ borderRadius: 'var(--radius)', background: 'rgb(var(--bg-surface))', border: '1px solid rgba(255,255,255,0.08)' }}>
           <div className="flex items-center justify-between">
-            <span className="text-xs uppercase tracking-widest font-semibold" style={{ color: 'rgba(255,255,255,0.4)' }}>הפגישות הבאות</span>
-            <button onClick={() => navigate('/zoom')} className="flex items-center gap-1 text-xs font-medium hover:text-white transition" style={{ color: 'rgba(255,255,255,0.3)' }}>
+            <span className="text-xs uppercase tracking-widest" style={{ fontWeight: 600, color: 'rgba(255,255,255,0.4)' }}>הפגישות הבאות</span>
+            <button onClick={() => navigate('/zoom')} className="flex items-center gap-1 text-xs hover:text-white transition" style={{ fontWeight: 500, color: 'rgba(255,255,255,0.3)' }}>
               כל הפגישות <ChevronLeft size={13} />
             </button>
           </div>
@@ -1839,17 +1839,17 @@ export default function Dashboard() {
                 timeLine = start.toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jerusalem' }) + (m.duration ? ` · ${m.duration} דק׳` : '');
               } else { timeLine = m.duration ? `${m.duration} דק׳` : ''; }
               return (
-                <div key={m.id} className="flex items-center gap-3 rounded p-3" style={{ background: 'rgb(var(--bg-elevated))', border: '1px solid rgba(255,255,255,0.06)' }}>
-                  <div className="flex-none h-9 w-9 rounded flex items-center justify-center" style={{ background: 'rgba(255,255,255,0.05)' }}><Video size={15} style={{ color: 'rgba(255,255,255,0.4)' }} /></div>
+                <div key={m.id} className="flex items-center gap-3 p-3" style={{ borderRadius: 'var(--radius)', background: 'rgb(var(--bg-elevated))', border: '1px solid rgba(255,255,255,0.06)' }}>
+                  <div className="flex-none h-9 w-9 flex items-center justify-center" style={{ borderRadius: 'var(--radius)', background: 'rgba(255,255,255,0.05)' }}><Video size={15} style={{ color: 'rgba(255,255,255,0.4)' }} /></div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 mb-0.5">
-                      <span className="h-1.5 w-1.5 rounded-full flex-none" style={{ background: dotColor }} />
-                      <p className="text-sm font-semibold text-white leading-tight line-clamp-1">{m.topic}</p>
+                      <span className="h-1.5 w-1.5 flex-none" style={{ borderRadius: '50%', background: dotColor }} />
+                      <p className="text-sm leading-tight line-clamp-1" style={{ fontWeight: 600, color: 'white' }}>{m.topic}</p>
                     </div>
                     {dateLine && <p className="text-xs" style={{ color: 'rgba(255,255,255,0.5)', paddingRight: '14px' }}>{dateLine}</p>}
                     {timeLine && <p className="text-xs mt-0.5" style={{ color: 'rgba(255,255,255,0.28)', paddingRight: '14px' }}>{timeLine}</p>}
                   </div>
-                  {m.join_url && <a href={m.join_url} target="_blank" rel="noopener noreferrer" className="flex-none rounded-lg px-3 py-1.5 text-xs font-semibold hover:opacity-80" style={{ background: 'rgba(255,255,255,0.07)', color: 'rgba(255,255,255,0.65)', border: '1px solid rgba(255,255,255,0.12)' }}>הצטרף</a>}
+                  {m.join_url && <a href={m.join_url} target="_blank" rel="noopener noreferrer" className="flex-none px-3 py-1.5 text-xs hover:opacity-80" style={{ borderRadius: 'var(--radius)', fontWeight: 600, background: 'rgba(255,255,255,0.07)', color: 'rgba(255,255,255,0.65)', border: '1px solid rgba(255,255,255,0.12)' }}>הצטרף</a>}
                 </div>
               );
             })}
@@ -1879,17 +1879,17 @@ export default function Dashboard() {
           const doneCount = allOrderedTasks.filter(t => rdDone.has(t.id)).length;
           const pct = allOrderedTasks.length > 0 ? Math.round(doneCount / allOrderedTasks.length * 100) : 0;
           return (
-            <div className="flex-1 rounded p-5 flex flex-col gap-3 min-h-0" style={{ background: 'rgb(var(--bg-surface))', border: '1px solid rgba(255,255,255,0.08)', overflow: 'hidden' }}>
+            <div className="flex-1 p-5 flex flex-col gap-3 min-h-0" style={{ borderRadius: 'var(--radius)', background: 'rgb(var(--bg-surface))', border: '1px solid rgba(255,255,255,0.08)', overflow: 'hidden' }}>
               <div className="flex flex-col gap-1.5 sm:flex-row sm:items-start sm:justify-between">
                 <div className="min-w-0">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs uppercase tracking-widest font-semibold" style={{ color: 'rgba(255,255,255,0.4)' }}>מפת דרכים</span>
+                    <span className="text-xs uppercase tracking-widest" style={{ fontWeight: 600, color: 'rgba(255,255,255,0.4)' }}>מפת דרכים</span>
                     <button onClick={() => navigate('/roadmap')} className="btn-ghost flex items-center gap-1 sm:hidden" style={{ fontSize: '0.75rem' }}>
                       מעבר <ChevronLeft size={13} />
                     </button>
                   </div>
                   <div className="flex items-baseline gap-2 mt-1">
-                    <p className="text-sm font-bold text-white leading-snug">{rdCurrentPhase?.title || '...'}</p>
+                    <p className="text-sm leading-snug" style={{ color: 'white', fontWeight: 700 }}>{rdCurrentPhase?.title || '...'}</p>
                     {rdPhases.length > 0 && <span className="text-xs whitespace-nowrap" style={{ color: 'rgba(255,255,255,0.3)' }}>חודש {rdCurrentPhaseIndex} מתוך {rdPhases.length}</span>}
                   </div>
                 </div>
@@ -1900,10 +1900,10 @@ export default function Dashboard() {
 
               {/* Progress bar */}
               <div className="flex items-center gap-2">
-                <div className="flex-1 h-1.5 rounded-full overflow-hidden" style={{ background: 'rgba(255,255,255,0.07)' }}>
-                  <div className="h-full rounded-full transition-all" style={{ width: `${pct}%`, background: 'var(--yellow)' }} />
+                <div className="flex-1 h-1.5 overflow-hidden" style={{ borderRadius: 9999, background: 'rgba(255,255,255,0.07)' }}>
+                  <div className="h-full transition-all" style={{ borderRadius: 9999, width: `${pct}%`, background: 'var(--yellow)' }} />
                 </div>
-                <span className="text-[11px] font-semibold flex-none" style={{ color: 'rgba(255,255,255,0.35)' }}>{doneCount}/{allOrderedTasks.length}</span>
+                <span className="text-[11px] flex-none" style={{ fontWeight: 600, color: 'rgba(255,255,255,0.35)' }}>{doneCount}/{allOrderedTasks.length}</span>
               </div>
 
               {/* Tasks window */}
@@ -1917,17 +1917,19 @@ export default function Dashboard() {
                   const isCur   = allOrderedTasks.indexOf(task) === anchor && currentIdx !== -1;
                   return (
                     <div key={task.id}
-                      className="flex items-center gap-3 py-2 px-2.5 rounded transition group"
+                      className="flex items-center gap-3 py-2 px-2.5 transition group"
                       style={{
+                        borderRadius: 'var(--radius)',
                         background: isCur ? 'rgba(253,211,36,0.08)' : 'transparent',
                         border: isCur ? '1px solid rgba(253,211,36,0.2)' : '1px solid transparent',
                       }}>
-                      <div className="flex-none h-5 w-5 rounded-full flex items-center justify-center" style={{
+                      <div className="flex-none h-5 w-5 flex items-center justify-center" style={{
+                        borderRadius: '50%',
                         background: done ? 'var(--yellow)' : isCur ? 'rgba(253,211,36,0.15)' : 'transparent',
                         border: done ? 'none' : isCur ? '1.5px solid rgba(253,211,36,0.6)' : '1.5px solid rgba(255,255,255,0.18)',
                       }}>
-                        {done && <span className="text-[11px] font-bold" style={{ color: 'var(--navy)' }}>✓</span>}
-                        {isCur && !done && <span className="h-1.5 w-1.5 rounded-full" style={{ background: 'var(--yellow)', display:'block' }} />}
+                        {done && <span className="text-[11px]" style={{ fontWeight: 700, color: 'var(--navy)' }}>✓</span>}
+                        {isCur && !done && <span className="h-1.5 w-1.5" style={{ borderRadius: '50%', background: 'var(--yellow)', display:'block' }} />}
                       </div>
                       <span className="flex-1 text-sm leading-snug" style={{
                         color: done ? 'rgba(255,255,255,0.25)' : isCur ? 'rgba(255,255,255,0.95)' : 'rgba(255,255,255,0.55)',
