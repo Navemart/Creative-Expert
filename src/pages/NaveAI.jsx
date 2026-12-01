@@ -4,7 +4,7 @@ import { useUser, useAuth } from '@clerk/clerk-react';
 import {
   Send, Plus, Bot, MessageSquare, Paperclip, X as XIcon,
   Search, MoreHorizontal, Pencil, Trash2, ChevronLeft, ChevronRight,
-  Copy, Check, StopCircle, ArrowDown,
+  Copy, Check, StopCircle, ArrowDown, Banknote, Target, Megaphone, PanelLeftClose, PanelLeftOpen,
 } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
@@ -14,10 +14,10 @@ import remarkBreaks from 'remark-breaks';
 const NAVE_AI_ID = 'c75373cc-18d4-4bab-b932-96605bacf5af';
 
 const SUGGESTIONS = [
-  { icon: '💰', title: 'תמחור הפרויקט הבא שלי', desc: 'נחשב יחד מה לגבות וכיצד להציג זאת ללקוח.' },
-  { icon: '🎯', title: 'שיפור הצעת הערך שלי', desc: 'נעבוד על המסרים כדי שיתחברו ללקוחות הנכונים.' },
-  { icon: '🗣️', title: 'ניתוח שיחת מכירה', desc: 'נסקור שיחה שהייתה לך ונמצא מה אפשר לשפר.' },
-  { icon: '📣', title: 'יותר פניות איכותיות', desc: 'נאתר מה עוצר פניות ונבנה אסטרטגיה שעובדת.' },
+  { Icon: Banknote, title: 'תמחור הפרויקט הבא שלי', desc: 'נחשב יחד מה לגבות וכיצד להציג זאת ללקוח.' },
+  { Icon: Target, title: 'שיפור הצעת הערך שלי', desc: 'נעבוד על המסרים כדי שיתחברו ללקוחות הנכונים.' },
+  { Icon: MessageSquare, title: 'ניתוח שיחת מכירה', desc: 'נסקור שיחה שהייתה לך ונמצא מה אפשר לשפר.' },
+  { Icon: Megaphone, title: 'יותר פניות איכותיות', desc: 'נאתר מה עוצר פניות ונבנה אסטרטגיה שעובדת.' },
 ];
 
 // ─── API helpers ──────────────────────────────────────────────
@@ -501,7 +501,7 @@ export default function NaveAI() {
   return (
     <div className="flex h-full overflow-hidden" style={{ background: 'rgb(var(--bg-base))' }}>
 
-      {/* ── History sidebar — desktop: inline panel (LEFT); mobile: overlay ── */}
+      {/* ── Chat history sidebar ── */}
       {historyOpen && (
         <div
           className="fixed inset-0 z-20 bg-black/50 md:hidden"
@@ -512,239 +512,235 @@ export default function NaveAI() {
       <div
         className={[
           'flex flex-col flex-none transition-all duration-200',
-          'md:relative md:translate-x-0',
           historyOpen
-            ? 'fixed left-0 top-0 h-full z-30 md:static md:z-auto translate-x-0'
+            ? 'fixed left-0 top-0 h-full z-30 md:static md:z-auto'
             : 'fixed left-0 top-0 h-full z-30 md:static -translate-x-full md:translate-x-0',
         ].join(' ')}
         style={{
-          width: 272,
-          minWidth: 272,
-          borderRight: '1px solid rgba(255,255,255,0.07)',
+          width: historyOpen ? 220 : 0,
+          minWidth: historyOpen ? 220 : 0,
+          borderLeft: historyOpen ? '1px solid rgba(255,255,255,0.07)' : 'none',
           background: 'rgb(var(--bg-chrome))',
           overflow: 'hidden',
           display: historyOpen ? 'flex' : 'none',
           direction: 'rtl',
+          transition: 'width 0.2s, min-width 0.2s',
         }}
       >
-        <>
-            {/* Top: new chat */}
-            <div className="flex-none p-3 border-b" style={{ borderColor: 'rgba(255,255,255,0.07)' }}>
-              <button
-                onClick={startFresh}
-                className="w-full flex items-center gap-2 px-3 py-2.5 text-sm transition-colors hover:bg-white/10"
-                style={{ borderRadius: 'var(--radius)', fontWeight: 500, color: 'rgba(255,255,255,0.75)', border: '1px solid rgba(255,255,255,0.12)' }}
-              >
-                <Plus size={14} />
-                שיחה חדשה
-              </button>
-
-              {/* Search */}
-              <div className="relative mt-2.5">
-                <Search size={13} className="absolute top-1/2 -translate-y-1/2 right-3 pointer-events-none" style={{ color: 'rgba(255,255,255,0.3)' }} />
-                <input
-                  type="text"
-                  value={search}
-                  onChange={e => setSearch(e.target.value)}
-                  placeholder="חיפוש שיחות..."
-                  className="w-full pr-8 pl-3 py-2 text-xs outline-none"
-                  style={{ borderRadius: 'var(--radius)' }}
-                  style={{ background: 'rgba(255,255,255,0.05)', color: 'rgba(255,255,255,0.75)', border: '1px solid rgba(255,255,255,0.08)' }}
-                  dir="rtl"
-                />
-              </div>
-            </div>
-
-            {/* Session list */}
-            <div className="flex-1 overflow-y-auto py-2 px-2" style={{ scrollbarWidth: 'thin', scrollbarColor: 'rgba(255,255,255,0.1) transparent' }}>
-              {!hasHistory && (
-                <p className="text-xs text-center mt-8" style={{ color: 'rgba(255,255,255,0.2)' }}>אין שיחות עדיין</p>
-              )}
-              {search.trim() && filtered.length === 0 && (
-                <p className="text-xs text-center mt-8" style={{ color: 'rgba(255,255,255,0.2)' }}>לא נמצאו תוצאות</p>
-              )}
-
-              {Object.entries(grouped).map(([label, items]) => {
-                if (!items.length) return null;
-                return (
-                  <div key={label} className="mb-3">
-                    <p className="px-2 mb-1" style={{ fontSize: 11, color: 'rgba(255,255,255,0.25)', fontWeight: 600, letterSpacing: '0.03em' }}>{label}</p>
-                    {items.map(s => (
-                      <div key={s.id} className="relative group">
-                        {renamingId === s.id ? (
-                          <input
-                            ref={renameInputRef}
-                            value={renameValue}
-                            onChange={e => setRenameValue(e.target.value)}
-                            onBlur={() => renameSession(s.id, renameValue)}
-                            onKeyDown={e => { if (e.key === 'Enter') renameSession(s.id, renameValue); if (e.key === 'Escape') setRenamingId(null); }}
-                            className="w-full px-3 py-2 text-xs outline-none"
-                            style={{ borderRadius: 'var(--radius)' }}
-                            style={{ background: 'rgba(255,255,255,0.1)', color: 'white', border: '1px solid rgba(253,211,36,0.4)' }}
-                            autoFocus
-                            dir="rtl"
-                          />
-                        ) : (
-                          <button
-                            onClick={() => openSession(s)}
-                            className="w-full text-right px-3 py-2 text-xs truncate transition-colors hover:bg-white/08 flex items-center gap-2"
-                            style={{ borderRadius: 'var(--radius)' }}
-                            style={{
-                              color: s.id === currentId ? 'white' : 'rgba(255,255,255,0.55)',
-                              background: s.id === currentId ? 'rgba(255,255,255,0.09)' : 'transparent',
-                            }}
-                          >
-                            <span className="flex-1 truncate text-right">{s.title}</span>
-                          </button>
-                        )}
-
-                        {/* 3-dot menu */}
-                        {renamingId !== s.id && (
-                          <button
-                            onClick={e => { e.stopPropagation(); setMenuId(menuId === s.id ? null : s.id); }}
-                            className="absolute left-1 top-1/2 -translate-y-1/2 opacity-100 md:opacity-0 md:group-hover:opacity-100 focus:opacity-100 transition-opacity p-1 hover:bg-white/10"
-                            style={{ borderRadius: 'var(--radius)', color: 'rgba(255,255,255,0.4)' }}
-                          >
-                            <MoreHorizontal size={13} />
-                          </button>
-                        )}
-
-                        {menuId === s.id && (
-                          <div
-                            className="absolute left-0 top-full z-50 py-1 shadow-xl"
-                            style={{ borderRadius: 'var(--radius)', background: 'rgb(30,34,64)', border: '1px solid rgba(255,255,255,0.1)', minWidth: 140 }}
-                            onClick={e => e.stopPropagation()}
-                          >
-                            <button
-                              onClick={() => { setRenamingId(s.id); setRenameValue(s.title); setMenuId(null); }}
-                              className="w-full flex items-center gap-2 px-3 py-2 text-xs hover:bg-white/10 transition-colors"
-                              style={{ color: 'rgba(255,255,255,0.75)' }}
-                            >
-                              <Pencil size={12} /> שינוי שם
-                            </button>
-                            <button
-                              onClick={() => { setDeleteConfirmId(s.id); setMenuId(null); }}
-                              className="w-full flex items-center gap-2 px-3 py-2 text-xs hover:bg-red-500/10 transition-colors"
-                              style={{ color: 'rgba(255,100,100,0.85)' }}
-                            >
-                              <Trash2 size={12} /> מחיקה
-                            </button>
-                          </div>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                );
-              })}
-            </div>
-        </>
-      </div>
-
-      {/* ── Main chat area ── */}
-      <div className="flex-1 flex flex-col min-w-0 overflow-hidden relative" dir="rtl">
-
-        {/* Header */}
+        {/* Sidebar header */}
         <div
-          className="flex-none shrink-0 flex items-center justify-between px-5 border-b"
-          style={{ height: 56, borderColor: 'rgba(255,255,255,0.07)', background: 'rgb(var(--bg-chrome))' }}
+          className="flex-none flex items-center justify-between px-4"
+          style={{ height: 64, borderBottom: '1px solid rgba(255,255,255,0.07)', flexShrink: 0 }}
         >
-          {/* Right: toggle + title */}
-          <div className="flex items-center gap-3">
-            <button
-              onClick={() => setHistoryOpen(v => !v)}
-              className="p-1.5 transition-colors hover:bg-white/10"
-              style={{ borderRadius: 'var(--radius)', color: 'rgba(255,255,255,0.45)' }}
-              title={historyOpen ? 'סגור היסטוריה' : 'פתח היסטוריה'}
-            >
-              {historyOpen ? <ChevronLeft size={16} /> : <ChevronRight size={16} />}
-            </button>
+          <span style={{ fontWeight: 700, color: 'white', fontSize: 15 }}>Nave AI</span>
+          <button
+            onClick={() => setHistoryOpen(false)}
+            className="p-1.5 transition-colors hover:bg-white/10"
+            style={{ borderRadius: 'var(--radius)', color: 'rgba(255,255,255,0.4)' }}
+          >
+            <PanelLeftOpen size={16} />
+          </button>
+        </div>
 
-            <div className="flex items-center gap-2">
-              <div className="w-7 h-7 flex items-center justify-center" style={{ borderRadius: 'var(--radius)', background: 'var(--yellow)' }}>
-                <Bot size={14} style={{ color: 'var(--navy)' }} />
-              </div>
-              <span className="text-sm" style={{ fontWeight: 600, color: 'white' }}>Nave AI</span>
-              {inChat && currentId && (
-                <span className="text-xs truncate max-w-[180px]" style={{ color: 'rgba(255,255,255,0.3)' }}>
-                  {sessions.find(s => s.id === currentId)?.title}
-                </span>
-              )}
-            </div>
+        {/* Search */}
+        <div className="flex-none px-3 pt-3 pb-2">
+          <div className="relative">
+            <Search size={13} className="absolute top-1/2 -translate-y-1/2 right-3 pointer-events-none" style={{ color: 'rgba(255,255,255,0.3)' }} />
+            <input
+              type="text"
+              value={search}
+              onChange={e => setSearch(e.target.value)}
+              placeholder="חיפוש שיחות..."
+              className="w-full pr-8 pl-3 py-2 text-xs outline-none"
+              style={{ borderRadius: 'var(--radius)', background: 'transparent', color: 'rgba(255,255,255,0.75)', border: 'none' }}
+              dir="rtl"
+            />
           </div>
+        </div>
 
-          {/* Left: new chat */}
+        {/* New chat */}
+        <div className="flex-none px-3 pb-3">
           <button
             onClick={startFresh}
-            className="flex items-center gap-1.5 px-3 py-1.5 text-xs transition-colors hover:bg-white/10"
-            style={{ borderRadius: 'var(--radius)', color: 'rgba(255,255,255,0.45)', border: '1px solid rgba(255,255,255,0.1)' }}
+            className="w-full flex items-center gap-2 px-3 py-2 text-sm transition-colors hover:bg-white/10"
+            style={{ borderRadius: 'var(--radius)', fontWeight: 500, color: 'rgba(255,255,255,0.65)', border: 'none' }}
           >
-            <Plus size={13} />
+            <Plus size={14} />
             שיחה חדשה
           </button>
         </div>
 
-        {/* Messages or empty state */}
-        {!inChat ? (
-          /* ── Empty / home state ── */
-          <div className="flex-1 min-h-0 overflow-y-auto">
-          <div className="min-h-full flex flex-col items-center justify-center px-6 py-10">
-            <div className="w-12 h-12 flex items-center justify-center mb-5" style={{ borderRadius: 'var(--radius)', background: 'var(--yellow)' }}>
-              <Bot size={22} style={{ color: 'var(--navy)' }} />
-            </div>
-            <h1
-              className="mb-2 text-center"
-              style={{ fontWeight: 700, color: 'white', fontSize: 'clamp(22px, 3vw, 28px)' }}
+        {/* Session list */}
+        <div
+          className="flex-1 overflow-y-auto py-1 px-2"
+          style={{ scrollbarWidth: 'thin', scrollbarColor: 'rgba(255,255,255,0.1) transparent', borderTop: '1px solid rgba(255,255,255,0.06)' }}
+        >
+          {!hasHistory && (
+            <p className="text-xs text-center mt-8" style={{ color: 'rgba(255,255,255,0.2)' }}>אין שיחות עדיין</p>
+          )}
+          {search.trim() && filtered.length === 0 && (
+            <p className="text-xs text-center mt-8" style={{ color: 'rgba(255,255,255,0.2)' }}>לא נמצאו תוצאות</p>
+          )}
+
+          {Object.entries(grouped).map(([label, items]) => {
+            if (!items.length) return null;
+            return (
+              <div key={label} className="mb-3 mt-3">
+                <p className="px-2 mb-1" style={{ fontSize: 11, color: 'rgba(255,255,255,0.25)', fontWeight: 600, letterSpacing: '0.03em' }}>{label}</p>
+                {items.map(s => (
+                  <div key={s.id} className="relative group">
+                    {renamingId === s.id ? (
+                      <input
+                        ref={renameInputRef}
+                        value={renameValue}
+                        onChange={e => setRenameValue(e.target.value)}
+                        onBlur={() => renameSession(s.id, renameValue)}
+                        onKeyDown={e => { if (e.key === 'Enter') renameSession(s.id, renameValue); if (e.key === 'Escape') setRenamingId(null); }}
+                        className="w-full px-3 py-2 text-xs outline-none"
+                        style={{ borderRadius: 'var(--radius)', background: 'rgba(255,255,255,0.1)', color: 'white', border: '1px solid rgba(253,211,36,0.4)' }}
+                        autoFocus
+                        dir="rtl"
+                      />
+                    ) : (
+                      <button
+                        onClick={() => openSession(s)}
+                        className="w-full text-right px-3 py-2 text-xs truncate transition-colors hover:bg-white/08 flex items-center gap-2"
+                        style={{
+                          borderRadius: 'var(--radius)',
+                          color: s.id === currentId ? 'white' : 'rgba(255,255,255,0.55)',
+                          background: s.id === currentId ? 'rgba(255,255,255,0.09)' : 'transparent',
+                        }}
+                      >
+                        <span className="flex-1 truncate text-right">{s.title}</span>
+                      </button>
+                    )}
+
+                    {renamingId !== s.id && (
+                      <button
+                        onClick={e => { e.stopPropagation(); setMenuId(menuId === s.id ? null : s.id); }}
+                        className="absolute left-1 top-1/2 -translate-y-1/2 opacity-100 md:opacity-0 md:group-hover:opacity-100 focus:opacity-100 transition-opacity p-1 hover:bg-white/10"
+                        style={{ borderRadius: 'var(--radius)', color: 'rgba(255,255,255,0.4)' }}
+                      >
+                        <MoreHorizontal size={13} />
+                      </button>
+                    )}
+
+                    {menuId === s.id && (
+                      <div
+                        className="absolute left-0 top-full z-50 py-1 shadow-xl"
+                        style={{ borderRadius: 'var(--radius)', background: 'rgb(30,34,64)', border: '1px solid rgba(255,255,255,0.1)', minWidth: 140 }}
+                        onClick={e => e.stopPropagation()}
+                      >
+                        <button
+                          onClick={() => { setRenamingId(s.id); setRenameValue(s.title); setMenuId(null); }}
+                          className="w-full flex items-center gap-2 px-3 py-2 text-xs hover:bg-white/10 transition-colors"
+                          style={{ color: 'rgba(255,255,255,0.75)' }}
+                        >
+                          <Pencil size={12} /> שינוי שם
+                        </button>
+                        <button
+                          onClick={() => { setDeleteConfirmId(s.id); setMenuId(null); }}
+                          className="w-full flex items-center gap-2 px-3 py-2 text-xs hover:bg-red-500/10 transition-colors"
+                          style={{ color: 'rgba(255,100,100,0.85)' }}
+                        >
+                          <Trash2 size={12} /> מחיקה
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* ── Main chat workspace ── */}
+      <div className="flex-1 flex flex-col min-w-0 overflow-hidden relative" dir="rtl">
+
+        {/* Workspace header */}
+        <div
+          className="flex-none shrink-0 flex items-center gap-3 px-5 border-b"
+          style={{ height: 64, borderColor: 'rgba(255,255,255,0.07)', background: 'rgb(var(--bg-chrome))' }}
+        >
+          {!historyOpen && (
+            <button
+              onClick={() => setHistoryOpen(true)}
+              className="p-1.5 transition-colors hover:bg-white/10"
+              style={{ borderRadius: 'var(--radius)', color: 'rgba(255,255,255,0.4)' }}
+              title="פתח היסטוריה"
             >
-              {firstName ? `היי ${firstName}, על מה עובדים?` : 'על מה עובדים היום?'}
-            </h1>
-            <p className="mb-8 text-center max-w-sm" style={{ color: 'rgba(255,255,255,0.4)', fontSize: 14, lineHeight: 1.6 }}>
-              אני כאן כדי לעזור לך לחשוב, לקבל החלטות ולבנות עסק טוב יותר.
-            </p>
+              <PanelLeftClose size={16} />
+            </button>
+          )}
+          {inChat && currentId && (
+            <span className="text-xs truncate" style={{ color: 'rgba(255,255,255,0.4)' }}>
+              {sessions.find(s => s.id === currentId)?.title}
+            </span>
+          )}
+        </div>
 
-            {/* Suggestions */}
-            <div className="w-full max-w-3xl grid grid-cols-1 sm:grid-cols-2 gap-3 mb-8">
-              {SUGGESTIONS.map((s, i) => (
-                <button
-                  key={i}
-                  onClick={() => sendMessage(s.title)}
-                  className="flex items-center gap-4 px-5 py-5 text-right transition-colors hover:bg-white/06"
-                  style={{ borderRadius: 'var(--radius)', background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.09)' }}
-                  dir="rtl"
-                >
-                  <div
-                    className="flex items-center justify-center flex-none"
-                    style={{ width: 38, height: 38, borderRadius: 'var(--radius)', background: 'rgba(255,255,255,0.07)', fontSize: 18 }}
+        {/* Content area */}
+        {!inChat ? (
+          /* ── Welcome / home state ── */
+          <div className="flex-1 flex flex-col min-h-0 overflow-hidden">
+            {/* Scrollable center content */}
+            <div className="flex-1 overflow-y-auto flex flex-col items-center px-5" style={{ paddingTop: 60, paddingBottom: 20 }}>
+              <div className="mb-5 flex items-center justify-center" style={{ width: 56, height: 56, borderRadius: 'var(--radius)', background: 'rgba(253,211,36,0.12)', border: '1px solid rgba(253,211,36,0.25)' }}>
+                <Bot size={28} style={{ color: 'var(--yellow)' }} />
+              </div>
+              <h1
+                className="mb-3 text-center"
+                style={{ fontWeight: 700, color: 'white', fontSize: 'clamp(32px, 4vw, 44px)', letterSpacing: '-0.02em' }}
+              >
+                {firstName ? `היי ${firstName}, על מה עובדים?` : 'על מה עובדים היום?'}
+              </h1>
+              <p className="mb-10 text-center" style={{ color: 'rgba(255,255,255,0.65)', fontSize: 22, lineHeight: 1.65, maxWidth: 460 }}>
+                אני כאן כדי לעזור לך לחשוב, לקבל החלטות ולבנות עסק טוב יותר.
+              </p>
+
+              {/* Suggestions — 4 horizontal rows */}
+              <div className="w-full" style={{ maxWidth: 580, borderTop: '1px solid rgba(255,255,255,0.08)' }}>
+                {SUGGESTIONS.map(({ Icon, title, desc }, i) => (
+                  <button
+                    key={i}
+                    onClick={() => sendMessage(title)}
+                    className="w-full flex items-center gap-4 px-5 py-5 text-right transition-colors hover:bg-white/05"
+                    style={{ borderBottom: '1px solid rgba(255,255,255,0.08)' }}
+                    dir="rtl"
                   >
-                    {s.icon}
-                  </div>
-                  <div className="flex flex-col text-right min-w-0 gap-0.5">
-                    <span style={{ color: 'rgba(255,255,255,0.9)', fontWeight: 600, fontSize: 14 }}>{s.title}</span>
-                    <span style={{ color: 'rgba(255,255,255,0.38)', fontSize: 12, lineHeight: 1.55 }}>{s.desc}</span>
-                  </div>
-                </button>
-              ))}
+                    <Icon size={20} style={{ flexShrink: 0, color: 'var(--yellow)' }} />
+                    <span style={{ color: 'rgba(255,255,255,0.95)', fontWeight: 600, fontSize: 18, flexShrink: 0 }}>{title}</span>
+                    <span style={{ color: 'rgba(255,255,255,0.5)', fontSize: 16, lineHeight: 1.4, marginRight: 12, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{desc}</span>
+                  </button>
+                ))}
+              </div>
             </div>
 
-            {/* Composer on home */}
-            <div className="w-full max-w-2xl">
-              <Composer
-                inputRef={inputRef}
-                fileInputRef={fileInputRef}
-                input={input}
-                setInput={setInput}
-                attachments={attachments}
-                setAttachments={setAttachments}
-                loading={loading}
-                dragging={dragging}
-                setDragging={setDragging}
-                onSubmit={handleSubmit}
-                onKeyDown={handleKeyDown}
-                onFiles={handleFiles}
-                onPaste={handlePaste}
-                onRemoveAttachment={i => setAttachments(prev => prev.filter((_, idx) => idx !== i))}
-              />
+            {/* Composer — anchored at bottom of workspace */}
+            <div className="flex-none px-5 pb-5 pt-2">
+              <div style={{ maxWidth: 620, margin: '0 auto' }}>
+                <Composer
+                  inputRef={inputRef}
+                  fileInputRef={fileInputRef}
+                  input={input}
+                  setInput={setInput}
+                  attachments={attachments}
+                  setAttachments={setAttachments}
+                  loading={loading}
+                  dragging={dragging}
+                  setDragging={setDragging}
+                  onSubmit={handleSubmit}
+                  onKeyDown={handleKeyDown}
+                  onFiles={handleFiles}
+                  onPaste={handlePaste}
+                  onRemoveAttachment={i => setAttachments(prev => prev.filter((_, idx) => idx !== i))}
+                />
+                <p className="text-center mt-2.5" style={{ fontSize: 11, color: 'rgba(255,255,255,0.22)' }}>
+                  Nave AI יכול לטעות. בדקו מידע חשוב.
+                </p>
+              </div>
             </div>
-          </div>
           </div>
         ) : (
           /* ── Active chat ── */
@@ -772,7 +768,6 @@ export default function NaveAI() {
               </div>
             </div>
 
-            {/* Scroll to bottom button */}
             {!atBottom && (
               <button
                 onClick={() => { messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' }); setAtBottom(true); }}
@@ -783,9 +778,8 @@ export default function NaveAI() {
               </button>
             )}
 
-            {/* Composer */}
-            <div className="flex-none px-5 pb-5 pt-2">
-              <div className="max-w-[800px] mx-auto">
+            <div className="flex-none px-5 pb-4 pt-2">
+              <div style={{ maxWidth: 800, margin: '0 auto' }}>
                 {loading && (
                   <div className="flex justify-end mb-2">
                     <button
@@ -813,6 +807,9 @@ export default function NaveAI() {
                   onPaste={handlePaste}
                   onRemoveAttachment={i => setAttachments(prev => prev.filter((_, idx) => idx !== i))}
                 />
+                <p className="text-center mt-2" style={{ fontSize: 11, color: 'rgba(255,255,255,0.22)' }}>
+                  Nave AI יכול לטעות. בדקו מידע חשוב.
+                </p>
               </div>
             </div>
           </>
@@ -859,16 +856,15 @@ function Composer({ inputRef, fileInputRef, input, setInput, attachments, setAtt
       onDragOver={e => { e.preventDefault(); setDragging(true); }}
       onDragLeave={() => setDragging(false)}
       style={{
-        borderRadius: 8,
+        borderRadius: 14,
         border: `1px solid ${dragging ? 'var(--yellow)' : 'rgba(255,255,255,0.12)'}`,
-        background: 'rgba(255,255,255,0.05)',
-        padding: '14px 16px 12px',
+        background: 'transparent',
         transition: 'border-color 0.15s',
       }}
     >
       {/* Attachment previews */}
       {attachments.length > 0 && (
-        <div className="flex flex-wrap gap-2 mb-3">
+        <div className="flex flex-wrap gap-2 px-4 pt-3">
           {attachments.map((file, i) => (
             <div key={i} className="relative group flex items-center gap-1.5 px-2.5 py-1.5 text-xs"
               style={{ borderRadius: 'var(--radius)', background: 'rgba(255,255,255,0.08)', color: 'rgba(255,255,255,0.65)', border: '1px solid rgba(255,255,255,0.1)' }}>
@@ -886,63 +882,62 @@ function Composer({ inputRef, fileInputRef, input, setInput, attachments, setAtt
         </div>
       )}
 
-      {/* Textarea */}
+      {/* Row 1: textarea */}
       <textarea
         ref={inputRef}
         value={input}
         onChange={e => {
           setInput(e.target.value);
           e.target.style.height = 'auto';
-          e.target.style.height = Math.min(e.target.scrollHeight, 220) + 'px';
+          e.target.style.height = Math.min(e.target.scrollHeight, 200) + 'px';
         }}
         onKeyDown={onKeyDown}
         onPaste={onPaste}
         placeholder="שאלו את Nave AI כל דבר..."
         disabled={loading}
-        rows={2}
+        rows={1}
         dir="rtl"
         className="w-full outline-none"
         style={{
-          color: 'white',
-          fontSize: '15px',
-          lineHeight: 1.7,
+          color: 'rgba(255,255,255,0.9)',
+          fontSize: '18px',
+          lineHeight: 1.6,
           resize: 'none',
           overflow: 'hidden',
-          minHeight: '60px',
-          maxHeight: '220px',
+          minHeight: '26px',
+          maxHeight: '200px',
           display: 'block',
           background: 'transparent',
           border: 'none',
           boxShadow: 'none',
           WebkitAppearance: 'none',
           caretColor: 'var(--yellow)',
+          padding: '16px 20px 8px',
         }}
       />
 
-      {/* Bottom action row */}
-      <div className="flex items-center justify-between mt-2">
-        {/* Attach — right */}
-        <div className="flex items-center gap-1">
-          <button
-            type="button"
-            onClick={() => fileInputRef.current?.click()}
-            className="flex items-center justify-center transition-colors hover:bg-white/10 focus:outline-none"
-            style={{ borderRadius: 'var(--radius)', color: 'rgba(255,255,255,0.35)', width: 34, height: 34 }}
-            title="הוסף קובץ או תמונה"
-          >
-            <Paperclip size={17} />
-          </button>
-          <input
-            ref={fileInputRef}
-            type="file"
-            multiple
-            accept="image/*,.pdf,.txt,.md,.csv,.docx"
-            className="hidden"
-            onChange={e => { onFiles(e.target.files); e.target.value = ''; }}
-          />
-        </div>
+      {/* Row 2: attach (right/RTL) + send (left/RTL) */}
+      <div className="flex items-center justify-between" style={{ padding: '8px 12px 12px', borderTop: '1px solid rgba(255,255,255,0.08)' }}>
+        {/* Attach button — right side in RTL layout */}
+        <button
+          type="button"
+          onClick={() => fileInputRef.current?.click()}
+          className="flex items-center justify-center transition-colors hover:bg-white/10 focus:outline-none"
+          style={{ borderRadius: 8, color: 'rgba(255,255,255,0.4)', width: 32, height: 32, background: 'rgba(255,255,255,0.07)' }}
+          title="הוסף קובץ או תמונה"
+        >
+          <Paperclip size={15} />
+        </button>
+        <input
+          ref={fileInputRef}
+          type="file"
+          multiple
+          accept="image/*,.pdf,.txt,.md,.csv,.docx"
+          className="hidden"
+          onChange={e => { onFiles(e.target.files); e.target.value = ''; }}
+        />
 
-        {/* Send — left */}
+        {/* Send button — left side in RTL layout */}
         <button
           type="button"
           aria-label="שלח הודעה"
@@ -950,13 +945,13 @@ function Composer({ inputRef, fileInputRef, input, setInput, attachments, setAtt
           disabled={!canSend}
           className="flex items-center justify-center transition-all focus:outline-none disabled:opacity-30"
           style={{
-            borderRadius: 'var(--radius)',
-            width: 42, height: 42,
-            background: canSend ? 'var(--yellow)' : 'rgba(255,255,255,0.08)',
-            color: canSend ? 'rgb(var(--accent-foreground))' : 'rgba(255,255,255,0.4)',
+            borderRadius: 8,
+            width: 36, height: 36,
+            background: canSend ? 'var(--yellow)' : 'rgba(255,255,255,0.07)',
+            color: canSend ? 'rgb(var(--accent-foreground))' : 'rgba(255,255,255,0.35)',
           }}
         >
-          <Send size={17} />
+          <Send size={15} />
         </button>
       </div>
     </div>
