@@ -233,11 +233,11 @@ export default function Sidebar({ collapsed, onToggleCollapse, mobileOpen, onClo
           collapsed ? 'md:w-[52px]' : 'md:w-[250px]',
           'w-[250px]',
         ].join(' ')}
-        style={{ background: 'var(--navy)', borderLeft: '1px solid var(--line)' }}
+        style={{ background: 'var(--bg)', borderLeft: '1px solid var(--line)' }}
         aria-label="Primary"
       >
         {/* Logo row */}
-        <div className="flex h-[52px] items-center justify-between px-3 flex-none"
+        <div className="flex h-16 items-center justify-between px-3 flex-none"
           style={{ borderBottom: '1px solid var(--line)' }}>
           {!collapsed && (
             <img src="/logo.png" alt="Creative Expert 3.0" className="h-6 w-auto flex-none object-contain" />

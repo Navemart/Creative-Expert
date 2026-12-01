@@ -626,7 +626,7 @@ export default function AgentSkills() {
             className="flex items-center gap-2 px-4 py-2.5 text-sm btn-yellow"
             style={{ borderRadius: 'var(--radius)', fontWeight: 600, background: 'rgb(var(--accent))', color: 'rgb(var(--accent-foreground))' }}
           >
-            <Plus size={15} /> + הוספת סקיל
+            <Plus size={15} /> הוספת סקיל
           </button>
         )}
       </div>
