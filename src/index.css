@@ -439,11 +439,10 @@ aside .text-sm { font-size: unset !important; }
   box-shadow: var(--glass-shadow);
 }
 
-/* ── Sidebar — design system navy-light ─────────────────────── */
+/* ── Sidebar — same bg as page ───────────────────────────────── */
 aside[aria-label="Primary"] {
-  background: var(--navy-light) !important;
+  background: var(--navy) !important;
   border-left: 1px solid var(--line) !important;
-  box-shadow: -2px 0 20px rgba(0,0,0,0.25) !important;
 }
 
 /* ── Smooth interactive buttons ──────────────────────────────── */
