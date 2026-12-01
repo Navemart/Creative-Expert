@@ -68,7 +68,7 @@ function ToolModal({ initial, onSave, onClose }) {
       <div className="w-full max-w-md p-6 space-y-5" style={{ background: S.surface, border: S.border, borderRadius: S.radius }}>
 
         <div className="flex items-center justify-between">
-          <h3 className="text-base font-semibold text-white">{initial ? 'עריכת כלי' : 'כלי חדש'}</h3>
+          <h3 className="text-base" style={{ fontWeight: 600, color: 'white' }}>{initial ? 'עריכת כלי' : 'כלי חדש'}</h3>
           <button onClick={onClose} className="ibtn ibtn-sm" style={{ color: S.muted }}>
             <X size={18} />
           </button>
@@ -97,13 +97,13 @@ function ToolModal({ initial, onSave, onClose }) {
           </div>
           <label className="flex items-center gap-2.5 cursor-pointer select-none">
             <input type="checkbox" checked={form.tm} onChange={e => set('tm', e.target.checked)}
-              className="h-4 w-4 rounded accent-yellow-400" />
+              className="h-4 w-4 accent-yellow-400" style={{ borderRadius: 'var(--radius)' }} />
             <span className="text-base text-white/60">הצג סימן ™ ליד השם</span>
           </label>
         </div>
 
         <div className="flex gap-3 pt-1">
-          <button onClick={onClose} className="btn-ghost flex-1 py-2.5 text-base font-semibold">
+          <button onClick={onClose} className="btn-ghost flex-1 py-2.5 text-base" style={{ fontWeight: 600 }}>
             ביטול
           </button>
           <button onClick={handleSave} disabled={saving || !form.name.trim()}
@@ -137,11 +137,13 @@ function GPTCard({ tool, editMode, onEdit, onDelete }) {
       )}
 
       <div className="flex items-start gap-3 mb-3">
-        <div className="flex-none h-8 w-8 flex items-center justify-center text-base"
-          style={{ background: 'rgba(245,193,24,0.12)' }}>⚙️</div>
-        <h3 className="text-base font-semibold text-white leading-snug mt-0.5">
+        <div className="flex-none h-8 w-8 flex items-center justify-center"
+          style={{ borderRadius: 'var(--radius)', background: 'rgba(var(--yellow-rgb, 245,193,24),0.12)' }}>
+          <Settings2 size={15} style={{ color: 'var(--yellow)' }} />
+        </div>
+        <h3 className="text-base leading-snug mt-0.5" style={{ fontWeight: 600, color: 'white' }}>
           {tool.name}
-          {tool.tm && <sup className="ml-0.5 text-[11px] text-white/35 font-normal">TM</sup>}
+          {tool.tm && <sup className="ml-0.5 text-[11px] text-white/35" style={{ fontWeight: 400 }}>TM</sup>}
         </h3>
       </div>
 
@@ -203,24 +205,26 @@ function CategorySection({ label, categoryKey, tools, query, editMode, onEdit, o
               onChange={e => setLabelDraft(e.target.value)}
               onBlur={saveLabel}
               onKeyDown={e => { if (e.key === 'Enter') saveLabel(); if (e.key === 'Escape') { setLabelDraft(label); setEditingLabel(false); } }}
-              className="text-[11px] font-semibold tracking-widest uppercase bg-transparent outline-none rounded px-1.5 py-0.5"
-              style={{ color: 'rgba(255,255,255,0.8)', border: '1px solid rgba(255,255,255,0.25)', minWidth: 120 }}
+              className="text-[11px] tracking-widest uppercase bg-transparent outline-none px-1.5 py-0.5"
+              style={{ fontWeight: 600, borderRadius: 'var(--radius)', color: 'rgba(255,255,255,0.8)', border: '1px solid rgba(255,255,255,0.25)', minWidth: 120 }}
             />
             <button
               onMouseDown={e => { e.preventDefault(); saveLabel(); }}
-              className="h-5 w-5 rounded flex items-center justify-center transition hover:bg-green-500/20"
+              className="h-5 w-5 flex items-center justify-center transition hover:bg-green-500/20"
+              style={{ borderRadius: 'var(--radius)' }}
               style={{ color: '#86efac' }}>
               <Check size={11} />
             </button>
           </div>
         ) : (
           <div className="flex items-center gap-1.5">
-            <span className="text-[11px] font-semibold tracking-widest uppercase"
-              style={{ color: 'rgba(255,255,255,0.35)' }}>{label}</span>
+            <span className="text-[11px] tracking-widest uppercase"
+              style={{ fontWeight: 600, color: 'rgba(255,255,255,0.35)' }}>{label}</span>
             {editMode && (
               <button
                 onClick={() => { setLabelDraft(label); setEditingLabel(true); }}
-                className="opacity-0 group-hover/cat:opacity-100 transition rounded p-0.5 hover:bg-white/10"
+                className="opacity-0 group-hover/cat:opacity-100 transition p-0.5 hover:bg-white/10"
+                style={{ borderRadius: 'var(--radius)' }}
                 style={{ color: 'rgba(255,255,255,0.35)' }}
                 title="שנה שם קטגוריה">
                 <Pencil size={10} />
@@ -352,7 +356,7 @@ export default function Agents() {
       {/* Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl sm:text-4xl font-bold text-white">AI ScaleKit</h1>
+          <h1 className="text-2xl sm:text-4xl" style={{ fontWeight: 700, color: 'white' }}>AI ScaleKit</h1>
           <p className="mt-1 text-base" style={{ color: 'rgba(255,255,255,0.35)' }}>
             {loading ? 'טוען...' : `${tools.length} כלים · לחץ על ״פתח GPT״ כדי להשתמש`}
           </p>
@@ -369,7 +373,8 @@ export default function Agents() {
             )}
             <button
               onClick={() => setEditMode(v => !v)}
-              className={editMode ? 'btn-secondary flex items-center gap-2 text-base font-semibold' : 'btn-ghost flex items-center gap-2 text-base font-semibold'}
+              className={editMode ? 'btn-secondary flex items-center gap-2 text-base' : 'btn-ghost flex items-center gap-2 text-base'}
+              style={{ fontWeight: 600 }}
               style={{ padding: '8px 16px' }}>
               <Settings2 size={15} />
               {editMode ? 'סיום עריכה' : 'עריכה'}
@@ -432,18 +437,18 @@ export default function Agents() {
           style={{ background: 'rgba(0,0,0,0.75)' }}>
           <div className="w-full max-w-sm p-6 space-y-5"
             style={{ background: S.surface, border: S.border, borderRadius: S.radius }}>
-            <h3 className="text-base font-semibold text-white">מחיקת כלי</h3>
+            <h3 className="text-base" style={{ fontWeight: 600, color: 'white' }}>מחיקת כלי</h3>
             <p className="text-base" style={{ color: 'rgba(255,255,255,0.5)' }}>
               בטוח שרוצה למחוק את <strong className="text-white">{delTarget.name}</strong>?<br />
               לא ניתן לשחזר.
             </p>
             <div className="flex gap-3">
               <button onClick={() => setDelTarget(null)}
-                className="btn-ghost flex-1 py-2.5 text-base font-semibold">
+                className="btn-ghost flex-1 py-2.5 text-base" style={{ fontWeight: 600 }}>
                 ביטול
               </button>
               <button onClick={() => handleDelete(delTarget)}
-                className="btn-danger flex-1 py-2.5 text-base font-bold">
+                className="btn-danger flex-1 py-2.5 text-base" style={{ fontWeight: 700 }}>
                 מחק
               </button>
             </div>
