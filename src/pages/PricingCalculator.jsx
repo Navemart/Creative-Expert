@@ -192,7 +192,7 @@ function NumberInput({ value, onChange, placeholder='0', width=70 }) {
         onKeyDown={blockMinus}
         onWheel={noScroll}
         placeholder={placeholder}
-        style={{ width, background:'transparent', border:'none', fontSize:'0.9375rem', color:'rgba(255,255,255,0.92)', textAlign:'center', outline:'none' }}
+        style={{ width, background:'transparent', border:'none', fontSize:'0.9375rem', color:'rgba(255,255,255,0.92)', textAlign:'center', outline:'none', fontFamily:'inherit' }}
       />
     </div>
   );
@@ -671,7 +671,7 @@ export default function PricingCalculator() {
                         <input type="number" min="0" value={row.hours}
                           onChange={e=>updateWorkRow(row.id,'hours', String(Math.max(0, parseFloat(e.target.value)||0)||''))}
                           onKeyDown={blockMinus} onWheel={noScroll}
-                          style={{ width:70, background:C.elevated, border:`1px solid ${C.border2}`, borderRadius:'var(--radius)', padding:'7px 8px', fontSize:'0.9375rem', color:'rgba(255,255,255,0.92)', textAlign:'center', outline:'none' }} />
+                          style={{ width:70, background:C.elevated, border:`1px solid ${C.border2}`, borderRadius:'var(--radius)', padding:'7px 8px', fontSize:'0.9375rem', color:'rgba(255,255,255,0.92)', textAlign:'center', outline:'none', fontFamily:'inherit' }} />
                       </td>
                       <td style={{ padding:'8px 6px', borderBottom:`1px solid ${C.border}`, textAlign:'center', color:C.accent, fontWeight:700, fontSize:'0.875rem' }}>
                         {fmt(subtotal)}
