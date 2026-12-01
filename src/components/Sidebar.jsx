@@ -233,7 +233,7 @@ export default function Sidebar({ collapsed, onToggleCollapse, mobileOpen, onClo
           collapsed ? 'md:w-[52px]' : 'md:w-[250px]',
           'w-[250px]',
         ].join(' ')}
-        style={{ background: 'var(--bg)', borderLeft: '1px solid var(--line)' }}
+        style={{ background: 'var(--navy)', borderLeft: '1px solid var(--line)' }}
         aria-label="Primary"
       >
         {/* Logo row */}
