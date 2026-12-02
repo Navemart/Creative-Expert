@@ -1,16 +1,12 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
+import { useAuth } from '@clerk/clerk-react';
 import { useIsAdmin } from '../hooks/useIsAdmin.js';
 import {
   ChevronLeft, Plus, Trash2, Copy, GripVertical,
   Eye, Save, Shield, ChevronUp, ChevronDown, Loader,
 } from 'lucide-react';
 
-const ADMIN_ID = import.meta.env.VITE_ADMIN_USER_ID;
-
-function adminHeaders() {
-  return { 'Content-Type': 'application/json', 'x-admin-id': ADMIN_ID || '' };
-}
 
 const TYPE_LABELS = { radio: 'בחירה אחת', checkbox: 'בחירה מרובה', text: 'תשובה חופשית' };
 
@@ -28,6 +24,7 @@ export default function POSIAdminEditor() {
   const { moduleKey } = useParams();
   const navigate      = useNavigate();
   const isAdmin       = useIsAdmin();
+  const { getToken }  = useAuth();
 
   const [title, setTitle]         = useState('הוכחת יישום');
   const [description, setDesc]    = useState('');
@@ -45,9 +42,11 @@ export default function POSIAdminEditor() {
 
   async function load() {
     setLoading(true);
+    const token = await getToken().catch(() => null);
+    const authHeaders = { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` };
     const [qRes, modRes] = await Promise.all([
-      fetch(`/api/posi/admin/questionnaire/${moduleKey}`, { headers: adminHeaders() }),
-      fetch(`/api/posi/admin/questionnaire/${moduleKey}`, { headers: adminHeaders() }),
+      fetch(`/api/posi/admin/questionnaire/${moduleKey}`, { headers: authHeaders }),
+      fetch(`/api/posi/admin/questionnaire/${moduleKey}`, { headers: authHeaders }),
     ]);
     const data = await qRes.json();
     setLoading(false);
@@ -64,9 +63,10 @@ export default function POSIAdminEditor() {
 
   async function save(pub) {
     setSaving(true);
+    const token = await getToken().catch(() => null);
     const res = await fetch(`/api/posi/admin/questionnaire/${moduleKey}`, {
       method: 'PUT',
-      headers: adminHeaders(),
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
       body: JSON.stringify({
         title, description,
         published: pub ?? published,

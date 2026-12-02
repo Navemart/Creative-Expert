@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { useIsAdmin } from '../hooks/useIsAdmin.js';
 import { useDialog } from '../components/Dialog.jsx';
 import { supabase } from '../lib/supabase.js';
-import { useUser } from '@clerk/clerk-react';
+import { useUser, useAuth } from '@clerk/clerk-react';
 import { Camera, X, Move, Pencil, Check, Link, Loader, Plus, ChevronUp, ChevronDown, Trash2 } from 'lucide-react';
 
 // ── Compress image file → JPEG Blob ───────────────────────────
@@ -544,6 +544,7 @@ export default function ContentLibrary() {
   const isAdmin = useIsAdmin();
   const dialog  = useDialog();
   const { user } = useUser();
+  const { getToken } = useAuth();
   const [serverData,       setServerData]       = useState({});
   const [dbModules,        setDbModules]        = useState([]);
   const [lessonCounts,     setLessonCounts]     = useState({});
@@ -610,7 +611,8 @@ export default function ContentLibrary() {
 
     if (userId) {
       try {
-        const accRes = await fetch('/api/posi/my/access', { headers: { 'x-user-id': userId } });
+        const token = await getToken().catch(() => null);
+        const accRes = await fetch('/api/posi/my/access', { headers: { Authorization: `Bearer ${token}` } });
         if (accRes.ok) {
           const accData = await accRes.json();
           setAccessModules(accData.legacy ? null : (accData.modules || []));

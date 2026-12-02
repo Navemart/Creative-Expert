@@ -12,18 +12,18 @@
 
 import express from 'express';
 import { sbService } from '../lib/supabase.js';
+import { extractAdminId, extractUserId } from '../lib/clerkAuth.js';
 
 const router = express.Router();
 
 const db = () => sbService();
 
-function isAdmin(req) {
-  const id = process.env.ADMIN_USER_ID;
-  return id && req.headers['x-admin-id'] === id;
+async function isAdmin(req) {
+  return !!(await extractAdminId(req));
 }
 
-function userId(req) {
-  return req.headers['x-user-id'] || null;
+async function userId(req) {
+  return extractUserId(req);
 }
 
 // ════════════════════════════════════════════════════════
@@ -33,7 +33,7 @@ function userId(req) {
 // POST /api/posi/init
 // Called on first login — grants level-0 if user has no access rows yet.
 router.post('/init', async (req, res) => {
-  const uid = userId(req);
+  const uid = await userId(req);
   if (!uid) return res.status(400).json({ error: 'x-user-id header required' });
 
   const supabase = db();
@@ -67,7 +67,7 @@ router.post('/init', async (req, res) => {
 // GET /api/posi/my/access
 // Returns list of module keys the student can access, or null = no restrictions (legacy).
 router.get('/my/access', async (req, res) => {
-  const uid = userId(req);
+  const uid = await userId(req);
   if (!uid) return res.status(400).json({ error: 'x-user-id header required' });
 
   const supabase = db();
@@ -87,7 +87,7 @@ router.get('/my/access', async (req, res) => {
 // GET /api/posi/questionnaire/:moduleKey
 // Returns published questionnaire + questions for student view.
 router.get('/questionnaire/:moduleKey', async (req, res) => {
-  const uid = userId(req);
+  const uid = await userId(req);
   if (!uid) return res.status(400).json({ error: 'x-user-id header required' });
 
   const { moduleKey } = req.params;
@@ -118,7 +118,7 @@ router.get('/questionnaire/:moduleKey', async (req, res) => {
 // GET /api/posi/my/submission/:moduleKey
 // Returns the latest submission (any status) for this student+module.
 router.get('/my/submission/:moduleKey', async (req, res) => {
-  const uid = userId(req);
+  const uid = await userId(req);
   if (!uid) return res.status(400).json({ error: 'x-user-id header required' });
 
   const { moduleKey } = req.params;
@@ -140,7 +140,7 @@ router.get('/my/submission/:moduleKey', async (req, res) => {
 // PUT /api/posi/my/submission/:moduleKey
 // Save/update draft answers. Creates if not exists.
 router.put('/my/submission/:moduleKey', async (req, res) => {
-  const uid = userId(req);
+  const uid = await userId(req);
   if (!uid) return res.status(400).json({ error: 'x-user-id header required' });
 
   const { moduleKey } = req.params;
@@ -183,7 +183,7 @@ router.put('/my/submission/:moduleKey', async (req, res) => {
 // POST /api/posi/my/submission/:moduleKey/submit
 // Submit for review.
 router.post('/my/submission/:moduleKey/submit', async (req, res) => {
-  const uid = userId(req);
+  const uid = await userId(req);
   if (!uid) return res.status(400).json({ error: 'x-user-id header required' });
 
   const { moduleKey } = req.params;
@@ -242,7 +242,7 @@ router.post('/my/submission/:moduleKey/submit', async (req, res) => {
 
 // GET /api/posi/admin/questionnaire/:moduleKey
 router.get('/admin/questionnaire/:moduleKey', async (req, res) => {
-  if (!isAdmin(req)) return res.status(403).json({ error: 'Forbidden' });
+  if (!(await isAdmin(req))) return res.status(403).json({ error: 'Forbidden' });
   const { moduleKey } = req.params;
   const supabase = db();
 
@@ -260,7 +260,7 @@ router.get('/admin/questionnaire/:moduleKey', async (req, res) => {
 // PUT /api/posi/admin/questionnaire/:moduleKey
 // Create or update questionnaire + replace all questions.
 router.put('/admin/questionnaire/:moduleKey', async (req, res) => {
-  if (!isAdmin(req)) return res.status(403).json({ error: 'Forbidden' });
+  if (!(await isAdmin(req))) return res.status(403).json({ error: 'Forbidden' });
   const { moduleKey } = req.params;
   const { title, description, published, questions } = req.body;
   const supabase = db();
@@ -308,7 +308,7 @@ router.put('/admin/questionnaire/:moduleKey', async (req, res) => {
 // GET /api/posi/admin/pending
 // All submitted (pending review) submissions with student name from Clerk.
 router.get('/admin/pending', async (req, res) => {
-  if (!isAdmin(req)) return res.status(403).json({ error: 'Forbidden' });
+  if (!(await isAdmin(req))) return res.status(403).json({ error: 'Forbidden' });
   const supabase = db();
 
   const { data: submissions, error } = await supabase
@@ -333,7 +333,7 @@ router.get('/admin/pending', async (req, res) => {
 
 // GET /api/posi/admin/student/:userId/submissions
 router.get('/admin/student/:userId/submissions', async (req, res) => {
-  if (!isAdmin(req)) return res.status(403).json({ error: 'Forbidden' });
+  if (!(await isAdmin(req))) return res.status(403).json({ error: 'Forbidden' });
   const { userId: uid } = req.params;
   const supabase = db();
 
@@ -374,7 +374,7 @@ router.get('/admin/student/:userId/submissions', async (req, res) => {
 
 // GET /api/posi/admin/submission/:id
 router.get('/admin/submission/:id', async (req, res) => {
-  if (!isAdmin(req)) return res.status(403).json({ error: 'Forbidden' });
+  if (!(await isAdmin(req))) return res.status(403).json({ error: 'Forbidden' });
   const { id } = req.params;
   const supabase = db();
 
@@ -400,7 +400,7 @@ router.get('/admin/submission/:id', async (req, res) => {
 
 // POST /api/posi/admin/submission/:id/approve
 router.post('/admin/submission/:id/approve', async (req, res) => {
-  if (!isAdmin(req)) return res.status(403).json({ error: 'Forbidden' });
+  if (!(await isAdmin(req))) return res.status(403).json({ error: 'Forbidden' });
   const { id } = req.params;
   const adminId = process.env.ADMIN_USER_ID;
   const supabase = db();
@@ -442,7 +442,7 @@ router.post('/admin/submission/:id/approve', async (req, res) => {
 
 // POST /api/posi/admin/submission/:id/reject
 router.post('/admin/submission/:id/reject', async (req, res) => {
-  if (!isAdmin(req)) return res.status(403).json({ error: 'Forbidden' });
+  if (!(await isAdmin(req))) return res.status(403).json({ error: 'Forbidden' });
   const { id } = req.params;
   const { feedback } = req.body;
   const supabase = db();
@@ -461,7 +461,7 @@ router.post('/admin/submission/:id/reject', async (req, res) => {
 // GET /api/posi/admin/student/:userId/access
 // Returns all module_access rows for a student + all modules (to know which are locked)
 router.get('/admin/student/:userId/access', async (req, res) => {
-  if (!isAdmin(req)) return res.status(403).json({ error: 'Forbidden' });
+  if (!(await isAdmin(req))) return res.status(403).json({ error: 'Forbidden' });
   const { userId: uid } = req.params;
   const supabase = db();
 
@@ -482,7 +482,7 @@ router.get('/admin/student/:userId/access', async (req, res) => {
 // DELETE /api/posi/admin/grant/:userId/:moduleKey
 // Revoke access
 router.delete('/admin/grant/:userId/:moduleKey', async (req, res) => {
-  if (!isAdmin(req)) return res.status(403).json({ error: 'Forbidden' });
+  if (!(await isAdmin(req))) return res.status(403).json({ error: 'Forbidden' });
   const { userId: uid, moduleKey } = req.params;
   const supabase = db();
 
@@ -496,7 +496,7 @@ router.delete('/admin/grant/:userId/:moduleKey', async (req, res) => {
 // POST /api/posi/admin/grant/:userId/:moduleKey
 // Manual access grant
 router.post('/admin/grant/:userId/:moduleKey', async (req, res) => {
-  if (!isAdmin(req)) return res.status(403).json({ error: 'Forbidden' });
+  if (!(await isAdmin(req))) return res.status(403).json({ error: 'Forbidden' });
   const { userId: uid, moduleKey } = req.params;
   const adminId = process.env.ADMIN_USER_ID;
   const supabase = db();
@@ -513,7 +513,7 @@ router.post('/admin/grant/:userId/:moduleKey', async (req, res) => {
 
 // GET /api/posi/admin/pending-count
 router.get('/admin/pending-count', async (req, res) => {
-  if (!isAdmin(req)) return res.status(403).json({ error: 'Forbidden' });
+  if (!(await isAdmin(req))) return res.status(403).json({ error: 'Forbidden' });
   const supabase = db();
   const { count, error } = await supabase
     .from('posi_submissions').select('id', { count: 'exact', head: true }).eq('status', 'submitted');

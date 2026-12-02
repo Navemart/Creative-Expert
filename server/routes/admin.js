@@ -6,19 +6,19 @@
 
 import express from 'express';
 import { sbService } from '../lib/supabase.js';
+import { extractAdminId } from '../lib/clerkAuth.js';
 
 const router = express.Router();
 const supabase = sbService();
 
-function isAdmin(req) {
-  const adminId = process.env.ADMIN_USER_ID;
-  return adminId && req.headers['x-admin-id'] === adminId;
+async function isAdmin(req) {
+  return !!(await extractAdminId(req));
 }
 
 // ── GET /api/admin/students ──────────────────────────────────
 // Returns all Clerk users joined with their monthly_submissions summary
 router.get('/students', async (req, res) => {
-  if (!isAdmin(req)) return res.status(403).json({ error: 'Forbidden' });
+  if (!(await isAdmin(req))) return res.status(403).json({ error: 'Forbidden' });
 
   const clerkKey = process.env.CLERK_SECRET_KEY;
   if (!clerkKey) return res.status(500).json({ error: 'CLERK_SECRET_KEY not configured' });
@@ -132,7 +132,7 @@ router.get('/students', async (req, res) => {
 // ── POST /api/admin/students ─────────────────────────────────
 // Create a new student in Clerk + Supabase student_profiles
 router.post('/students', async (req, res) => {
-  if (!isAdmin(req)) return res.status(403).json({ error: 'Forbidden' });
+  if (!(await isAdmin(req))) return res.status(403).json({ error: 'Forbidden' });
 
   let body = req.body;
   if (!body || typeof body !== 'object') {
@@ -182,7 +182,7 @@ router.post('/students', async (req, res) => {
 // ── PATCH /api/admin/students/:userId/profile ────────────────
 // Update any profile fields: health_status, enrolled_at, total_paid
 router.patch('/students/:userId/profile', async (req, res) => {
-  if (!isAdmin(req)) return res.status(403).json({ error: 'Forbidden' });
+  if (!(await isAdmin(req))) return res.status(403).json({ error: 'Forbidden' });
   const { userId } = req.params;
 
   // On Vercel, req.body may not be parsed yet — read raw body if needed
@@ -213,7 +213,7 @@ router.patch('/students/:userId/profile', async (req, res) => {
 
 // ── DELETE /api/admin/deals/:id ──────────────────────────────
 router.delete('/deals/:id', async (req, res) => {
-  if (!isAdmin(req)) return res.status(403).json({ error: 'Forbidden' });
+  if (!(await isAdmin(req))) return res.status(403).json({ error: 'Forbidden' });
   const { id } = req.params;
   const { error } = await supabase.from('deals').delete().eq('id', id);
   if (error) return res.status(500).json({ error: error.message });
@@ -303,7 +303,7 @@ function calcNextDue(enrolledAt, allCheckins) {
 
 // ── GET /api/admin/checkins ──────────────────────────────────
 router.get('/checkins', async (req, res) => {
-  if (!isAdmin(req)) return res.status(403).json({ error: 'Forbidden' });
+  if (!(await isAdmin(req))) return res.status(403).json({ error: 'Forbidden' });
   const clerkKey = process.env.CLERK_SECRET_KEY;
   if (!clerkKey) return res.status(500).json({ error: 'CLERK_SECRET_KEY not configured' });
 
@@ -390,14 +390,14 @@ router.get('/checkins', async (req, res) => {
 
 // ── GET /api/admin/traffic-cadence ──────────────────────────────
 router.get('/traffic-cadence', async (req, res) => {
-  if (!isAdmin(req)) return res.status(403).json({ error: 'Forbidden' });
+  if (!(await isAdmin(req))) return res.status(403).json({ error: 'Forbidden' });
   const { data } = await supabase.from('traffic_light_cadence').select('*').eq('id', 1).maybeSingle();
   res.json({ green_days: data?.green_days ?? 14, orange_days: data?.orange_days ?? 7, red_days: data?.red_days ?? 4 });
 });
 
 // ── PUT /api/admin/traffic-cadence ──────────────────────────────
 router.put('/traffic-cadence', async (req, res) => {
-  if (!isAdmin(req)) return res.status(403).json({ error: 'Forbidden' });
+  if (!(await isAdmin(req))) return res.status(403).json({ error: 'Forbidden' });
   const { green_days, orange_days, red_days } = req.body;
   const { error } = await supabase.from('traffic_light_cadence').upsert(
     { id: 1, green_days: Number(green_days), orange_days: Number(orange_days), red_days: Number(red_days), updated_at: new Date().toISOString() },
@@ -409,7 +409,7 @@ router.put('/traffic-cadence', async (req, res) => {
 
 // ── POST /api/admin/checkins ─────────────────────────────────
 router.post('/checkins', async (req, res) => {
-  if (!isAdmin(req)) return res.status(403).json({ error: 'Forbidden' });
+  if (!(await isAdmin(req))) return res.status(403).json({ error: 'Forbidden' });
 
   let body = req.body;
   if (!body || !body.user_id) {
@@ -437,7 +437,7 @@ router.post('/checkins', async (req, res) => {
 
 // ── GET /api/admin/checkins/:userId/history ──────────────────
 router.get('/checkins/:userId/history', async (req, res) => {
-  if (!isAdmin(req)) return res.status(403).json({ error: 'Forbidden' });
+  if (!(await isAdmin(req))) return res.status(403).json({ error: 'Forbidden' });
   const { userId } = req.params;
   const { data, error } = await supabase
     .from('student_checkins')
@@ -451,7 +451,7 @@ router.get('/checkins/:userId/history', async (req, res) => {
 
 // ── GET /api/admin/rank-upgrades ────────────────────────────────
 router.get('/rank-upgrades', async (req, res) => {
-  if (!isAdmin(req)) return res.status(403).json({ error: 'Forbidden' });
+  if (!(await isAdmin(req))) return res.status(403).json({ error: 'Forbidden' });
   const clerkKey = process.env.CLERK_SECRET_KEY;
   const { data: requests, error } = await supabase
     .from('rank_upgrade_requests')
@@ -475,7 +475,7 @@ router.get('/rank-upgrades', async (req, res) => {
 
 // ── POST /api/admin/rank-upgrades/:id/approve ────────────────────
 router.post('/rank-upgrades/:id/approve', async (req, res) => {
-  if (!isAdmin(req)) return res.status(403).json({ error: 'Forbidden' });
+  if (!(await isAdmin(req))) return res.status(403).json({ error: 'Forbidden' });
   const { id } = req.params;
   const { data: req_, error: fetchErr } = await supabase
     .from('rank_upgrade_requests').select('user_id, proposed_rank').eq('id', id).single();
@@ -491,7 +491,7 @@ router.post('/rank-upgrades/:id/approve', async (req, res) => {
 
 // ── POST /api/admin/rank-upgrades/:id/reject ─────────────────────
 router.post('/rank-upgrades/:id/reject', async (req, res) => {
-  if (!isAdmin(req)) return res.status(403).json({ error: 'Forbidden' });
+  if (!(await isAdmin(req))) return res.status(403).json({ error: 'Forbidden' });
   const { id } = req.params;
   const { error } = await supabase
     .from('rank_upgrade_requests').update({ status: 'rejected', reviewed_at: new Date().toISOString() }).eq('id', id);
@@ -502,7 +502,7 @@ router.post('/rank-upgrades/:id/reject', async (req, res) => {
 // ── GET /api/admin/slack-failures ───────────────────────────────
 // Returns deals and wins where Slack posting failed — shown in admin bell.
 router.get('/slack-failures', async (req, res) => {
-  if (!isAdmin(req)) return res.status(403).json({ error: 'Forbidden' });
+  if (!(await isAdmin(req))) return res.status(403).json({ error: 'Forbidden' });
   const since = new Date(Date.now() - 30 * 24 * 3600000).toISOString();
   const [{ data: deals }, { data: wins }] = await Promise.all([
     supabase.from('deals').select('id, user_name, total_amount, created_at, slack_failed_at')

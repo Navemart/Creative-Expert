@@ -1,4 +1,5 @@
 import { useState, useMemo, useEffect } from 'react';
+import { useAuth } from '@clerk/clerk-react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { ArrowRight, ChevronDown, ChevronRight, CheckSquare, Square } from 'lucide-react';
 import { useDialog } from '../components/Dialog.jsx';
@@ -1013,6 +1014,7 @@ function StatusPicker({ value, onChange, saving }) {
 
 // ── MAIN ───────────────────────────────────────────────────────
 export default function AdminMemberDetail() {
+  const { getToken } = useAuth();
   const navigate    = useNavigate();
   const dialog      = useDialog();
   const { state }   = useLocation();
@@ -1036,7 +1038,7 @@ export default function AdminMemberDetail() {
   // Always re-fetch fresh data so new submissions appear without needing to reload the grid
   useEffect(() => {
     if (!studentId) return;
-    fetch('/api/admin/students', { headers: { 'x-admin-id': ADMIN_ID || '' } })
+    fetch('/api/admin/students', { headers: { Authorization: `Bearer ${await getToken().catch(() => null)}` } })
       .then(r => r.ok ? r.json() : null)
       .then(data => {
         if (!data?.students) return;
@@ -1073,7 +1075,7 @@ export default function AdminMemberDetail() {
     try {
       await fetch(`/api/admin/students/${student.id}/profile`, {
         method: 'PATCH',
-        headers: { 'Content-Type': 'application/json', 'x-admin-id': ADMIN_ID || '' },
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await getToken().catch(() => null)}` },
         body: JSON.stringify({ admin_notes: notes }),
       });
     } finally {
@@ -1086,7 +1088,7 @@ export default function AdminMemberDetail() {
     try {
       await fetch(`/api/admin/students/${student.id}/profile`, {
         method: 'PATCH',
-        headers: { 'Content-Type': 'application/json', 'x-admin-id': ADMIN_ID || '' },
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await getToken().catch(() => null)}` },
         body: JSON.stringify({ admin_rank: rank }),
       });
       setAdminRank(rank);
@@ -1100,7 +1102,7 @@ export default function AdminMemberDetail() {
     try {
       await fetch(`/api/admin/students/${student.id}/profile`, {
         method: 'PATCH',
-        headers: { 'Content-Type': 'application/json', 'x-admin-id': ADMIN_ID || '' },
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await getToken().catch(() => null)}` },
         body: JSON.stringify({ enrolled_at: date }),
       });
       setEnrolledAt(date);
@@ -1114,7 +1116,7 @@ export default function AdminMemberDetail() {
     try {
       await fetch(`/api/admin/students/${student.id}/profile`, {
         method: 'PATCH',
-        headers: { 'Content-Type': 'application/json', 'x-admin-id': ADMIN_ID || '' },
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await getToken().catch(() => null)}` },
         body: JSON.stringify({ checkin_cadence_days: Number(days) }),
       });
       setCadence(Number(days));
@@ -1128,7 +1130,7 @@ export default function AdminMemberDetail() {
     try {
       const res = await fetch(`/api/admin/students/${student.id}/profile`, {
         method: 'PATCH',
-        headers: { 'Content-Type': 'application/json', 'x-admin-id': ADMIN_ID || '' },
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await getToken().catch(() => null)}` },
         body: JSON.stringify({ member_status: newStatus }),
       });
       if (!res.ok) {
@@ -1246,7 +1248,7 @@ function ModuleAccessPanel({ student }) {
   async function load() {
     setLoading(true);
     const res = await fetch(`/api/posi/admin/student/${student.id}/access`, {
-      headers: { 'x-admin-id': ADMIN_ID || '' },
+      headers: { Authorization: `Bearer ${await getToken().catch(() => null)}` },
     });
     setLoading(false);
     if (!res.ok) return;
@@ -1259,7 +1261,7 @@ function ModuleAccessPanel({ student }) {
     setToggling(t => ({ ...t, [firstMod.key]: true }));
     await fetch(`/api/posi/admin/grant/${student.id}/${firstMod.key}`, {
       method: 'POST',
-      headers: { 'x-admin-id': ADMIN_ID || '', 'Content-Type': 'application/json' },
+      headers: { Authorization: `Bearer ${await getToken().catch(() => null)}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({ reason: 'initial' }),
     });
     setToggling(t => ({ ...t, [firstMod.key]: false }));
@@ -1270,12 +1272,12 @@ function ModuleAccessPanel({ student }) {
     setToggling(t => ({ ...t, [moduleKey]: true }));
     if (currentlyGranted) {
       await fetch(`/api/posi/admin/grant/${student.id}/${moduleKey}`, {
-        method: 'DELETE', headers: { 'x-admin-id': ADMIN_ID || '' },
+        method: 'DELETE', headers: { Authorization: `Bearer ${await getToken().catch(() => null)}` },
       });
     } else {
       await fetch(`/api/posi/admin/grant/${student.id}/${moduleKey}`, {
         method: 'POST',
-        headers: { 'x-admin-id': ADMIN_ID || '', 'Content-Type': 'application/json' },
+        headers: { Authorization: `Bearer ${await getToken().catch(() => null)}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({ reason: 'manual' }),
       });
     }
@@ -1394,7 +1396,7 @@ function POSITab({ student }) {
   async function load() {
     setLoading(true);
     const res = await fetch(`/api/posi/admin/student/${student.id}/submissions`, {
-      headers: { 'x-admin-id': ADMIN_ID || '' },
+      headers: { Authorization: `Bearer ${await getToken().catch(() => null)}` },
     });
     setLoading(false);
     if (!res.ok) return;
@@ -1409,7 +1411,7 @@ function POSITab({ student }) {
     setShowFeedback(false);
     setFeedback('');
     const res = await fetch(`/api/posi/admin/submission/${subId}`, {
-      headers: { 'x-admin-id': ADMIN_ID || '' },
+      headers: { Authorization: `Bearer ${await getToken().catch(() => null)}` },
     });
     setLoadingDetail(false);
     if (!res.ok) return;
@@ -1421,7 +1423,7 @@ function POSITab({ student }) {
     if (!selected || acting) return;
     setActing(true);
     await fetch(`/api/posi/admin/submission/${selected}/approve`, {
-      method: 'POST', headers: { 'x-admin-id': ADMIN_ID || '', 'Content-Type': 'application/json' },
+      method: 'POST', headers: { Authorization: `Bearer ${await getToken().catch(() => null)}`, 'Content-Type': 'application/json' },
     });
     setActing(false);
     setSelected(null);
@@ -1434,7 +1436,7 @@ function POSITab({ student }) {
     setActing(true);
     await fetch(`/api/posi/admin/submission/${selected}/reject`, {
       method: 'POST',
-      headers: { 'x-admin-id': ADMIN_ID || '', 'Content-Type': 'application/json' },
+      headers: { Authorization: `Bearer ${await getToken().catch(() => null)}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({ feedback }),
     });
     setActing(false);
@@ -1445,7 +1447,7 @@ function POSITab({ student }) {
 
   async function grantAccess(moduleKey) {
     await fetch(`/api/posi/admin/grant/${student.id}/${moduleKey}`, {
-      method: 'POST', headers: { 'x-admin-id': ADMIN_ID || '' },
+      method: 'POST', headers: { Authorization: `Bearer ${await getToken().catch(() => null)}` },
     });
   }
 

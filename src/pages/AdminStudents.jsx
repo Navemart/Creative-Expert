@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef, useMemo } from 'react';
-import { useUser } from '@clerk/clerk-react';
+import { useUser, useAuth } from '@clerk/clerk-react';
 import { useLocation } from 'react-router-dom';
 import { supabase } from '../lib/supabase.js';
 import {
@@ -680,6 +680,7 @@ function DealsKPIs({ students }) {
 
 // ── Deals Table ───────────────────────────────────────────────
 function DealsTable({ students, onRefresh }) {
+  const { getToken } = useAuth();
   const [search,      setSearch]      = useState('');
   const [sortKey,     setSortKey]     = useState('created_at');
   const [sortDir,     setSortDir]     = useState(-1);
@@ -690,9 +691,10 @@ function DealsTable({ students, onRefresh }) {
   async function confirmDelete(id) {
     setDeleting(true);
     try {
+      const token = await getToken().catch(() => null);
       const res = await fetch(`/api/admin/deals/${id}`, {
         method: 'DELETE',
-        headers: { 'x-admin-id': import.meta.env.VITE_ADMIN_USER_ID || '' },
+        headers: { Authorization: `Bearer ${token}` },
       });
       if (!res.ok) { const d = await res.json(); console.error('delete deal error:', d.error); }
       else if (onRefresh) onRefresh();
@@ -1276,6 +1278,7 @@ function MonthlyTable({ students, onUpdateProfile }) {
 // ── Main ─────────────────────────────────────────────────────
 export default function AdminStudents() {
   const { user } = useUser();
+  const { getToken } = useAuth();
   const [students,      setStudents]      = useState([]);
   const [loading,       setLoading]       = useState(true);
   const [error,         setError]         = useState(null);
@@ -1299,8 +1302,9 @@ export default function AdminStudents() {
   async function fetchStudents() {
     setLoading(true); setError(null);
     try {
+      const token = await getToken().catch(() => null);
       const r = await fetch('/api/admin/students', {
-        headers: { 'x-admin-id': import.meta.env.VITE_ADMIN_USER_ID || '' },
+        headers: { Authorization: `Bearer ${token}` },
       });
       if (!r.ok) { const d = await r.json(); throw new Error(d.error || `HTTP ${r.status}`); }
       const { students: s, roadmap: rm } = await r.json();
@@ -1340,7 +1344,7 @@ export default function AdminStudents() {
     setStudents(prev => prev.map(s => s.id === userId ? { ...s, ...updates } : s));
     await fetch(`/api/admin/students/${userId}/profile`, {
       method: 'PATCH',
-      headers: { 'Content-Type': 'application/json', 'x-admin-id': import.meta.env.VITE_ADMIN_USER_ID || '' },
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await getToken().catch(() => null)}` },
       body: JSON.stringify(updates),
     });
   }

@@ -26,7 +26,7 @@ function authHeader(token) {
 }
 const api = {
   threads:        (tok) => fetch('/api/nave-ai/threads', { headers: authHeader(tok) }).then(r => r.json()),
-  createThread:   (uid, title, tok) => fetch('/api/nave-ai/threads', { method: 'POST', headers: { 'Content-Type': 'application/json', ...authHeader(tok) }, body: JSON.stringify({ userId: uid, title }) }).then(r => r.json()),
+  createThread:   (uid, title, tok) => fetch('/api/nave-ai/threads', { method: 'POST', headers: { 'Content-Type': 'application/json', ...authHeader(tok) }, body: JSON.stringify({ userId: uid, title }) }).then(r => r.ok ? r.json() : null),
   renameThread:   (id, title) => fetch(`/api/nave-ai/threads/${id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title }) }).then(r => r.json()),
   deleteThread:   (id, tok) => fetch(`/api/nave-ai/threads/${id}`, { method: 'DELETE', headers: authHeader(tok) }),
   messages:       (tid) => fetch(`/api/nave-ai/threads/${tid}/messages`).then(r => r.json()),
@@ -206,7 +206,7 @@ export default function NaveAI() {
   const [input, setInput]                     = useState('');
   const [attachments, setAttachments]         = useState([]);
   const [loading, setLoading]                 = useState(false);
-  const [historyOpen, setHistoryOpen]         = useState(true);
+  const [historyOpen, setHistoryOpen]         = useState(() => window.innerWidth >= 768);
   const [search, setSearch]                   = useState('');
   const [menuId, setMenuId]                   = useState(null);
   const [renamingId, setRenamingId]           = useState(null);
@@ -495,7 +495,7 @@ export default function NaveAI() {
   const grouped = groupByDate(filtered);
   const hasHistory = sessions.length > 0;
 
-  const inChat = !!currentId;
+  const inChat = !!currentId || messages.length > 0;
 
   // ── Render ──────────────────────────────────────────────────
   return (

@@ -1,7 +1,7 @@
 import React, { lazy, Suspense, useEffect } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
-import { SignedIn, SignedOut, RedirectToSignIn, useUser } from '@clerk/clerk-react';
-import LandingPage from './pages/LandingPage.jsx';
+import { SignedIn, SignedOut, RedirectToSignIn, useUser, useAuth } from '@clerk/clerk-react';
+const LandingPage = lazy(() => import('./pages/LandingPage.jsx'));
 import Layout from './components/Layout.jsx';
 
 const Dashboard = lazy(() => import('./pages/Dashboard.jsx'));
@@ -65,11 +65,14 @@ function AdminRoute({ children }) {
 
 function PosiInitializer() {
   const { user, isLoaded } = useUser();
+  const { getToken } = useAuth();
   useEffect(() => {
     if (!isLoaded || !user?.id || user.id === ADMIN_ID) return;
-    fetch('/api/posi/init', {
-      method: 'POST',
-      headers: { 'x-user-id': user.id },
+    getToken().then(token => {
+      fetch('/api/posi/init', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+      }).catch(() => {});
     }).catch(() => {});
   }, [isLoaded, user?.id]);
   return null;

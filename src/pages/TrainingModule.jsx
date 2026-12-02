@@ -1,7 +1,7 @@
 import ModalPortal from '../components/ModalPortal.jsx';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { useUser } from '@clerk/clerk-react';
+import { useUser, useAuth } from '@clerk/clerk-react';
 import { useIsAdmin } from '../hooks/useIsAdmin.js';
 import { supabase } from '../lib/supabase.js';
 import { ChevronRight, ChevronDown, CheckCircle2, Loader, Plus, Pencil, Trash2, ChevronUp, GripVertical, Copy, MoveRight, Unlink, Shield, ChevronLeft, Clock, AlertTriangle, EyeOff, Eye } from 'lucide-react';
@@ -41,6 +41,7 @@ export default function TrainingModule() {
   const { moduleKey } = useParams();
   const navigate      = useNavigate();
   const { user }      = useUser();
+  const { getToken }  = useAuth();
   const isAdmin       = useIsAdmin();
   const [module,     setModule]     = useState(null);
   const [lessons,    setLessons]    = useState([]);
@@ -78,9 +79,10 @@ export default function TrainingModule() {
 
       if (user?.id) {
         try {
+          const token = await getToken().catch(() => null);
           const [qRes, subRes] = await Promise.all([
-            fetch(`/api/posi/questionnaire/${moduleKey}`, { headers: { 'x-user-id': user.id } }),
-            fetch(`/api/posi/my/submission/${moduleKey}`, { headers: { 'x-user-id': user.id } }),
+            fetch(`/api/posi/questionnaire/${moduleKey}`, { headers: { Authorization: `Bearer ${token}` } }),
+            fetch(`/api/posi/my/submission/${moduleKey}`, { headers: { Authorization: `Bearer ${token}` } }),
           ]);
           if (qRes.ok) { const qData = await qRes.json(); setPosiQuest(qData.questionnaire || false); }
           else setPosiQuest(false);

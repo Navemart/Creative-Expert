@@ -1,5 +1,6 @@
 import express from 'express';
 import { sbService as sb } from '../lib/supabase.js';
+import { extractUserId, extractAdminId } from '../lib/clerkAuth.js';
 
 const router = express.Router();
 
@@ -35,8 +36,11 @@ async function getClerkUsersMap() {
 
 // POST /api/events — save a user event
 router.post('/', async (req, res) => {
-  const { clerk_user_id, event, page, metadata, session_id } = req.body;
+  const { event, page, metadata, session_id } = req.body;
   if (!event) return res.status(400).json({ error: 'event required' });
+
+  // Get verified user ID from JWT (anonymous events allowed — clerk_user_id may be null)
+  const clerk_user_id = await extractUserId(req);
 
   // Don't track admin actions
   if (clerk_user_id && clerk_user_id === process.env.ADMIN_USER_ID) {
@@ -57,8 +61,7 @@ router.post('/', async (req, res) => {
 
 // GET /api/events — admin: list events with filters + Clerk user info
 router.get('/', async (req, res) => {
-  const adminId = process.env.ADMIN_USER_ID;
-  if (!adminId || req.headers['x-admin-id'] !== adminId) {
+  if (!(await extractAdminId(req))) {
     return res.status(403).json({ error: 'Forbidden' });
   }
 
@@ -89,8 +92,7 @@ router.get('/', async (req, res) => {
 
 // GET /api/events/stats — counts per event type + per page
 router.get('/stats', async (req, res) => {
-  const adminId = process.env.ADMIN_USER_ID;
-  if (!adminId || req.headers['x-admin-id'] !== adminId) {
+  if (!(await extractAdminId(req))) {
     return res.status(403).json({ error: 'Forbidden' });
   }
 
@@ -140,8 +142,7 @@ router.get('/stats', async (req, res) => {
 
 // PATCH /api/events/:id/ignore — toggle ignore_on
 router.patch('/:id/ignore', async (req, res) => {
-  const adminId = process.env.ADMIN_USER_ID;
-  if (!adminId || req.headers['x-admin-id'] !== adminId) {
+  if (!(await extractAdminId(req))) {
     return res.status(403).json({ error: 'Forbidden' });
   }
   const { id } = req.params;

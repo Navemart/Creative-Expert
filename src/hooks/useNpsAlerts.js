@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { useUser } from '@clerk/clerk-react';
+import { useUser, useAuth } from '@clerk/clerk-react';
 import { supabase } from '../lib/supabase.js';
 
 const ADMIN_ID    = import.meta.env.VITE_ADMIN_USER_ID;
@@ -23,16 +23,19 @@ function fmtMonth(d) {
 }
 
 export function useNpsAlerts() {
-  const { user }   = useUser();
-  const isAdmin    = user?.id === ADMIN_ID;
+  const { user }     = useUser();
+  const { getToken } = useAuth();
+  const isAdmin      = user?.id === ADMIN_ID;
   const [alerts,    setAlerts]    = useState([]);
   const [dismissed, setDismissed] = useState(() => loadDismissed());
 
   const fetchAlerts = useCallback(async () => {
     if (!isAdmin) return;
+    const token = await getToken().catch(() => null);
+    if (!token) return;
     try {
       const r = await fetch('/api/admin/students', {
-        headers: { 'x-admin-id': ADMIN_ID || '' },
+        headers: { Authorization: `Bearer ${token}` },
       });
       if (!r.ok) return;
       const { students } = await r.json();
@@ -47,11 +50,10 @@ export function useNpsAlerts() {
       }
       setAlerts(found);
     } catch {}
-  }, [isAdmin]);
+  }, [isAdmin, getToken]);
 
   useEffect(() => { fetchAlerts(); }, [fetchAlerts]);
 
-  // Realtime — refresh on new submission
   useEffect(() => {
     if (!isAdmin) return;
     const ch = supabase

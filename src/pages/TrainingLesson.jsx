@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
+import DOMPurify from 'dompurify';
 import { useParams, useNavigate } from 'react-router-dom';
-import { useUser } from '@clerk/clerk-react';
+import { useUser, useAuth } from '@clerk/clerk-react';
 import { useIsAdmin } from '../hooks/useIsAdmin.js';
 import { supabase } from '../lib/supabase.js';
 import {
@@ -31,7 +32,7 @@ function extractVideoEmbed(url) {
 
 function renderContent(str) {
   if (!str) return '';
-  if (/^</.test(str.trim())) return str;
+  if (/^</.test(str.trim())) return DOMPurify.sanitize(str);
   return str
     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
     .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
@@ -253,6 +254,7 @@ function NotesPanel({ lessonId, userId }) {
 
 /* ── Resources tab ── */
 function ResourcesPanel({ lesson, resources, isAdmin, lessonId, onResourcesChange }) {
+  const { getToken } = useAuth();
   const ADMIN_ID = import.meta.env.VITE_ADMIN_USER_ID;
 
   const [items, setItems]           = useState([]);
@@ -283,7 +285,7 @@ function ResourcesPanel({ lesson, resources, isAdmin, lessonId, onResourcesChang
     const form = new FormData();
     form.append('file', file);
     const res = await fetch('/api/lesson-resources/upload', {
-      method: 'POST', headers: { 'x-admin-id': ADMIN_ID || '' }, body: form,
+      method: 'POST', headers: { Authorization: `Bearer ${await getToken().catch(() => null)}` }, body: form,
     });
     if (!res.ok) {
       setItems(prev => prev.filter(r => r.id !== tempId));
@@ -295,7 +297,7 @@ function ResourcesPanel({ lesson, resources, isAdmin, lessonId, onResourcesChang
     const kind = file.type === 'application/pdf' ? 'pdf' : 'file';
     const saveRes = await fetch(`/api/lesson-resources/${lessonId}`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-admin-id': ADMIN_ID || '' },
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await getToken().catch(() => null)}` },
       body: JSON.stringify({ label: file.name, file_url: url, kind }),
     });
     if (saveRes.ok) {
@@ -313,7 +315,7 @@ function ResourcesPanel({ lesson, resources, isAdmin, lessonId, onResourcesChang
     setAddingLink(true);
     const res = await fetch(`/api/lesson-resources/${lessonId}`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-admin-id': ADMIN_ID || '' },
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await getToken().catch(() => null)}` },
       body: JSON.stringify({ label: linkDraft.label, file_url: linkDraft.url, kind: 'link' }),
     });
     if (res.ok) {
@@ -328,7 +330,7 @@ function ResourcesPanel({ lesson, resources, isAdmin, lessonId, onResourcesChang
 
   async function deleteItem(id) {
     if (id === '_legacy') return;
-    await fetch(`/api/lesson-resources/${id}`, { method: 'DELETE', headers: { 'x-admin-id': ADMIN_ID || '' } });
+    await fetch(`/api/lesson-resources/${id}`, { method: 'DELETE', headers: { Authorization: `Bearer ${await getToken().catch(() => null)}` } });
     setItems(prev => prev.filter(r => r.id !== id));
     onResourcesChange?.(prev => (prev || []).filter(r => r.id !== id));
   }
@@ -337,7 +339,7 @@ function ResourcesPanel({ lesson, resources, isAdmin, lessonId, onResourcesChang
     if (!editLabel.trim()) { setEditingId(null); return; }
     await fetch(`/api/lesson-resources/${id}`, {
       method: 'PATCH',
-      headers: { 'Content-Type': 'application/json', 'x-admin-id': ADMIN_ID || '' },
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await getToken().catch(() => null)}` },
       body: JSON.stringify({ label: editLabel.trim() }),
     });
     setItems(prev => prev.map(r => r.id === id ? { ...r, label: editLabel.trim() } : r));
@@ -495,6 +497,7 @@ export default function TrainingLesson() {
   const { moduleKey, lessonId } = useParams();
   const navigate = useNavigate();
   const { user } = useUser();
+  const { getToken } = useAuth();
   const isAdmin  = useIsAdmin();
 
   const [lesson,     setLesson]     = useState(null);
@@ -543,7 +546,7 @@ export default function TrainingLesson() {
     setYtFetching(true);
     try {
       const r = await fetch(`/api/lesson-resources/yt-duration?url=${encodeURIComponent(url)}`, {
-        headers: { 'x-admin-id': import.meta.env.VITE_ADMIN_USER_ID || '' },
+        headers: { Authorization: `Bearer ${await getToken().catch(() => null)}` },
       });
       if (r.ok) {
         const { duration } = await r.json();
@@ -658,7 +661,7 @@ export default function TrainingLesson() {
     form.append('file', file);
     const res = await fetch('/api/lesson-resources/upload', {
       method: 'POST',
-      headers: { 'x-admin-id': ADMIN_ID || '' },
+      headers: { Authorization: `Bearer ${await getToken().catch(() => null)}` },
       body: form,
     });
     setUploadingRes(false);
@@ -670,7 +673,7 @@ export default function TrainingLesson() {
     setAddingRes(true);
     const saveRes = await fetch(`/api/lesson-resources/${lessonId}`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-admin-id': ADMIN_ID || '' },
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await getToken().catch(() => null)}` },
       body: JSON.stringify({ label, file_url: url, kind }),
     });
     setAddingRes(false);
@@ -688,7 +691,7 @@ export default function TrainingLesson() {
     setAddingRes(true);
     const res = await fetch(`/api/lesson-resources/${lessonId}`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-admin-id': ADMIN_ID || '' },
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await getToken().catch(() => null)}` },
       body: JSON.stringify(newRes),
     });
     if (res.ok) {
@@ -704,7 +707,7 @@ export default function TrainingLesson() {
   async function deleteResource(id) {
     const res = await fetch(`/api/lesson-resources/${id}`, {
       method: 'DELETE',
-      headers: { 'x-admin-id': ADMIN_ID || '' },
+      headers: { Authorization: `Bearer ${await getToken().catch(() => null)}` },
     });
     if (res.ok) setResources(prev => prev.filter(r => r.id !== id));
   }

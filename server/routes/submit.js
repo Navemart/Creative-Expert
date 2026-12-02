@@ -10,6 +10,7 @@
  */
 import express from 'express';
 import { sbService } from '../lib/supabase.js';
+import { extractUserId } from '../lib/clerkAuth.js';
 
 const router = express.Router();
 
@@ -59,8 +60,11 @@ async function safeSlackPost({ table, id, channel, blocks, text }) {
 
 // ── POST /api/submit/wins ────────────────────────────────────────
 router.post('/wins', async (req, res) => {
+  const verifiedUserId = await extractUserId(req);
+  if (!verifiedUserId) return res.status(401).json({ error: 'Unauthorized' });
   const { user_id, user_name, win_1, win_2, win_3, focus_next_week, blocker, week_date, submitted_at } = req.body;
   if (!user_id || !win_1) return res.status(400).json({ error: 'חסרים שדות חובה' });
+  if (verifiedUserId !== user_id) return res.status(403).json({ error: 'Forbidden' });
 
   // 0. Guard: reject if this user already submitted for this week_date
   const wDate = week_date || new Date().toISOString().slice(0, 10);
@@ -113,8 +117,11 @@ router.post('/wins', async (req, res) => {
 
 // ── POST /api/submit/deal ────────────────────────────────────────
 router.post('/deal', async (req, res) => {
+  const verifiedUserId = await extractUserId(req);
+  if (!verifiedUserId) return res.status(401).json({ error: 'Unauthorized' });
   const { user_id, user_name, total_amount, received_amount, next_rank, notes, deal_date } = req.body;
   if (!user_id || !total_amount) return res.status(400).json({ error: 'חסרים שדות חובה' });
+  if (verifiedUserId !== user_id) return res.status(403).json({ error: 'Forbidden' });
 
   const date = deal_date || new Date().toISOString().slice(0, 10);
 
@@ -228,8 +235,11 @@ const MONTHLY_ALLOWED_FIELDS = [
 
 // ── POST /api/submit/monthly ─────────────────────────────────────
 router.post('/monthly', async (req, res) => {
+  const verifiedUserId = await extractUserId(req);
+  if (!verifiedUserId) return res.status(401).json({ error: 'Unauthorized' });
   const { user_id, payload, existing_id, pending_upgrade } = req.body;
   if (!user_id || !payload) return res.status(400).json({ error: 'חסרים שדות חובה' });
+  if (verifiedUserId !== user_id) return res.status(403).json({ error: 'Forbidden' });
 
   const safePayload = Object.fromEntries(
     Object.entries(payload).filter(([k]) => MONTHLY_ALLOWED_FIELDS.includes(k))

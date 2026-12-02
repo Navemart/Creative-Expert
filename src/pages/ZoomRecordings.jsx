@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { useTrackPage } from '../hooks/useTrack.js';
-import { useUser } from '@clerk/clerk-react';
+import { useUser, useAuth } from '@clerk/clerk-react';
 import {
   ExternalLink, Loader2, Pencil, Check, X, Trash2, Sparkles,
   Plus, Link, Star, Search, ChevronDown, MoreVertical,
@@ -83,6 +83,7 @@ function getCatColor(id) { return CAT_COLORS[id] || CAT_COLORS.general; }
 
 // ── Category badge — inline edit for admin ─────────────────────
 function CategoryBadge({ uuid, category, isAdmin, onMetaUpdate }) {
+  const { getToken } = useAuth();
   const [open, setBadgeOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const ref = useRef(null);
@@ -102,9 +103,10 @@ function CategoryBadge({ uuid, category, isAdmin, onMetaUpdate }) {
     onMetaUpdate(uuid, { category: cat });
     setSaving(true);
     try {
+      const token = await getToken().catch(() => null);
       const r = await fetch('/api/zoom/meta', {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json', 'x-admin-id': ADMIN_ID || '' },
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({ uuid, category: cat }),
       });
       const d = await r.json();
@@ -218,6 +220,7 @@ function AdminMenu({ uuid, topic, metaData, onMetaUpdate, onDelete, onEditTitle,
 
 // ── Single recording row (Scale20-style) ──────────────────────
 function RecordingRow({ meeting, metaData = {}, onMetaUpdate, onDelete, isAdmin, isStarred, onToggleStar, starLoading }) {
+  const { getToken } = useAuth();
   const [editing,   setEditing]   = useState(null);
   const [inputVal,  setInputVal]  = useState('');
   const [linkName,  setLinkName]  = useState('');
@@ -239,9 +242,10 @@ function RecordingRow({ meeting, metaData = {}, onMetaUpdate, onDelete, isAdmin,
   async function saveAttachments(updated) {
     setSaving(true);
     try {
+      const token = await getToken().catch(() => null);
       const r = await fetch('/api/zoom/meta', {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json', 'x-admin-id': ADMIN_ID || '' },
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({ uuid: meeting.uuid, attachments: updated, playbook_url: null }),
       });
       const d = await r.json();
@@ -273,9 +277,10 @@ function RecordingRow({ meeting, metaData = {}, onMetaUpdate, onDelete, isAdmin,
   async function saveTitle() {
     setSaving(true);
     try {
+      const token = await getToken().catch(() => null);
       const r = await fetch('/api/zoom/meta', {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json', 'x-admin-id': ADMIN_ID || '' },
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({ uuid: meeting.uuid, custom_title: inputVal.trim() || null }),
       });
       const d = await r.json();
@@ -442,8 +447,9 @@ function RecordingRow({ meeting, metaData = {}, onMetaUpdate, onDelete, isAdmin,
 // ── Main page ──────────────────────────────────────────────────
 export default function ZoomRecordings() {
   useTrackPage('פגישות');
-  const { user }   = useUser();
-  const isAdmin    = user?.id === ADMIN_ID;
+  const { user }     = useUser();
+  const { getToken } = useAuth();
+  const isAdmin      = user?.id === ADMIN_ID;
 
   const [meetings,    setMeetings]    = useState([]);
   const [meta,        setMeta]        = useState({});
@@ -476,16 +482,16 @@ export default function ZoomRecordings() {
   // Load data
   useEffect(() => {
     setLoading(true);
-    const favHeaders = user?.id ? { 'x-user-id': user.id } : {};
-    Promise.all([
-      fetch('/api/zoom/recordings').then(r => r.json()),
-      fetch('/api/zoom/meta').then(r => r.json()).catch(() => ({})),
-      fetch('/api/zoom/upcoming').then(r => r.json()).catch(() => []),
-      user?.id
-        ? fetch('/api/zoom/favorites', { headers: favHeaders }).then(r => r.json()).catch(() => ({ favorites: [] }))
-        : Promise.resolve({ favorites: [] }),
-    ])
-      .then(([recordings, metaData, upcomingData, favData]) => {
+    getToken().catch(() => null).then(token => {
+      const favHeaders = user?.id ? { Authorization: `Bearer ${token}` } : {};
+      return Promise.all([
+        fetch('/api/zoom/recordings').then(r => r.json()),
+        fetch('/api/zoom/meta').then(r => r.json()).catch(() => ({})),
+        fetch('/api/zoom/upcoming').then(r => r.json()).catch(() => []),
+        user?.id
+          ? fetch('/api/zoom/favorites', { headers: favHeaders }).then(r => r.json()).catch(() => ({ favorites: [] }))
+          : Promise.resolve({ favorites: [] }),
+      ]).then(([recordings, metaData, upcomingData, favData]) => {
         if (recordings.error) throw new Error(recordings.error);
         setMeetings(recordings.meetings || []);
         setMeta(metaData || {});
@@ -499,12 +505,13 @@ export default function ZoomRecordings() {
           Promise.all(localFavs.map(uuid =>
             fetch('/api/zoom/favorites', {
               method: 'POST',
-              headers: { 'Content-Type': 'application/json', 'x-user-id': user.id },
+              headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
               body: JSON.stringify({ uuid }),
             }).catch(() => {})
           )).then(() => { try { localStorage.removeItem(localKey); } catch {} });
         }
-      })
+      });
+    })
       .catch(e => setError(e.message))
       .finally(() => setLoading(false));
   }, [user?.id]);
@@ -516,8 +523,9 @@ export default function ZoomRecordings() {
   async function handleDelete(uuid) {
     if (!window.confirm('להסתיר את ההקלטה הזו מהרשימה?')) return;
     try {
+      const token = await getToken().catch(() => null);
       const r = await fetch(`/api/zoom/recordings/${uuid}`, {
-        method: 'DELETE', headers: { 'x-admin-id': ADMIN_ID || '' },
+        method: 'DELETE', headers: { Authorization: `Bearer ${token}` },
       });
       const d = await r.json();
       if (d.ok) setMeetings(prev => prev.filter(m => m.uuid !== uuid));
@@ -530,15 +538,16 @@ export default function ZoomRecordings() {
     setStarred(prev => { const n = new Set(prev); if (isStarred) n.delete(uuid); else n.add(uuid); return n; });
     setStarLoading(prev => new Set([...prev, uuid]));
     try {
+      const token = await getToken().catch(() => null);
       if (isStarred) {
         const r = await fetch(`/api/zoom/favorites/${encodeURIComponent(uuid)}`, {
-          method: 'DELETE', headers: { 'x-user-id': user.id },
+          method: 'DELETE', headers: { Authorization: `Bearer ${token}` },
         });
         if (!r.ok) throw new Error();
       } else {
         const r = await fetch('/api/zoom/favorites', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'x-user-id': user.id },
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
           body: JSON.stringify({ uuid }),
         });
         if (!r.ok) throw new Error();

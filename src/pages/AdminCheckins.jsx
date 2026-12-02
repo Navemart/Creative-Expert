@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { useUser } from '@clerk/clerk-react';
+import { useUser, useAuth } from '@clerk/clerk-react';
 import { Check, RefreshCw, GripVertical, ChevronDown, ChevronUp, Settings2 } from 'lucide-react';
 
 const ADMIN_ID = import.meta.env.VITE_ADMIN_USER_ID;
@@ -52,22 +52,25 @@ const inputStyle = {
 
 // ── Cadence modal ────────────────────────────────────────────────
 function CadenceModal({ onClose }) {
+  const { getToken } = useAuth();
   const [vals, setVals] = useState({ green_days: 14, orange_days: 7, red_days: 4 });
   const [saving, setSaving] = useState(false);
   const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
-    fetch('/api/admin/traffic-cadence', { headers: { 'x-admin-id': ADMIN_ID || '' } })
-      .then(r => r.json())
-      .then(d => { setVals({ green_days: d.green_days, orange_days: d.orange_days, red_days: d.red_days }); setLoaded(true); })
-      .catch(() => setLoaded(true));
+    getToken().then(token => {
+      fetch('/api/admin/traffic-cadence', { headers: { Authorization: `Bearer ${token}` } })
+        .then(r => r.json())
+        .then(d => { setVals({ green_days: d.green_days, orange_days: d.orange_days, red_days: d.red_days }); setLoaded(true); })
+        .catch(() => setLoaded(true));
+    }).catch(() => setLoaded(true));
   }, []);
 
   async function save() {
     setSaving(true);
     await fetch('/api/admin/traffic-cadence', {
       method: 'PUT',
-      headers: { 'Content-Type': 'application/json', 'x-admin-id': ADMIN_ID || '' },
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await getToken().catch(() => null)}` },
       body: JSON.stringify(vals),
     });
     setSaving(false);
@@ -127,6 +130,7 @@ function CadenceModal({ onClose }) {
 
 // ── ExpandedCard ─────────────────────────────────────────────────
 function ExpandedCard({ student, onCheckin, checking, onClose, onSaved }) {
+  const { getToken } = useAuth();
   const [history, setHistory]       = useState(null);
   const [loadingH, setLoadingH]     = useState(true);
   const [focus, setFocus]           = useState('');
@@ -138,18 +142,21 @@ function ExpandedCard({ student, onCheckin, checking, onClose, onSaved }) {
   const trafficColor = TRAFFIC_COLOR[student.traffic_status] || 'var(--st-good)';
 
   useEffect(() => {
-    fetch(`/api/admin/checkins/${student.id}/history`, { headers: { 'x-admin-id': ADMIN_ID || '' } })
-      .then(r => r.json())
-      .then(d => { setHistory(d.history || []); setLoadingH(false); })
-      .catch(() => { setHistory([]); setLoadingH(false); });
+    getToken().then(token => {
+      fetch(`/api/admin/checkins/${student.id}/history`, { headers: { Authorization: `Bearer ${token}` } })
+        .then(r => r.json())
+        .then(d => { setHistory(d.history || []); setLoadingH(false); })
+        .catch(() => { setHistory([]); setLoadingH(false); });
+    }).catch(() => { setHistory([]); setLoadingH(false); });
   }, [student.id]);
 
   async function handleSave() {
     setSaving(true);
     try {
+      const token = await getToken().catch(() => null);
       const res = await fetch('/api/admin/checkins', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'x-admin-id': ADMIN_ID || '' },
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({ user_id: student.id, focus, bottleneck, notes, checked_date: date }),
       });
       if (res.ok) {
@@ -341,6 +348,7 @@ function StudentCard({ student, onCheckin, checking, onDragStart, expanded, onTo
 // ── Main page ────────────────────────────────────────────────────
 export default function AdminCheckins() {
   const { user } = useUser();
+  const { getToken } = useAuth();
   const [students, setStudents]       = useState([]);
   const [loading, setLoading]         = useState(true);
   const [checking, setChecking]       = useState(null);
@@ -355,7 +363,8 @@ export default function AdminCheckins() {
   async function fetchAll() {
     setLoading(true);
     try {
-      const res = await fetch('/api/admin/checkins', { headers: { 'x-admin-id': ADMIN_ID || '' } });
+      const token = await getToken().catch(() => null);
+      const res = await fetch('/api/admin/checkins', { headers: { Authorization: `Bearer ${token}` } });
       if (res.ok) {
         const { students: s } = await res.json();
         setStudents(s || []);
@@ -370,9 +379,10 @@ export default function AdminCheckins() {
   async function handleCheckin(userId) {
     setChecking(userId);
     try {
+      const token = await getToken().catch(() => null);
       const res = await fetch('/api/admin/checkins', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'x-admin-id': ADMIN_ID || '' },
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({ user_id: userId }),
       });
       if (res.ok) {

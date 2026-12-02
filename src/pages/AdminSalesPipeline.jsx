@@ -1,6 +1,6 @@
 import ModalPortal from '../components/ModalPortal.jsx';
 import { useState, useEffect, useRef } from 'react';
-import { useUser } from '@clerk/clerk-react';
+import { useUser, useAuth } from '@clerk/clerk-react';
 import { Search, Plus, X, Star, ExternalLink, LayoutGrid, List, DollarSign, Users, Trophy, TrendingUp, Calendar, Trash2, Instagram } from 'lucide-react';
 
 const ADMIN_ID = import.meta.env.VITE_ADMIN_USER_ID;
@@ -357,6 +357,7 @@ function KanbanColumn({ stage, leads, onClick, onDragStart, onDrop }) {
 // ── הקומפוננטה הראשית ──────────────────────────────────────────
 export default function AdminSalesPipeline() {
   const { user } = useUser();
+  const { getToken } = useAuth();
   const isAdmin = user?.id === ADMIN_ID;
 
   const [leads, setLeads]       = useState([]);
@@ -369,27 +370,29 @@ export default function AdminSalesPipeline() {
 
   useEffect(() => { if (user?.id) load(); }, [user?.id]);
 
-  const adminHeaders = { 'x-admin-id': user?.id || '', 'Content-Type': 'application/json' };
-
   async function load() {
     setLoading(true);
-    const res = await fetch('/api/pipeline', { headers: { 'x-admin-id': user?.id || '' } });
+    const token = await getToken().catch(() => null);
+    const res = await fetch('/api/pipeline', { headers: { Authorization: `Bearer ${token}` } });
     if (res.ok) setLeads(await res.json());
     setLoading(false);
   }
 
   async function addLead(form) {
-    const res = await fetch('/api/pipeline', { method: 'POST', headers: adminHeaders, body: JSON.stringify(form) });
+    const token = await getToken().catch(() => null);
+    const res = await fetch('/api/pipeline', { method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify(form) });
     if (res.ok) { const d = await res.json(); setLeads(prev => [...prev, d]); }
   }
 
   async function saveLead(form) {
-    const res = await fetch(`/api/pipeline/${form.id}`, { method: 'PUT', headers: adminHeaders, body: JSON.stringify(form) });
+    const token = await getToken().catch(() => null);
+    const res = await fetch(`/api/pipeline/${form.id}`, { method: 'PUT', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify(form) });
     if (res.ok) { const d = await res.json(); setLeads(prev => prev.map(l => l.id === d.id ? d : l)); setSelected(d); }
   }
 
   async function deleteLead(id) {
-    await fetch(`/api/pipeline/${id}`, { method: 'DELETE', headers: { 'x-admin-id': user?.id || '' } });
+    const token = await getToken().catch(() => null);
+    await fetch(`/api/pipeline/${id}`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } });
     setLeads(prev => prev.filter(l => l.id !== id));
   }
 
@@ -398,7 +401,8 @@ export default function AdminSalesPipeline() {
     if (!lead || lead.stage === newStage) return;
     const updated = { ...lead, stage: newStage };
     setLeads(prev => prev.map(l => l.id === leadId ? updated : l));
-    await fetch(`/api/pipeline/${leadId}`, { method: 'PUT', headers: adminHeaders, body: JSON.stringify(updated) });
+    const token = await getToken().catch(() => null);
+    await fetch(`/api/pipeline/${leadId}`, { method: 'PUT', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify(updated) });
   }
 
   function onDragStart(e, lead) { dragging.current = lead; e.dataTransfer.effectAllowed = 'move'; }

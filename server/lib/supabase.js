@@ -8,8 +8,8 @@ let _anon    = null;
 export function sbService() {
   if (!_service) {
     const url = process.env.VITE_SUPABASE_URL;
-    const key = process.env.SUPABASE_SERVICE_KEY || process.env.VITE_SUPABASE_ANON_KEY;
-    if (!url || !key) throw new Error('Supabase env vars not set (VITE_SUPABASE_URL, SUPABASE_SERVICE_KEY)');
+    const key = process.env.SUPABASE_SERVICE_KEY;
+    if (!url || !key) throw new Error('SUPABASE_SERVICE_KEY is required for server-side operations');
     _service = createClient(url, key);
   }
   return _service;

@@ -1,8 +1,10 @@
 import { useState, useCallback } from 'react';
+import { useAuth } from '@clerk/clerk-react';
 
 const ADMIN_ID = import.meta.env.VITE_ADMIN_USER_ID;
 
 export function useAttendanceAlerts() {
+  const { getToken } = useAuth();
   const [alerts, setAlerts]   = useState([]);
   const [loading, setLoading] = useState(false);
 
@@ -10,8 +12,10 @@ export function useAttendanceAlerts() {
     if (!ADMIN_ID) return;
     setLoading(true);
     try {
+      const token = await getToken().catch(() => null);
+      if (!token) return;
       const res = await fetch('/api/zoom/attendance-alerts', {
-        headers: { 'x-admin-id': ADMIN_ID },
+        headers: { Authorization: `Bearer ${token}` },
       });
       if (res.ok) {
         const d = await res.json();
@@ -19,7 +23,7 @@ export function useAttendanceAlerts() {
       }
     } catch {}
     setLoading(false);
-  }, []);
+  }, [getToken]);
 
   return { alerts, loading, reload, total: alerts.length };
 }

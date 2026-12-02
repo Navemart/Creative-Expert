@@ -1,5 +1,5 @@
 import { useEffect, useState, useMemo, useRef } from 'react';
-import { useUser } from '@clerk/clerk-react';
+import { useUser, useAuth } from '@clerk/clerk-react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { Search, LayoutGrid, List, ChevronUp, ChevronDown, X, Eye, Share2, RefreshCw, TrendingUp, Users, Trophy, Star, UserPlus } from 'lucide-react';
 import Modal from '../components/Modal.jsx';
@@ -417,6 +417,7 @@ function SortDropdown({ sortKey, sortDir, onChange }) {
 
 // ── MAIN ───────────────────────────────────────────────────────
 export default function AdminMembersGrid() {
+  const { getToken } = useAuth();
   const { user } = useUser();
   const navigate = useNavigate();
   const location = useLocation();
@@ -442,8 +443,9 @@ export default function AdminMembersGrid() {
   async function fetchAll() {
     setLoading(true);
     try {
+      const token = await getToken().catch(() => null);
       const [studentsRes, photosRes] = await Promise.all([
-        fetch('/api/admin/students', { headers: { 'x-admin-id': ADMIN_ID || '' } }),
+        fetch('/api/admin/students', { headers: { Authorization: `Bearer ${token}` } }),
         fetch('/api/slack/member-photos'),
       ]);
       if (studentsRes.ok) {
@@ -641,7 +643,7 @@ export default function AdminMembersGrid() {
                   try {
                     const r = await fetch('/api/admin/students', {
                       method: 'POST',
-                      headers: { 'Content-Type': 'application/json', 'x-admin-id': ADMIN_ID || '' },
+                      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await getToken().catch(() => null)}` },
                       body: JSON.stringify(addForm),
                     });
                     const d = await r.json();

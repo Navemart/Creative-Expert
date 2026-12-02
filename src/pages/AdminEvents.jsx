@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { useUser } from '@clerk/clerk-react';
+import { useUser, useAuth } from '@clerk/clerk-react';
 import { RefreshCw, Filter, X } from 'lucide-react';
 
 const ADMIN_ID = import.meta.env.VITE_ADMIN_USER_ID;
@@ -62,6 +62,7 @@ function badge(event) {
 
 export default function AdminEvents() {
   const { user } = useUser();
+  const { getToken } = useAuth();
   const isAdmin = user?.id === ADMIN_ID;
 
   const [events, setEvents]     = useState([]);
@@ -71,11 +72,11 @@ export default function AdminEvents() {
   const [hideAdmin, setHideAdmin] = useState(true);
   const [tab, setTab]           = useState('table'); // 'table' | 'stats'
 
-  const headers = { 'x-admin-id': user?.id || '' };
-
   // load מביא מהשרת לפי event/page/תאריכים בלבד — user מסונן client-side
   const load = useCallback(async (f = filters) => {
     setLoading(true);
+    const token = await getToken().catch(() => null);
+    const headers = { Authorization: `Bearer ${token}` };
     const params = new URLSearchParams();
     if (f.event) params.set('event', f.event);
     if (f.page)  params.set('page',  f.page);
@@ -97,9 +98,10 @@ export default function AdminEvents() {
   useEffect(() => { if (isAdmin) load(); }, [isAdmin, load]);
 
   async function toggleIgnore(id, current) {
+    const token = await getToken().catch(() => null);
     await fetch(`/api/events/${id}/ignore`, {
       method: 'PATCH',
-      headers: { ...headers, 'Content-Type': 'application/json' },
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({ ignore_on: !current }),
     });
     setEvents(prev => prev.map(e => e.id === id ? { ...e, ignore_on: !current } : e));

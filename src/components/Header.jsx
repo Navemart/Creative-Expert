@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { Menu, PanelLeftClose, Bell, AlertCircle, Clock, X, Wrench, User, ExternalLink, ChevronLeft, Plus, Trash2, Pencil, ToggleLeft, ToggleRight, Flame, TrendingUp, Send } from 'lucide-react';
 import { NavLink } from 'react-router-dom';
-import { useUser, SignedIn, SignedOut, SignInButton, useClerk } from '@clerk/clerk-react';
+import { useUser, useAuth, SignedIn, SignedOut, SignInButton, useClerk } from '@clerk/clerk-react';
 import { useNavigate } from 'react-router-dom';
 import { usePaymentAlerts }      from '../hooks/usePaymentAlerts.js';
 import { useNpsAlerts }          from '../hooks/useNpsAlerts.js';
@@ -651,6 +651,7 @@ function ProfileAvatar() {
 // ── Header ─────────────────────────────────────────────────────
 export default function Header({ onOpenMobile }) {
   const { user } = useUser();
+  const { getToken } = useAuth();
   const isAdmin = user?.id === ADMIN_ID;
   const [bellOpen,    setBellOpen]    = useState(false);
   const [toolsOpen,   setToolsOpen]   = useState(false);
@@ -676,18 +677,22 @@ export default function Header({ onOpenMobile }) {
   const reloadRankUpgrades = useCallback(async () => {
     if (!isAdmin) return;
     try {
-      const res = await fetch('/api/admin/rank-upgrades', { headers: { 'x-admin-id': ADMIN_ID || '' } });
+      const token = await getToken().catch(() => null);
+      if (!token) return;
+      const res = await fetch('/api/admin/rank-upgrades', { headers: { Authorization: `Bearer ${token}` } });
       if (res.ok) { const d = await res.json(); setRankUpgrades(d.requests || []); }
     } catch {}
-  }, [isAdmin]);
+  }, [isAdmin, getToken]);
 
   const reloadSlackFailures = useCallback(async () => {
     if (!isAdmin) return;
     try {
-      const res = await fetch('/api/admin/slack-failures', { headers: { 'x-admin-id': ADMIN_ID || '' } });
+      const token = await getToken().catch(() => null);
+      if (!token) return;
+      const res = await fetch('/api/admin/slack-failures', { headers: { Authorization: `Bearer ${token}` } });
       if (res.ok) { const d = await res.json(); setSlackFailures({ deals: d.deals || [], wins: d.wins || [] }); }
     } catch {}
-  }, [isAdmin]);
+  }, [isAdmin, getToken]);
 
   function handleSlackPosted(id, type) {
     setSlackFailures(prev => ({
@@ -697,11 +702,15 @@ export default function Header({ onOpenMobile }) {
   }
 
   async function approveRank(id) {
-    await fetch(`/api/admin/rank-upgrades/${id}/approve`, { method: 'POST', headers: { 'x-admin-id': ADMIN_ID || '' } });
+    const token = await getToken().catch(() => null);
+    if (!token) return;
+    await fetch(`/api/admin/rank-upgrades/${id}/approve`, { method: 'POST', headers: { Authorization: `Bearer ${token}` } });
     setRankUpgrades(prev => prev.filter(r => r.id !== id));
   }
   async function rejectRank(id) {
-    await fetch(`/api/admin/rank-upgrades/${id}/reject`, { method: 'POST', headers: { 'x-admin-id': ADMIN_ID || '' } });
+    const token = await getToken().catch(() => null);
+    if (!token) return;
+    await fetch(`/api/admin/rank-upgrades/${id}/reject`, { method: 'POST', headers: { Authorization: `Bearer ${token}` } });
     setRankUpgrades(prev => prev.filter(r => r.id !== id));
   }
 

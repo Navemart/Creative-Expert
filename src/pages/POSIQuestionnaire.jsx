@@ -1,19 +1,14 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { useUser } from '@clerk/clerk-react';
+import { useUser, useAuth } from '@clerk/clerk-react';
 import { useIsAdmin } from '../hooks/useIsAdmin.js';
 import { ChevronLeft, Shield, CheckCircle2, Clock, AlertTriangle, Loader, Save, Pencil } from 'lucide-react';
-
-const ADMIN_ID = import.meta.env.VITE_ADMIN_USER_ID;
-
-function userHeaders(userId) {
-  return { 'Content-Type': 'application/json', 'x-user-id': userId };
-}
 
 export default function POSIQuestionnaire() {
   const { moduleKey } = useParams();
   const navigate      = useNavigate();
   const { user }      = useUser();
+  const { getToken }  = useAuth();
   const isAdmin       = useIsAdmin();
 
   const [questionnaire, setQuestionnaire] = useState(null);
@@ -36,9 +31,11 @@ export default function POSIQuestionnaire() {
   async function load() {
     setLoading(true);
     try {
+      const token = await getToken().catch(() => null);
+      const authH = token ? { Authorization: `Bearer ${token}` } : {};
       const [qRes, subRes] = await Promise.all([
-        fetch(`/api/posi/questionnaire/${moduleKey}`, { headers: userHeaders(user.id) }),
-        fetch(`/api/posi/my/submission/${moduleKey}`, { headers: userHeaders(user.id) }),
+        fetch(`/api/posi/questionnaire/${moduleKey}`, { headers: authH }),
+        fetch(`/api/posi/my/submission/${moduleKey}`, { headers: authH }),
       ]);
       const qData   = await qRes.json();
       const subData = await subRes.json();
@@ -59,9 +56,10 @@ export default function POSIQuestionnaire() {
     if (!user?.id || !questionnaire) return;
     if (submission?.status === 'submitted' || submission?.status === 'approved') return;
     setSaving(true);
+    const token = await getToken().catch(() => null);
     await fetch(`/api/posi/my/submission/${moduleKey}`, {
       method: 'PUT',
-      headers: userHeaders(user.id),
+      headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
       body: JSON.stringify({ answers: currentAnswers, questionnaire_id: questionnaire.id }),
     });
     setSaving(false);
@@ -101,9 +99,10 @@ export default function POSIQuestionnaire() {
     }
 
     setSubmitting(true);
+    const token = await getToken().catch(() => null);
     const res = await fetch(`/api/posi/my/submission/${moduleKey}/submit`, {
       method: 'POST',
-      headers: userHeaders(user.id),
+      headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
       body: JSON.stringify({ answers, questionnaire_id: questionnaire?.id }),
     });
     setSubmitting(false);
