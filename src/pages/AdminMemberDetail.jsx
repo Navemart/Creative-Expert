@@ -1242,6 +1242,7 @@ const SOURCE_LABELS = {
 };
 
 function ModuleAccessPanel({ student }) {
+  const { getToken } = useAuth();
   const [data,     setData]    = useState(null);
   const [loading,  setLoading] = useState(true);
   const [toggling, setToggling] = useState({});
@@ -1384,6 +1385,7 @@ const POSI_STATUS_META = {
 };
 
 function POSITab({ student }) {
+  const { getToken } = useAuth();
   const [submissions, setSubmissions] = useState([]);
   const [loading, setLoading]         = useState(true);
   const [selected, setSelected]       = useState(null); // { submissionId } for review panel
