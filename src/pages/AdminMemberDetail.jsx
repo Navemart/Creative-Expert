@@ -1038,7 +1038,9 @@ export default function AdminMemberDetail() {
   // Always re-fetch fresh data so new submissions appear without needing to reload the grid
   useEffect(() => {
     if (!studentId) return;
-    fetch('/api/admin/students', { headers: { Authorization: `Bearer ${await getToken().catch(() => null)}` } })
+    (async () => {
+      const token = await getToken().catch(() => null);
+      fetch('/api/admin/students', { headers: { Authorization: `Bearer ${token}` } })
       .then(r => r.ok ? r.json() : null)
       .then(data => {
         if (!data?.students) return;
@@ -1053,6 +1055,7 @@ export default function AdminMemberDetail() {
         }
       })
       .catch(() => {});
+    })();
   }, [studentId]);
 
   if (!student) {
