@@ -3,12 +3,7 @@ import { useUser, useAuth } from '@clerk/clerk-react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { Search, LayoutGrid, List, ChevronUp, ChevronDown, X, Eye, Share2, RefreshCw, TrendingUp, Users, Trophy, Star, UserPlus } from 'lucide-react';
 import Modal from '../components/Modal.jsx';
-import { createClient } from '@supabase/supabase-js';
-
-const supabase = createClient(
-  import.meta.env.VITE_SUPABASE_URL,
-  import.meta.env.VITE_SUPABASE_ANON_KEY
-);
+import { supabase } from '../lib/supabase.js';
 
 const ADMIN_ID = import.meta.env.VITE_ADMIN_USER_ID;
 

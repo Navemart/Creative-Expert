@@ -51,7 +51,7 @@ function RankBadge({ rank }) {
   };
   const m = map[rank] || map['TRAINEE'];
   return (
-    <span style={{ fontSize: '0.6rem', fontWeight: 700, padding: '2px 7px', borderRadius: 20,
+    <span style={{ fontSize: '0.8rem', fontWeight: 700, padding: '2px 7px', borderRadius: 20,
       background: m.color + '22', color: m.color, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
       {m.label}
     </span>

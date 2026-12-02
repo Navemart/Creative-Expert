@@ -294,6 +294,20 @@ export default function NaveAI() {
     await api.renameThread(id, name.trim()).catch(() => {});
   }
 
+  async function drainSSE(reader, onChunk) {
+    const decoder = new TextDecoder();
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      for (const line of decoder.decode(value, { stream: true }).split('\n')) {
+        if (!line.startsWith('data: ')) continue;
+        const raw = line.slice(6).trim();
+        if (raw === '[DONE]') return;
+        try { const p = JSON.parse(raw); if (p.text) onChunk(p.text); } catch {}
+      }
+    }
+  }
+
   // Send
   async function sendMessage(text, imageAttachments = []) {
     if (loading) return;
@@ -362,24 +376,10 @@ export default function NaveAI() {
             if (threadId) {
               api.saveMessages(threadId, [{ role: 'user', content: displayContent, images: imageAttachments.length ? imageAttachments : null }]).catch(() => {});
             }
-            const reader2 = retry.body.getReader();
-            const decoder2 = new TextDecoder();
-            while (true) {
-              const { done, value } = await reader2.read();
-              if (done) break;
-              for (const line of decoder2.decode(value, { stream: true }).split('\n')) {
-                if (!line.startsWith('data: ')) continue;
-                const raw = line.slice(6).trim();
-                if (raw === '[DONE]') break;
-                try {
-                  const parsed = JSON.parse(raw);
-                  if (parsed.text) {
-                    accumulated += parsed.text;
-                    setMessages(prev => { const u = [...prev]; u[u.length - 1] = { role: 'assistant', content: accumulated }; return u; });
-                  }
-                } catch {}
-              }
-            }
+            await drainSSE(retry.body.getReader(), chunk => {
+              accumulated += chunk;
+              setMessages(prev => { const u = [...prev]; u[u.length - 1] = { role: 'assistant', content: accumulated }; return u; });
+            });
             return;
           }
         }
@@ -395,29 +395,10 @@ export default function NaveAI() {
         api.saveMessages(threadId, [{ role: 'user', content: displayContent, images: imageAttachments.length ? imageAttachments : null }]).catch(() => {});
       }
 
-      const reader  = res.body.getReader();
-      const decoder = new TextDecoder();
-
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        for (const line of decoder.decode(value, { stream: true }).split('\n')) {
-          if (!line.startsWith('data: ')) continue;
-          const raw = line.slice(6).trim();
-          if (raw === '[DONE]') break;
-          try {
-            const parsed = JSON.parse(raw);
-            if (parsed.text) {
-              accumulated += parsed.text;
-              setMessages(prev => {
-                const u = [...prev];
-                u[u.length - 1] = { role: 'assistant', content: accumulated };
-                return u;
-              });
-            }
-          } catch {}
-        }
-      }
+      await drainSSE(res.body.getReader(), chunk => {
+        accumulated += chunk;
+        setMessages(prev => { const u = [...prev]; u[u.length - 1] = { role: 'assistant', content: accumulated }; return u; });
+      });
     } catch (err) {
       if (err.name !== 'AbortError') {
         accumulated = '__NETWORK_ERROR__';

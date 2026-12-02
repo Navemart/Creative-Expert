@@ -15,7 +15,6 @@ if (process.env.SENTRY_DSN) {
 }
 
 import healthRouter from './routes/health.js';
-import membersRouter from './routes/members.js';
 import contentRouter from './routes/content.js';
 import analyticsRouter from './routes/analytics.js';
 import slackRouter from './routes/slack.js';
@@ -51,7 +50,6 @@ app.use('/health', healthRouter);
 
 // Placeholder API. Swap these out for real Supabase queries
 // when you wire up the database (see CLAUDE.md).
-app.use('/api/members', membersRouter);
 app.use('/api/content', contentRouter);
 app.use('/api/analytics', analyticsRouter);
 app.use('/api/slack', slackRouter);

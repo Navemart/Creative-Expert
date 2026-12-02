@@ -16,6 +16,7 @@ export default function POSIQuestionnaire() {
   const [answers, setAnswers]             = useState({});
   const [submission, setSubmission]       = useState(null);
   const [loading, setLoading]             = useState(true);
+  const [loadError, setLoadError]         = useState(false);
   const [saving, setSaving]               = useState(false);
   const [submitting, setSubmitting]       = useState(false);
   const [submitted, setSubmitted]         = useState(false);
@@ -30,6 +31,7 @@ export default function POSIQuestionnaire() {
 
   async function load() {
     setLoading(true);
+    setLoadError(false);
     try {
       const token = await getToken().catch(() => null);
       const authH = token ? { Authorization: `Bearer ${token}` } : {};
@@ -37,15 +39,15 @@ export default function POSIQuestionnaire() {
         fetch(`/api/posi/questionnaire/${moduleKey}`, { headers: authH }),
         fetch(`/api/posi/my/submission/${moduleKey}`, { headers: authH }),
       ]);
+      if (!qRes.ok) { setLoadError(true); return; }
       const qData   = await qRes.json();
       const subData = await subRes.json();
-
-      if (!qRes.ok) { setLoading(false); return; }
-
       setQuestionnaire(qData.questionnaire);
       setQuestions(qData.questions || []);
       setSubmission(subData.submission);
       if (subData.submission?.answers) setAnswers(subData.submission.answers);
+    } catch {
+      setLoadError(true);
     } finally {
       setLoading(false);
     }
@@ -115,6 +117,14 @@ export default function POSIQuestionnaire() {
   if (loading) return (
     <div className="flex items-center justify-center h-64">
       <Loader size={22} className="animate-spin" style={{ color: 'rgba(255,255,255,0.3)' }} />
+    </div>
+  );
+
+  if (loadError) return (
+    <div className="flex flex-col items-center justify-center h-64 gap-3">
+      <AlertTriangle size={32} style={{ color: '#f97316' }} />
+      <p style={{ color: 'rgba(255,255,255,0.6)', fontSize: 15 }}>שגיאה בטעינת השאלון</p>
+      <button onClick={load} style={{ fontSize: 13, color: 'var(--accent)', textDecoration: 'underline', background: 'none', border: 'none', cursor: 'pointer' }}>נסה שוב</button>
     </div>
   );
 

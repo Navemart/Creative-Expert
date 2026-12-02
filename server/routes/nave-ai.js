@@ -198,6 +198,22 @@ async function getStudentContext(userId) {
     });
   }
 
+  // Soft cap — prevents very verbose profiles from blowing up the context window
+  const CTX_CHAR_LIMIT = 60_000;
+  if (ctx.length > CTX_CHAR_LIMIT) ctx = ctx.slice(0, CTX_CHAR_LIMIT) + '\n\n[... תוכן קוצר כדי לא לחרוג ממגבלת ההקשר]\n';
+
+  return ctx;
+}
+
+// ── Student context cache (5-minute TTL per user) ────────────────
+const _studentCtxCache = new Map(); // userId → { ctx, at }
+const STUDENT_CTX_TTL = 5 * 60 * 1000;
+
+async function getStudentContextCached(userId) {
+  const cached = _studentCtxCache.get(userId);
+  if (cached && Date.now() - cached.at < STUDENT_CTX_TTL) return cached.ctx;
+  const ctx = await getStudentContext(userId);
+  _studentCtxCache.set(userId, { ctx, at: Date.now() });
   return ctx;
 }
 
@@ -475,7 +491,7 @@ router.post('/chat', chatRateLimit, async (req, res) => {
 
   // Build student context and IP library in parallel
   const [studentContext, ipLibrary] = await Promise.all([
-    getStudentContext(userId).catch(() => ''),
+    getStudentContextCached(userId).catch(() => ''),
     buildIPLibrary().catch(() => ''),
   ]);
 
@@ -532,7 +548,7 @@ router.post('/chat', chatRateLimit, async (req, res) => {
     let stream;
     try {
       stream = anthropic.messages.stream(
-        { model: MODEL, max_tokens: 8192, system: systemPrompt, messages: builtMessages },
+        { model: MODEL, max_tokens: 2048, system: systemPrompt, messages: builtMessages },
         { signal: streamAbort.signal },
       );
 
