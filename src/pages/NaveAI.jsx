@@ -812,7 +812,6 @@ export default function NaveAI() {
             <h3 id="delete-dialog-title" className="mb-2" style={{ fontWeight: 700, color: 'white', fontSize: 16 }}>מחיקת שיחה</h3>
             <p className="mb-5 text-sm" style={{ color: 'rgba(255,255,255,0.5)' }}>האם למחוק את השיחה? לא ניתן לשחזר.</p>
             <div className="flex gap-3 justify-end">
-              {/* eslint-disable-next-line jsx-a11y/no-autofocus */}
               <button autoFocus onClick={() => setDeleteConfirmId(null)} className="px-4 py-2 text-sm transition-colors hover:bg-white/10" style={{ borderRadius: 'var(--radius)', color: 'rgba(255,255,255,0.6)' }}>ביטול</button>
               <button onClick={() => deleteSession(deleteConfirmId)} className="px-4 py-2 text-sm" style={{ borderRadius: 'var(--radius)', fontWeight: 500, background: 'rgba(255,80,80,0.15)', color: 'rgb(255,100,100)', border: '1px solid rgba(255,80,80,0.2)' }}>מחק</button>
             </div>
