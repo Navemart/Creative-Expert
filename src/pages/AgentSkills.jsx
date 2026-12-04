@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
-import { useUser } from '@clerk/clerk-react';
+import { useUser, useAuth } from '@clerk/clerk-react';
 import { useNavigate } from 'react-router-dom';
 import {
   Search, Plus, Download, ExternalLink, Star, Trash2,
@@ -342,6 +342,7 @@ const EMPTY_FORM = {
 };
 
 function SkillDialog({ skill, onClose, onSave }) {
+  const { getToken } = useAuth();
   const [form, setForm] = useState(
     skill
       ? { ...skill, tags: (skill.tags || []).join(', ') }
@@ -361,9 +362,10 @@ function SkillDialog({ skill, onClose, onSave }) {
     setFileName(file.name);
     setSaving(true);
     try {
+      const token = await getToken().catch(() => null);
       const fd = new FormData();
       fd.append('file', file);
-      const res = await fetch('/api/skills/upload', { method: 'POST', body: fd });
+      const res = await fetch('/api/skills/upload', { method: 'POST', body: fd, headers: token ? { Authorization: `Bearer ${token}` } : {} });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || 'שגיאת שרת');
       set('file_url', json.url);
@@ -383,11 +385,12 @@ function SkillDialog({ skill, onClose, onSave }) {
         ...form,
         tags: form.tags.split(',').map(t => t.trim()).filter(Boolean),
       };
+      const token = await getToken().catch(() => null);
       const url = skill ? `/api/skills/${skill.id}` : '/api/skills';
       const method = skill ? 'PATCH' : 'POST';
       const res = await fetch(url, {
         method,
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
         body: JSON.stringify(payload),
       });
       const saved = await res.json();
@@ -538,6 +541,7 @@ function SkillDialog({ skill, onClose, onSave }) {
 // ─── Main page ────────────────────────────────────────────────────────────────
 export default function AgentSkills() {
   const { user } = useUser();
+  const { getToken } = useAuth();
   const navigate = useNavigate();
   const isAdmin = user?.id === ADMIN_ID;
 
@@ -588,7 +592,8 @@ export default function AgentSkills() {
 
   async function handleDelete(skill) {
     if (!confirm(`למחוק את "${skill.title}"?`)) return;
-    await fetch(`/api/skills/${skill.id}`, { method: 'DELETE' });
+    const token = await getToken().catch(() => null);
+    await fetch(`/api/skills/${skill.id}`, { method: 'DELETE', headers: token ? { Authorization: `Bearer ${token}` } : {} });
     setSkills(prev => prev.filter(s => s.id !== skill.id));
   }
 
