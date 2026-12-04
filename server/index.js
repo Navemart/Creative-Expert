@@ -1,4 +1,10 @@
 import 'dotenv/config';
+
+// Warn on startup if critical env vars are missing
+const REQUIRED_ENV = ['ADMIN_USER_ID', 'SUPABASE_URL', 'SUPABASE_SERVICE_KEY'];
+const missing = REQUIRED_ENV.filter(k => !process.env[k]);
+if (missing.length) console.warn('[env] Missing required env vars:', missing.join(', '));
+
 import * as Sentry from '@sentry/node';
 import express from 'express';
 import cron from 'node-cron';
