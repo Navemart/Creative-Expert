@@ -190,7 +190,8 @@ router.get('/meta', async (req, res) => {
 // ── PUT /api/zoom/meta ───────────────────────────────────────
 router.put('/meta', async (req, res) => {
   const adminId = process.env.ADMIN_USER_ID;
-  if (!adminId || req.headers['x-admin-id'] !== adminId) {
+  const requestUserId = req.headers['x-user-id'] || req.headers['x-admin-id'];
+  if (!adminId || requestUserId !== adminId) {
     return res.status(403).json({ error: 'Forbidden' });
   }
 
@@ -471,7 +472,8 @@ export async function syncAllNotionSummaries() {
 // Does NOT delete from Zoom — can be restored by removing the flag manually.
 router.delete('/recordings/:uuid', async (req, res) => {
   const adminId = process.env.ADMIN_USER_ID;
-  if (!adminId || req.headers['x-admin-id'] !== adminId) {
+  const requestUserId = req.headers['x-user-id'] || req.headers['x-admin-id'];
+  if (!adminId || requestUserId !== adminId) {
     return res.status(403).json({ error: 'Forbidden' });
   }
   const { uuid } = req.params;
