@@ -194,7 +194,7 @@ function ChatMessage({ msg, onCopy, onRetry }) {
 }
 
 // ─── Main Component ───────────────────────────────────────────
-const IS_PRODUCTION = window.location.hostname === 'creative-expert.app';
+const IS_PRODUCTION = ['creative-expert.app', 'www.creative-expert.app'].includes(window.location.hostname);
 
 export default function NaveAI() {
   const { user } = useUser();
