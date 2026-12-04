@@ -192,7 +192,7 @@ router.put('/meta', async (req, res) => {
   const adminId = process.env.ADMIN_USER_ID;
   const requestUserId = req.headers['x-user-id'] || req.headers['x-admin-id'];
   if (!adminId || requestUserId !== adminId) {
-    return res.status(403).json({ error: 'Forbidden' });
+    return res.status(403).json({ error: 'Forbidden', debug: { adminId: adminId ? 'set' : 'missing', received: requestUserId || 'none' } });
   }
 
   const { uuid, custom_title, playbook_url, attachments, category } = req.body;
