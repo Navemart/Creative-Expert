@@ -2,46 +2,61 @@
 @tailwind components;
 @tailwind utilities;
 
-/* ── Design System Fonts (tokens.css) ── */
-@font-face {
-  font-family: 'FB Alfi';
-  src: url('/FbAlfi-Regular.otf') format('opentype');
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
+/* ── Design System Fonts ── */
 
-@font-face {
-  font-family: 'FB Alfi';
-  src: url('/FbAlfi-Bold.otf') format('opentype');
-  font-weight: 700;
-  font-style: normal;
-  font-display: swap;
-}
+/*
+  גישה: שם אחד (SiteFont) עם שני מקורות.
+  unicode-range על Narkiss → מופעל רק לאנגלית/סמלים.
+  FbAlfi בלי unicode-range → מופעל לכל השאר (עברית).
+*/
 
-/* FB Alfi — override לאותיות לטיניות בלבד עם Narkiss Block */
-/* הדפדפן יבחר: Narkiss לאנגלית (unicode-range לטיני), FB Alfi לעברית */
+/* אנגלית, מספרים, סמלים → Narkiss Block */
 @font-face {
-  font-family: 'FB Alfi';
+  font-family: 'SiteFont';
   src: url('/NarkissBlock-Regular.otf') format('opentype');
-  font-weight: 400;
+  font-weight: 400 500;
   font-style: normal;
   font-display: swap;
-  unicode-range: U+0020-U+007E, U+00A0-U+00FF, U+0100-U+024F;
+  unicode-range:
+    U+0020-U+007E,   /* Basic Latin (a-z, A-Z, 0-9, פיסוק) */
+    U+00A0-U+00FF,   /* Latin-1 Supplement */
+    U+2000-U+206F,   /* General Punctuation */
+    U+20A0-U+20CF,   /* Currency */
+    U+2100-U+214F;   /* Letterlike Symbols */
 }
-
 @font-face {
-  font-family: 'FB Alfi';
+  font-family: 'SiteFont';
   src: url('/NarkissBlock-Semibold.otf') format('opentype');
   font-weight: 600 900;
   font-style: normal;
   font-display: swap;
-  unicode-range: U+0020-U+007E, U+00A0-U+00FF, U+0100-U+024F;
+  unicode-range:
+    U+0020-U+007E,
+    U+00A0-U+00FF,
+    U+2000-U+206F,
+    U+20A0-U+20CF,
+    U+2100-U+214F;
 }
 
-/* כל הטקסט — FB Alfi (עברית: קובץ FbAlfi, אנגלית: קובץ Narkiss לפי unicode-range) */
-html, body, h1, h2, h3, h4, h5, h6, p, span, button, input, textarea, a, li, div {
-  font-family: 'FB Alfi', 'Assistant', 'Arial Hebrew', sans-serif;
+/* עברית + כל השאר → FB Alfi */
+@font-face {
+  font-family: 'SiteFont';
+  src: url('/FbAlfi-Regular.otf') format('opentype');
+  font-weight: 400 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'SiteFont';
+  src: url('/FbAlfi-Bold.otf') format('opentype');
+  font-weight: 600 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* גורף — SiteFont על הכל */
+*, *::before, *::after {
+  font-family: 'SiteFont', sans-serif !important;
 }
 
 /* Followup warning pulse */
