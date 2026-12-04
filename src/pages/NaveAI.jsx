@@ -666,17 +666,17 @@ export default function NaveAI() {
           /* ── Welcome / home state ── */
           <div className="flex-1 flex flex-col min-h-0 overflow-hidden">
             {/* Scrollable center content */}
-            <div className="flex-1 overflow-y-auto flex flex-col items-center px-5" style={{ paddingTop: 60, paddingBottom: 20 }}>
-              <div className="mb-5 flex items-center justify-center" style={{ width: 56, height: 56, borderRadius: 'var(--radius)', background: 'rgba(253,211,36,0.12)', border: '1px solid rgba(253,211,36,0.25)' }}>
-                <Bot size={28} style={{ color: 'var(--yellow)' }} />
+            <div className="flex-1 overflow-y-auto flex flex-col items-center px-5" style={{ paddingTop: 'clamp(20px, 4vh, 60px)', paddingBottom: 20 }}>
+              <div className="mb-4 flex items-center justify-center" style={{ width: 48, height: 48, borderRadius: 'var(--radius)', background: 'rgba(253,211,36,0.12)', border: '1px solid rgba(253,211,36,0.25)' }}>
+                <Bot size={24} style={{ color: 'var(--yellow)' }} />
               </div>
               <h1
-                className="mb-3 text-center"
-                style={{ fontWeight: 700, color: 'white', fontSize: 'clamp(32px, 4vw, 44px)', letterSpacing: '-0.02em' }}
+                className="mb-2 text-center"
+                style={{ fontWeight: 700, color: 'white', fontSize: 'clamp(22px, 2.6vw, 36px)', letterSpacing: '-0.02em' }}
               >
                 {firstName ? `היי ${firstName}, על מה עובדים?` : 'על מה עובדים היום?'}
               </h1>
-              <p className="mb-10 text-center" style={{ color: 'rgba(255,255,255,0.65)', fontSize: 22, lineHeight: 1.65, maxWidth: 460 }}>
+              <p className="mb-6 text-center" style={{ color: 'rgba(255,255,255,0.65)', fontSize: 'clamp(14px, 1.4vw, 18px)', lineHeight: 1.65, maxWidth: 460 }}>
                 אני כאן כדי לעזור לך לחשוב, לקבל החלטות ולבנות עסק טוב יותר.
               </p>
 
@@ -686,13 +686,13 @@ export default function NaveAI() {
                   <button
                     key={i}
                     onClick={() => sendMessage(title)}
-                    className="w-full flex items-center gap-4 px-5 py-5 text-right transition-colors hover:bg-white/05"
+                    className="w-full flex items-center gap-3 px-4 py-3 text-right transition-colors hover:bg-white/05"
                     style={{ borderBottom: '1px solid rgba(255,255,255,0.08)' }}
                     dir="rtl"
                   >
-                    <Icon size={20} style={{ flexShrink: 0, color: 'var(--yellow)' }} />
-                    <span style={{ color: 'rgba(255,255,255,0.95)', fontWeight: 600, fontSize: 18, flexShrink: 0 }}>{title}</span>
-                    <span style={{ color: 'rgba(255,255,255,0.5)', fontSize: 16, lineHeight: 1.4, marginRight: 12, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{desc}</span>
+                    <Icon size={18} style={{ flexShrink: 0, color: 'var(--yellow)' }} />
+                    <span style={{ color: 'rgba(255,255,255,0.95)', fontWeight: 600, fontSize: 'clamp(13px, 1.2vw, 16px)', flexShrink: 0 }}>{title}</span>
+                    <span style={{ color: 'rgba(255,255,255,0.5)', fontSize: 'clamp(12px, 1.1vw, 14px)', lineHeight: 1.4, marginRight: 8, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{desc}</span>
                   </button>
                 ))}
               </div>
