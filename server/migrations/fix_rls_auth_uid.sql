@@ -1,26 +1,81 @@
--- DATA-3: Replace bare auth.uid() with (select auth.uid()) in RLS policies
--- to prevent per-row re-evaluation (performance + correctness fix).
+-- תיקון RLS policies — auth.uid() ← Clerk user ID
 --
--- Run in Supabase SQL Editor. Safe to run multiple times (DROP IF EXISTS + re-create).
--- Review each policy name below and adjust if your policies differ.
+-- הסבר: auth.uid() ב-Supabase קורא את ה-sub claim מה-JWT.
+-- ב-aiOS, השרת (server/routes/auth.js) יוצר JWT חתום עם SUPABASE_JWT_SECRET
+-- שב-sub שלו יש את ה-Clerk user ID.
+-- לכן auth.uid() = Clerk user ID — פוליסות RLS רגילות עובדות כרגיל.
+--
+-- הרץ ב-Supabase SQL Editor אחרי enable_rls_missing_tables.sql
 
--- ai_threads
-DROP POLICY IF EXISTS "Users can access their own threads" ON ai_threads;
-CREATE POLICY "Users can access their own threads" ON ai_threads
-  FOR ALL USING (user_id = (select auth.uid()));
+-- ── sunday_wins ──────────────────────────────────────────────
+ALTER TABLE sunday_wins ENABLE ROW LEVEL SECURITY;
 
--- posi_submissions (posi_system.sql)
-DROP POLICY IF EXISTS "Users can read own submissions" ON posi_submissions;
-CREATE POLICY "Users can read own submissions" ON posi_submissions
-  FOR SELECT USING (user_id = (select auth.uid()));
+DROP POLICY IF EXISTS "users read own wins"  ON sunday_wins;
+DROP POLICY IF EXISTS "users write own wins" ON sunday_wins;
 
-DROP POLICY IF EXISTS "Users can insert own submissions" ON posi_submissions;
-CREATE POLICY "Users can insert own submissions" ON posi_submissions
-  FOR INSERT WITH CHECK (user_id = (select auth.uid()));
+-- NOTE: auth.uid() requires UUID sub — Clerk IDs are not UUIDs.
+-- Use auth.jwt()->>'sub' to get the raw string sub claim instead.
+CREATE POLICY "users read own wins" ON sunday_wins
+  FOR SELECT USING ((auth.jwt()->>'sub') = user_id);
 
-DROP POLICY IF EXISTS "Users can update own submissions" ON posi_submissions;
-CREATE POLICY "Users can update own submissions" ON posi_submissions
-  FOR UPDATE USING (user_id = (select auth.uid()));
+CREATE POLICY "users write own wins" ON sunday_wins
+  FOR INSERT WITH CHECK ((auth.jwt()->>'sub') = user_id);
 
--- Verify: run this after applying to confirm no bare auth.uid() calls remain
--- SELECT schemaname, tablename, policyname, qual FROM pg_policies WHERE qual LIKE '%auth.uid()%' AND qual NOT LIKE '%(select auth.uid())%';
+-- ── deals ────────────────────────────────────────────────────
+ALTER TABLE deals ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "users read own deals"  ON deals;
+DROP POLICY IF EXISTS "users write own deals" ON deals;
+
+CREATE POLICY "users read own deals" ON deals
+  FOR SELECT USING ((auth.jwt()->>'sub') = user_id);
+
+CREATE POLICY "users write own deals" ON deals
+  FOR INSERT WITH CHECK ((auth.jwt()->>'sub') = user_id);
+
+-- ── module_access ────────────────────────────────────────────
+ALTER TABLE module_access ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "users read own access" ON module_access;
+
+CREATE POLICY "users read own access" ON module_access
+  FOR SELECT USING ((auth.jwt()->>'sub') = user_id);
+
+-- ── training_lessons — קריאה לכל מאומת ──────────────────────
+ALTER TABLE training_lessons ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "authenticated can read lessons" ON training_lessons;
+
+CREATE POLICY "authenticated can read lessons" ON training_lessons
+  FOR SELECT USING (auth.role() = 'authenticated');
+
+-- ── training_modules — קריאה לכל מאומת ─────────────────────
+ALTER TABLE training_modules ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "authenticated can read modules" ON training_modules;
+
+CREATE POLICY "authenticated can read modules" ON training_modules
+  FOR SELECT USING (auth.role() = 'authenticated');
+
+-- ── ai_documents — קריאה לכל מאומת ─────────────────────────
+ALTER TABLE ai_documents ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "authenticated can read ai_docs" ON ai_documents;
+
+CREATE POLICY "authenticated can read ai_docs" ON ai_documents
+  FOR SELECT USING (auth.role() = 'authenticated' AND is_active = true);
+
+-- ── lesson_completions ───────────────────────────────────────
+ALTER TABLE lesson_completions ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "users read own completions"   ON lesson_completions;
+DROP POLICY IF EXISTS "users write own completions"  ON lesson_completions;
+
+CREATE POLICY "users read own completions" ON lesson_completions
+  FOR SELECT USING ((auth.jwt()->>'sub') = user_id);
+
+CREATE POLICY "users write own completions" ON lesson_completions
+  FOR INSERT WITH CHECK ((auth.jwt()->>'sub') = user_id);
+
+-- בדיקה — אמור להחזיר רשימת טבלאות עם rowsecurity = true:
+-- SELECT tablename, rowsecurity FROM pg_tables WHERE schemaname = 'public' ORDER BY tablename;
