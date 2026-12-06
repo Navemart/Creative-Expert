@@ -181,12 +181,12 @@ export default function POSIAdminEditor() {
         <div style={{ marginBottom: 14 }}>
           <label style={{ fontSize: 12, color: 'rgba(255,255,255,0.4)', display: 'block', marginBottom: 6 }}>כותרת השאלון</label>
           <input value={title} onChange={e => setTitle(e.target.value)} dir="rtl"
-            style={{ width: '100%', boxSizing: 'border-box', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.12)', borderRadius: 8, padding: '10px 12px', fontSize: 15, color: 'white', outline: 'none', fontFamily: 'inherit' }} />
+            style={{ width: '100%', boxSizing: 'border-box', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.12)', borderRadius: 8, padding: '10px 12px', fontSize: 16, color: 'white', outline: 'none', fontFamily: 'inherit' }} />
         </div>
         <div>
           <label style={{ fontSize: 12, color: 'rgba(255,255,255,0.4)', display: 'block', marginBottom: 6 }}>תיאור קצר (אופציונלי)</label>
           <textarea value={description} onChange={e => setDesc(e.target.value)} dir="rtl" rows={2}
-            style={{ width: '100%', boxSizing: 'border-box', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.12)', borderRadius: 8, padding: '10px 12px', fontSize: 14, color: 'rgba(255,255,255,0.8)', outline: 'none', fontFamily: 'inherit', resize: 'vertical' }} />
+            style={{ width: '100%', boxSizing: 'border-box', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.12)', borderRadius: 8, padding: '10px 12px', fontSize: 16, color: 'rgba(255,255,255,0.8)', outline: 'none', fontFamily: 'inherit', resize: 'vertical' }} />
         </div>
       </div>
 
@@ -283,7 +283,7 @@ function QuestionEditor({ question, index, total, onUpdate, onRemove, onDuplicat
                 style={{ width: 18, height: 18, borderRadius: question.question_type === 'radio' ? '50%' : 4, flexShrink: 0, background: opt.correct ? 'var(--st-good)' : 'transparent', border: `2px solid ${opt.correct ? 'var(--st-good)' : 'rgba(255,255,255,0.2)'}`, cursor: 'pointer', padding: 0 }} />
               <input value={opt.text} onChange={e => onUpdateOption(oIdx, e.target.value)}
                 placeholder={`אפשרות ${oIdx + 1}`} dir="rtl"
-                style={{ flex: 1, background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 6, padding: '7px 10px', fontSize: 13, color: 'rgba(255,255,255,0.8)', outline: 'none', fontFamily: 'inherit' }} />
+                style={{ flex: 1, background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 6, padding: '7px 10px', fontSize: 16, color: 'rgba(255,255,255,0.8)', outline: 'none', fontFamily: 'inherit' }} />
               {(question.options?.length || 0) > 1 && (
                 <button onClick={() => onRemoveOption(oIdx)} style={{ ...iconBtn, color: 'var(--st-bad)', opacity: 0.6 }}><Trash2 size={12} /></button>
               )}

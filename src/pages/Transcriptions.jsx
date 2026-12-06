@@ -362,11 +362,11 @@ export default function Transcriptions() {
                   placeholder={PLATFORMS[platform].placeholder}
                   style={{
                     width: '100%',
-                    height: 42,
+                    height: 44,
                     paddingRight: 36,
                     paddingLeft: 14,
                     borderRadius: 8,
-                    fontSize: 13,
+                    fontSize: 16,
                     background: 'rgb(var(--bg-elevated))',
                     border: '1px solid rgba(255,255,255,0.1)',
                     color: 'white',

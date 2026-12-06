@@ -472,6 +472,7 @@ export default function PricingCalculator() {
         .history-del-r:hover{background:rgba(239,79,64,0.2);opacity:1!important;}
         input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0;}
         input[type=number]{-moz-appearance:textfield;}
+        .calc-btn{font-size:0.875rem!important;}
 
         /* ── Responsive layout ───────────────────────────────────────────── */
         .cr-halves{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
@@ -505,7 +506,7 @@ export default function PricingCalculator() {
       `}</style>
 
       {/* ── Sticky price bar ─────────────────────────────────────────────────── */}
-      <div style={{
+      <div className="sidebar-offset-pad" style={{
         position:'fixed', bottom:0, left:0, right:0, zIndex:50,
         background:'rgb(var(--bg-chrome))',
         borderTop: selectedPct !== null
@@ -513,7 +514,6 @@ export default function PricingCalculator() {
           : 'var(--line)',
         transform: buffer > 0 ? 'translateY(0)' : 'translateY(100%)',
         transition:'transform 0.35s cubic-bezier(0.22,1,0.36,1)',
-        paddingRight:250,
       }}>
         <div style={{ maxWidth:1100, margin:'0 auto' }}>
         <div className="cr-sticky">
@@ -586,8 +586,8 @@ export default function PricingCalculator() {
 
             {/* History */}
             <div style={{ position:'relative' }} ref={historyRef}>
-              <button type="button" onClick={()=>setShowHistory(o=>!o)}
-                style={{ ...btnGhost, display:'flex', alignItems:'center', gap:8, height:36, padding:'0 16px', color: showHistory ? C.accent : undefined, borderColor: showHistory ? C.accent : C.border2 }}>
+              <button type="button" onClick={()=>setShowHistory(o=>!o)} className="calc-btn"
+                style={{ ...btnGhost, display:'flex', alignItems:'center', gap:8, height:36, padding:'0 16px', color: showHistory ? C.accent : 'rgba(255,255,255,0.85)', borderColor: showHistory ? C.accent : C.border2 }}>
                 🕐 היסטוריה {quotes.length>0 && <span style={{ fontSize:'0.6875rem', background:C.accent, color:'#1C1D2E', borderRadius:9999, padding:'1px 6px', fontWeight:700 }}>{quotes.length}</span>}
               </button>
               {showHistory && (
@@ -617,8 +617,8 @@ export default function PricingCalculator() {
               )}
             </div>
 
-            <button ref={saveBtnRef} type="button" onClick={saveQuoteWithShake} style={{ ...btnPrimary, height:36 }}>שמור הצעת מחיר</button>
-            <button type="button" onClick={resetAll} style={{ ...btnGhost, height:36 }}>איפוס</button>
+            <button ref={saveBtnRef} type="button" onClick={saveQuoteWithShake} className="calc-btn" style={{ ...btnPrimary, height:36 }}>שמור הצעת מחיר</button>
+            <button type="button" onClick={resetAll} className="calc-btn" style={{ ...btnGhost, height:36 }}>איפוס</button>
           </div>
         </div>
 
@@ -637,7 +637,8 @@ export default function PricingCalculator() {
           <div style={cardStyle}>
             <div style={{ fontSize:'1.0625rem', fontWeight:700, color:'white', marginBottom:4 }}>עלות עבודה על הפרויקט</div>
             <div style={{ fontSize:'0.875rem', color:C.muted, marginBottom:20 }}>ערוך את האנשים שיהיו מעורבים בפרויקט</div>
-            <table style={{ width:'100%', borderCollapse:'collapse' }}>
+            <div style={{ overflowX:'auto', WebkitOverflowScrolling:'touch' }}>
+            <table style={{ width:'100%', borderCollapse:'collapse', minWidth:340 }}>
               <thead>
                 <tr>
                   {['תפקיד','מחיר לשעה','שעות','סה"כ',''].map((h,i)=>(
@@ -695,6 +696,7 @@ export default function PricingCalculator() {
                 </tr>
               </tfoot>
             </table>
+            </div>
             {buffer === 0 && (
               <div style={{ marginTop:14, padding:'12px 16px', borderRadius:'var(--radius)', background:'rgba(253,211,36,0.05)', border:'1px dashed rgba(253,211,36,0.2)', fontSize:'0.8125rem', color:'rgba(255,255,255,0.35)', lineHeight:1.6 }}>
                 💡 התחל עם <strong style={{ color:'rgba(253,211,36,0.7)', fontWeight:600 }}>מחיר לשעה × שעות</strong> עבור כל תפקיד — המחיר יחושב אוטומטית
@@ -714,7 +716,8 @@ export default function PricingCalculator() {
                 style={{ ...btnGhost, fontSize:'0.75rem', padding:'6px 14px' }}>💰 הוסף הוצאות קבועות</button>
             </div>
             <div style={{ fontSize:'0.875rem', color:C.muted, marginBottom:20 }}>הוסף הוצאות ייעודיות לפרויקט והזן סכום</div>
-            <table style={{ width:'100%', borderCollapse:'collapse' }}>
+            <div style={{ overflowX:'auto', WebkitOverflowScrolling:'touch' }}>
+            <table style={{ width:'100%', borderCollapse:'collapse', minWidth:260 }}>
               <thead>
                 <tr>
                   {['סוג הוצאה','סכום ₪',''].map((h,i)=>(
@@ -750,6 +753,7 @@ export default function PricingCalculator() {
                 </tr>
               </tfoot>
             </table>
+            </div>
             {totalExp === 0 && (
               <div style={{ marginTop:10, fontSize:'0.75rem', color:'rgba(239,79,64,0.75)' }}>
                 ⚠️ חובה להוסיף לפחות הוצאה אחת

@@ -268,7 +268,7 @@ function NotificationPanel({ upcoming, overdue, onDismiss, npsAlerts, dismissNps
           <span className="text-base" style={{ color: 'rgba(255,255,255,0.32)' }}>אין התראות פתוחות</span>
         </div>
       ) : (
-        <div style={{ maxHeight: 420, overflowY: 'auto' }}>
+        <div className="panel-scroll-capped" style={{ maxHeight: 420, overflowY: 'auto' }}>
           {/* שגיאות סלאק */}
           {slackTotal > 0 && (
             <>
@@ -643,7 +643,7 @@ function ProfileAvatar() {
               style={{ background: 'rgba(253,211,36,0.2)', color: 'var(--yellow)' }}>{initial}</div>
         }
       </div>
-      {firstName && <span className="text-base font-medium" style={{ color: 'rgba(255,255,255,0.75)' }}>{firstName}</span>}
+      {firstName && <span className="header-profile-name text-base font-medium" style={{ color: 'rgba(255,255,255,0.75)' }}>{firstName}</span>}
     </button>
   );
 }

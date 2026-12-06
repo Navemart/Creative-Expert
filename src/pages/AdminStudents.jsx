@@ -223,7 +223,7 @@ function MonthlyPanel({ monthly, onUpdateProfile, studentId, enrolled_at, total_
         </div>
 
         {/* ══ HERO ROW — הנתונים הכי חשובים ══ */}
-        <div className="grid grid-cols-4 gap-3">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           {/* הכנסה — הגדול */}
           <div className="col-span-1 rounded p-5 flex flex-col justify-between"
             style={{ background: 'rgba(253,211,36,0.08)', border: '1px solid rgba(253,211,36,0.25)' }}>
@@ -272,7 +272,7 @@ function MonthlyPanel({ monthly, onUpdateProfile, studentId, enrolled_at, total_
         {/* ══ לבלוט — תוכן ══ */}
         <div className="rounded p-4" style={{ background: 'rgba(255,146,39,0.05)', border: '1px solid rgba(255,146,39,0.15)' }}>
           <p className="text-xs font-bold mb-3" style={{ color: 'var(--st-warn)' }}>🎬 לבלוט — תוכן</p>
-          <div className="grid grid-cols-4 gap-3 mb-4">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4">
             {[
               { label: 'עוקבים',  value: cur.followers,    prev: prev?.followers,   color: '#e1306c', fmt: v => Number(v).toLocaleString('he-IL') },
               { label: 'חשיפה',   value: cur.reach,        prev: prev?.reach,       color: '#38bdf8', fmt: v => num(v) >= 1000 ? `${Math.round(num(v)/1000)}K` : String(v) },
@@ -295,7 +295,7 @@ function MonthlyPanel({ monthly, onUpdateProfile, studentId, enrolled_at, total_
         {/* ══ להוביל — מכירות ══ */}
         <div className="rounded p-4" style={{ background: 'rgba(139,92,246,0.05)', border: '1px solid rgba(139,92,246,0.15)' }}>
           <p className="text-xs font-bold mb-3" style={{ color: '#8b5cf6' }}>🤝 להוביל — מכירות</p>
-          <div className="grid grid-cols-4 lg:grid-cols-8 gap-3 mb-4">
+          <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3 mb-4">
             {[
               { label: 'לידים',          value: cur.leads,                prev: prev?.leads,                color: '#a78bfa' },
               { label: 'הצעות',          value: cur.proposals,            prev: prev?.proposals,            color: '#818cf8' },
@@ -320,11 +320,11 @@ function MonthlyPanel({ monthly, onUpdateProfile, studentId, enrolled_at, total_
         </div>
 
         {/* ══ לשלוט + לספק — שורה אחת ══ */}
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           {/* לשלוט */}
           <div className="rounded p-4" style={{ background: 'rgba(99,204,89,0.05)', border: '1px solid rgba(99,204,89,0.15)' }}>
             <p className="text-xs font-bold mb-3" style={{ color: 'var(--st-good)' }}>📋 לשלוט — לקוחות</p>
-            <div className="grid grid-cols-3 gap-3 mb-4">
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-4">
               {[
                 { label: 'לקוחות חדשים',    value: cur.new_clients,     prev: prev?.new_clients,     color: 'var(--st-good)' },
                 { label: 'לקוחות פעילים',   value: cur.active_clients,  prev: prev?.active_clients,  color: 'var(--st-good)' },
@@ -352,7 +352,7 @@ function MonthlyPanel({ monthly, onUpdateProfile, studentId, enrolled_at, total_
           {/* לספק */}
           <div className="rounded p-4" style={{ background: 'rgba(59,130,246,0.05)', border: '1px solid rgba(59,130,246,0.15)' }}>
             <p className="text-xs font-bold mb-3" style={{ color: '#3b82f6' }}>💰 לספק — עסקים</p>
-            <div className="grid grid-cols-3 gap-3 mb-4">
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-4">
               {[
                 { label: 'עסקאות חדשות', value: cur.total_new_deals,  prev: prev?.total_new_deals, color: 'rgba(255,255,255,0.85)', fmt: fmtFull },
                 { label: 'ריטיינרים (₪)',value: cur.retainers,        prev: prev?.retainers,       color: '#fcd34d',                fmt: fmtFull },

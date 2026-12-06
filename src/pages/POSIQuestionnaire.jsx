@@ -304,7 +304,7 @@ function QuestionCard({ question, index, answer, error, readOnly, onAnswer, onCh
           style={{
             width: '100%', boxSizing: 'border-box',
             background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.12)',
-            borderRadius: 8, padding: '10px 12px', fontSize: 14,
+            borderRadius: 8, padding: '10px 12px', fontSize: 16,
             color: 'rgba(255,255,255,0.85)', resize: 'none', outline: 'none',
             fontFamily: 'inherit', lineHeight: 1.6, direction: 'rtl',
             minHeight: 44, maxHeight: 140, overflow: 'auto',

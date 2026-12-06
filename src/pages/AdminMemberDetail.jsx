@@ -1552,7 +1552,7 @@ function POSITab({ student }) {
                     <div style={{ marginBottom: 12 }}>
                       <textarea value={feedback} onChange={e => setFeedback(e.target.value)}
                         placeholder="כתוב משוב לתלמיד..." dir="rtl" rows={3}
-                        style={{ width: '100%', boxSizing: 'border-box', background: 'rgba(255,255,255,0.05)', border, borderRadius: 8, padding: '8px 10px', fontSize: 13, color: 'white', outline: 'none', fontFamily: 'inherit', resize: 'vertical' }} />
+                        style={{ width: '100%', boxSizing: 'border-box', background: 'rgba(255,255,255,0.05)', border, borderRadius: 8, padding: '8px 10px', fontSize: 16, color: 'white', outline: 'none', fontFamily: 'inherit', resize: 'vertical' }} />
                       <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
                         <button onClick={reject} disabled={acting}
                           style={{ flex: 1, padding: '9px', borderRadius: 8, background: 'rgba(239,79,64,0.15)', color: 'var(--st-bad)', border: '1px solid rgba(239,79,64,0.3)', cursor: 'pointer', fontSize: 13, fontWeight: 700 }}>

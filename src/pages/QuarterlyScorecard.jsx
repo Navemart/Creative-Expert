@@ -493,7 +493,7 @@ function WizardModal({ onClose, onSaved, userId, existingQuarters = [] }) {
   return (
     <ModalPortal>
     <div className="fixed inset-0 z-50 flex items-start justify-center p-4 overflow-y-auto" style={{ background: 'rgba(0,0,0,0.65)', backdropFilter: 'blur(6px)' }}>
-      <div className="w-full max-w-2xl my-8 p-8" style={{ background: 'rgb(var(--bg-surface))', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 'var(--radius)' }} dir="rtl">
+      <div className="w-full max-w-2xl my-8 p-5 sm:p-8" style={{ background: 'rgb(var(--bg-surface))', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 'var(--radius)' }} dir="rtl">
         {/* Modal header */}
         <div className="flex items-center justify-between mb-6">
           <h3 className="text-lg font-bold text-white">

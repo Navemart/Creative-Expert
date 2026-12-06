@@ -46,7 +46,7 @@ function Photo({ name, src }) {
 const inputStyle = {
   width: '100%', boxSizing: 'border-box',
   background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)',
-  borderRadius: 8, padding: '8px 10px', fontSize: '0.75rem', color: 'white',
+  borderRadius: 8, padding: '8px 10px', fontSize: 16, color: 'white',
   outline: 'none', resize: 'vertical', fontFamily: 'inherit',
 };
 
@@ -87,7 +87,7 @@ function CadenceModal({ onClose }) {
     <div style={{ position: 'fixed', inset: 0, zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
       <div style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,0.65)' }} onClick={() => onClose(false)} />
       <div style={{ position: 'relative', background: 'rgb(var(--bg-surface))', border: '1px solid rgba(255,255,255,0.12)',
-        borderRadius: 8, padding: '28px 28px 24px', width: 380, zIndex: 1 }}>
+        borderRadius: 8, padding: '24px 20px 20px', maxWidth: 380, width: 'calc(100% - 24px)', zIndex: 1 }}>
         <button onClick={() => onClose(false)} style={{ position: 'absolute', top: 16, left: 16, background: 'none', border: 'none', cursor: 'pointer', color: 'rgba(255,255,255,0.35)', fontSize: 18, lineHeight: 1 }}>✕</button>
         <h2 style={{ margin: '0 0 4px', fontSize: '1.1rem', fontWeight: 800, color: 'white', textAlign: 'right' }}>תדירות צ׳ק-אין</h2>
         <p style={{ margin: '0 0 20px', fontSize: '0.8rem', color: 'rgba(255,255,255,0.4)', textAlign: 'right' }}>כמה ימים בין צ׳ק-אין לפי צבע רמזור</p>
@@ -107,7 +107,7 @@ function CadenceModal({ onClose }) {
                   type="number" min={1} max={90} value={vals[r.key]}
                   onChange={e => setVals(prev => ({ ...prev, [r.key]: Number(e.target.value) }))}
                   style={{ width: 60, background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(255,255,255,0.12)', borderRadius: 8,
-                    padding: '6px 8px', fontSize: '0.875rem', color: 'white', outline: 'none', textAlign: 'center' }}
+                    padding: '6px 8px', fontSize: 16, color: 'white', outline: 'none', textAlign: 'center' }}
                 />
                 <span style={{ fontSize: '0.75rem', color: 'rgba(255,255,255,0.3)', width: 32 }}>
                   ימים · {Math.round(vals[r.key] / 7 * 10) / 10} שב׳
@@ -234,8 +234,8 @@ function ExpandedCard({ student, onCheckin, checking, onClose, onSaved }) {
           onClick={handleSave}
           disabled={saving}
           style={{
-            width: '100%', padding: '9px 0', borderRadius: 8, border: 'none', cursor: saving ? 'default' : 'pointer',
-            background: saving ? 'rgba(253,211,36,0.3)' : 'rgba(253,211,36,0.85)', color: 'var(--navy)', fontWeight: 700, fontSize: '0.875rem',
+            width: '100%', minHeight: 44, padding: '9px 0', borderRadius: 8, border: 'none', cursor: saving ? 'default' : 'pointer',
+            background: saving ? 'rgba(253,211,36,0.3)' : 'rgba(253,211,36,0.85)', color: 'var(--navy)', fontWeight: 700, fontSize: 16,
             transition: 'background 0.12s', marginBottom: 14,
           }}
         >

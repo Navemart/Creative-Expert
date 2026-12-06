@@ -911,3 +911,93 @@ main {
 .ds-range::-webkit-slider-runnable-track { height: 6px; border-radius: 6px; }
 .ds-range::-moz-range-track { height: 6px; border-radius: 6px; background: rgba(255,255,255,0.12); }
 .ds-range::-moz-range-progress { background: var(--ds-thumb-color); border-radius: 6px; }
+
+/* ════════════════════════════════════════════════════════════════
+   MOBILE RESPONSIVE — touch & form fixes
+   ════════════════════════════════════════════════════════════════ */
+
+/* Sticky-bar sidebar offset: 0 on mobile, sidebar width on desktop */
+.sidebar-offset-pad { padding-right: 0; }
+@media (min-width: 768px) {
+  .sidebar-offset-pad { padding-right: 250px; }
+}
+
+@media (max-width: 767px) {
+  /* ── Prevent iOS Safari zoom on input focus (font-size < 16px zooms) ── */
+  input,
+  input[type="text"],
+  input[type="email"],
+  input[type="number"],
+  input[type="search"],
+  input[type="tel"],
+  input[type="url"],
+  input[type="password"],
+  input[type="date"],
+  input[type="datetime-local"],
+  input[type="month"],
+  textarea,
+  select {
+    font-size: 16px !important;
+  }
+
+  /* ── Touch targets — min 44px ───────────────────────────────── */
+  .btn-primary,
+  .btn-secondary,
+  .btn-ghost,
+  .btn-danger,
+  .btn-success,
+  .btn-yellow,
+  .btn-yellow-border,
+  .btn-white,
+  .btn-white-border {
+    min-height: 44px;
+    padding-top: 10px !important;
+    padding-bottom: 10px !important;
+  }
+
+  /* ── Modal ─────────────────────────────────────────────────── */
+  .modal-overlay {
+    padding: 12px !important;
+    align-items: flex-end;
+  }
+  .modal-box {
+    padding: 20px !important;
+    max-width: 100% !important;
+    border-radius: 12px 12px 0 0;
+  }
+  .modal-footer {
+    flex-direction: column !important;
+  }
+  .modal-footer > button,
+  .modal-footer > a {
+    width: 100% !important;
+    justify-content: center !important;
+  }
+
+  /* ── Notification / panel scroll — cap height ───────────────── */
+  .panel-scroll-capped {
+    max-height: calc(100dvh - 72px) !important;
+    overflow-y: auto !important;
+  }
+
+  /* ── Table overflow wrapper ─────────────────────────────────── */
+  .table-ds-wrap {
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* ── Tabs: allow horizontal scroll ─────────────────────────── */
+  .tabs-ds {
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    padding-bottom: 2px;
+    scrollbar-width: none;
+  }
+  .tabs-ds::-webkit-scrollbar { display: none; }
+
+  /* ── Hide profile name in header on very small screens ──────── */
+  .header-profile-name { display: none !important; }
+
+  /* ── Pricing calculator table inputs ────────────────────────── */
+  .calc-number-input { width: 60px !important; }
+}
