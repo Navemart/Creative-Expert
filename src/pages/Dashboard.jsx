@@ -3,7 +3,7 @@ import { useState, useEffect, useMemo, useRef } from 'react';
 import { useTrackPage } from '../hooks/useTrack.js';
 import { useDialog } from '../components/Dialog.jsx';
 import Modal from '../components/Modal.jsx';
-import { useUser } from '@clerk/clerk-react';
+import { useUser, useAuth } from '@clerk/clerk-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { supabase } from '../lib/supabase.js';
 import { useIsAdmin } from '../hooks/useIsAdmin.js';
@@ -923,6 +923,7 @@ function nextReportMonth(submissions) {
 export default function Dashboard() {
   useTrackPage('דשבורד');
   const { user } = useUser();
+  const { getToken } = useAuth();
   const userId    = user?.id;
   const firstName = user?.firstName || 'there';
   const isAdmin   = useIsAdmin();
@@ -1342,7 +1343,8 @@ export default function Dashboard() {
 
     let ok = false;
     try {
-      const res = await fetch('/api/submit/deal', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      const token = await getToken();
+      const res = await fetch('/api/submit/deal', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify(body) });
       const d   = await res.json();
       if (!res.ok) throw new Error(d.error || `HTTP ${res.status}`);
       ok = true;
@@ -1399,7 +1401,8 @@ export default function Dashboard() {
     localStorage.setItem(lsKey, JSON.stringify({ type: 'wins', data: body }));
 
     try {
-      const res = await fetch('/api/submit/wins', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      const token = await getToken();
+      const res = await fetch('/api/submit/wins', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify(body) });
       const d   = await res.json();
       if (!res.ok) throw new Error(d.error || `HTTP ${res.status}`);
       localStorage.removeItem(lsKey);
@@ -1613,7 +1616,8 @@ export default function Dashboard() {
     localStorage.setItem(lsKey, JSON.stringify({ type: 'monthly', data: submitBody }));
 
     try {
-      const res = await fetch('/api/submit/monthly', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(submitBody) });
+      const token = await getToken();
+      const res = await fetch('/api/submit/monthly', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify(submitBody) });
       const d   = await res.json();
       if (!res.ok) throw new Error(d.error || `HTTP ${res.status}`);
       localStorage.removeItem(lsKey);
