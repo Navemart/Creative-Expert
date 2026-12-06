@@ -7,6 +7,22 @@
 --
 -- הרץ ב-Supabase SQL Editor אחרי enable_rls_missing_tables.sql
 
+-- ── monthly_submissions ─────────────────────────────────────
+ALTER TABLE monthly_submissions ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "users read own submissions"  ON monthly_submissions;
+DROP POLICY IF EXISTS "users write own submissions" ON monthly_submissions;
+DROP POLICY IF EXISTS "users update own submissions" ON monthly_submissions;
+
+CREATE POLICY "users read own submissions" ON monthly_submissions
+  FOR SELECT USING ((auth.jwt()->>'sub') = user_id);
+
+CREATE POLICY "users write own submissions" ON monthly_submissions
+  FOR INSERT WITH CHECK ((auth.jwt()->>'sub') = user_id);
+
+CREATE POLICY "users update own submissions" ON monthly_submissions
+  FOR UPDATE USING ((auth.jwt()->>'sub') = user_id);
+
 -- ── sunday_wins ──────────────────────────────────────────────
 ALTER TABLE sunday_wins ENABLE ROW LEVEL SECURITY;
 

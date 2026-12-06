@@ -226,8 +226,19 @@ router.post('/wins/:id/post-slack', async (req, res) => {
 
 // Fields allowed in monthly_submissions to prevent mass-assignment
 const MONTHLY_ALLOWED_FIELDS = [
-  'month', 'year', 'month_date', 'submitted_at',
+  'month', 'year', 'month_date', 'report_month', 'submitted_at',
   'revenue', 'revenue_goal', 'deals_count',
+  'total_income', 'total_new_deals', 'retainers', 'amount',
+  'software_expenses', 'variable_expenses', 'paid_ads',
+  'current_rank', 'achieved_next_rank',
+  'business_confidence', 'sales_confidence',
+  'sales_calls_set', 'sales_calls_showed', 'closings_count', 'strategy_calls',
+  'leads', 'proposals', 'price_quotes_sent', 'price_quotes_approved',
+  'active_clients', 'new_clients', 'retainers_count',
+  'client_satisfaction', 'on_time_delivery',
+  'followers', 'reach', 'posts_count', 'content_confidence', 'avg_views', 'engagement_rate',
+  'biggest_win', 'main_project', 'systems_needed', 'recommendation', 'focus_next_month',
+  'nps', 'program_feedback',
   'wins', 'focus', 'blocker', 'notes',
   'rank', 'next_rank', 'pending_upgrade',
   'status', 'reviewed_at', 'reviewer_notes',
