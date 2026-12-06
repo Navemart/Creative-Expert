@@ -13,7 +13,7 @@ const panel = {
   exit:   { opacity: 0, scale: 0.95, y: 10, transition: { duration: 0.15, ease: 'easeIn' } },
 };
 
-export default function Modal({ open, onClose, children, maxWidth = 420, style = {} }) {
+export default function Modal({ open, onClose, children, maxWidth = 420, style = {}, closeOnBackdrop = false }) {
   useEffect(() => {
     if (!open) return;
     const handler = e => { if (e.key === 'Escape') onClose(); };
@@ -30,7 +30,7 @@ export default function Modal({ open, onClose, children, maxWidth = 420, style =
           initial="hidden"
           animate="show"
           exit="exit"
-          onClick={onClose}
+          onClick={closeOnBackdrop ? onClose : undefined}
           className="modal-overlay"
         >
           <motion.div
