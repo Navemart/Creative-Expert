@@ -23,7 +23,9 @@ const HEALTH = {
 };
 
 function getRankColor(label) {
-  return SEGMENTS.find(s => s.label === label)?.color || '#6b7280';
+  if (!label) return '#6b7280';
+  const up = label.toUpperCase();
+  return SEGMENTS.find(s => s.label === up)?.color || '#6b7280';
 }
 
 function fmtK(n) {
@@ -101,7 +103,8 @@ const SORT_OPTIONS = [
 
 // ── MEMBER CARD (grid) ─────────────────────────────────────────
 function MemberCard({ student, photoSrc, onClick }) {
-  const { name, effective_rank, member_status, latest_income } = student;
+  const { name, member_status, latest_income } = student;
+  const effective_rank = student.effective_rank?.toUpperCase() || null;
 
   const sm = STATUS_META[member_status] || STATUS_META.active;
   const rankColor = getRankColor(effective_rank);
@@ -162,7 +165,8 @@ function MemberCard({ student, photoSrc, onClick }) {
 
 // ── MEMBER ROW (list) ──────────────────────────────────────────
 function MemberRow({ student, photoSrc, onClick }) {
-  const { name, effective_rank, member_status, latest_income, enrolled_at, total_paid } = student;
+  const { name, member_status, latest_income, enrolled_at, total_paid } = student;
+  const effective_rank = student.effective_rank?.toUpperCase() || null;
   const sm = STATUS_META[member_status] || STATUS_META.active;
   const rankColor = getRankColor(effective_rank);
   const income = fmtK(latest_income);
@@ -489,7 +493,7 @@ export default function AdminMembersGrid() {
       if (sortKey === 'name')   { av = a.name || ''; bv = b.name || ''; return av.localeCompare(bv, 'he') * sortDir; }
       if (sortKey === 'income') { av = num(a.latest_income); bv = num(b.latest_income); }
       if (sortKey === 'joined') { av = a.enrolled_at || ''; bv = b.enrolled_at || ''; return av.localeCompare(bv) * sortDir; }
-      if (sortKey === 'rank')   { av = SEGMENTS.findIndex(s => s.label === a.effective_rank); bv = SEGMENTS.findIndex(s => s.label === b.effective_rank); }
+      if (sortKey === 'rank')   { av = SEGMENTS.findIndex(s => s.label === a.effective_rank?.toUpperCase()); bv = SEGMENTS.findIndex(s => s.label === b.effective_rank?.toUpperCase()); }
       return (av - bv) * sortDir;
     });
     return list;

@@ -18,9 +18,10 @@ async function getClerkUsersMap() {
     const res = await fetch('https://api.clerk.com/v1/users?limit=500&order_by=-created_at', {
       headers: { Authorization: `Bearer ${clerkKey}` },
     });
-    const users = await res.json();
+    const raw   = await res.json();
+    const users = Array.isArray(raw) ? raw : (raw.data || []);
     const map = {};
-    for (const u of Array.isArray(users) ? users : []) {
+    for (const u of users) {
       const name  = [u.first_name, u.last_name].filter(Boolean).join(' ') || u.username || '—';
       const email = u.email_addresses?.[0]?.email_address || '—';
       const photo = u.image_url || null;
@@ -40,7 +41,8 @@ router.post('/', async (req, res) => {
   if (!event) return res.status(400).json({ error: 'event required' });
 
   // Get verified user ID from JWT (anonymous events allowed — clerk_user_id may be null)
-  const clerk_user_id = await extractUserId(req);
+  // JWT takes precedence; fall back to body for clients that don't send auth headers
+  const clerk_user_id = (await extractUserId(req)) || (req.body.clerk_user_id || null);
 
   // Don't track admin actions
   if (clerk_user_id && clerk_user_id === process.env.ADMIN_USER_ID) {
