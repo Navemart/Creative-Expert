@@ -8,10 +8,10 @@ import { supabase } from '../lib/supabase.js';
 const ADMIN_ID = import.meta.env.VITE_ADMIN_USER_ID;
 
 const SEGMENTS = [
-  { label: 'TRAINEE',        color: 'var(--st-bad)' },
-  { label: 'CREW',           color: 'var(--st-warn)' },
+  { label: 'TRAINEE',        color: '#EF4F40' },
+  { label: 'CREW',           color: '#FF9227' },
   { label: 'SECOND OFFICER', color: '#eab308' },
-  { label: 'CO-PILOT',       color: 'var(--st-good)' },
+  { label: 'CO-PILOT',       color: '#63CC59' },
   { label: 'CAPTAIN',        color: '#06b6d4' },
   { label: 'EXPERT',         color: '#a855f7' },
 ];
