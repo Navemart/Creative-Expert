@@ -1,7 +1,8 @@
 import React, { lazy, Suspense, useEffect } from 'react';
-import { Routes, Route, Navigate } from 'react-router-dom';
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { SignedIn, SignedOut, RedirectToSignIn, useUser, useAuth } from '@clerk/clerk-react';
 const LandingPage = lazy(() => import('./pages/LandingPage.jsx'));
+const PublicCalculator = lazy(() => import('./pages/PublicCalculator.jsx'));
 import Layout from './components/Layout.jsx';
 
 const Dashboard = lazy(() => import('./pages/Dashboard.jsx'));
@@ -78,12 +79,20 @@ function PosiInitializer() {
   return null;
 }
 
+const PUBLIC_PATHS = ['/landing', '/profit-calculator'];
+
 export default function App() {
+  const { pathname } = useLocation();
+  const isPublic = PUBLIC_PATHS.includes(pathname.replace(/\/$/, ''));
   return (
     <>
-      <Routes>
-        <Route path="landing" element={<LandingPage />} />
-      </Routes>
+      <Suspense fallback={null}>
+        <Routes>
+          <Route path="landing" element={<LandingPage />} />
+          <Route path="profit-calculator" element={<PublicCalculator />} />
+          <Route path="*" element={null} />
+        </Routes>
+      </Suspense>
       <SignedIn>
         <PosiInitializer />
         <RouteErrorBoundary>
@@ -185,9 +194,11 @@ export default function App() {
           </Suspense>
         </RouteErrorBoundary>
       </SignedIn>
-      <SignedOut>
-        <RedirectToSignIn />
-      </SignedOut>
+      {!isPublic && (
+        <SignedOut>
+          <RedirectToSignIn />
+        </SignedOut>
+      )}
     </>
   );
 }

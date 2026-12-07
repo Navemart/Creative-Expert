@@ -140,6 +140,7 @@ async function transcribeInstagram(url) {
       '--no-warnings', ...cookiesArg, '-f', 'bestaudio', '-o', tmpFile, '--no-playlist', url,
     ], { timeout: 90_000 });
   } catch (e) {
+    if (e.code === 'ENOENT') throw new Error('yt-dlp לא מותקן בשרת — לא ניתן לתמלל רילס אינסטגרם. פנה למנהל המערכת להתקנת yt-dlp.');
     const raw = e.stderr || e.message || '';
     const errLines = raw.split('\n').filter(l => l.startsWith('ERROR:'));
     const errMsg = errLines.length ? errLines[0].replace('ERROR: [Instagram] ', '').trim() : raw.slice(0, 200);

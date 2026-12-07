@@ -29,7 +29,7 @@ const api = {
   createThread:   (uid, title, tok) => fetch('/api/nave-ai/threads', { method: 'POST', headers: { 'Content-Type': 'application/json', ...authHeader(tok) }, body: JSON.stringify({ userId: uid, title }) }).then(r => r.ok ? r.json() : null),
   renameThread:   (id, title) => fetch(`/api/nave-ai/threads/${id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title }) }).then(r => r.json()),
   deleteThread:   (id, tok) => fetch(`/api/nave-ai/threads/${id}`, { method: 'DELETE', headers: authHeader(tok) }),
-  messages:       (tid) => fetch(`/api/nave-ai/threads/${tid}/messages`).then(r => r.json()),
+  messages:       (tid, tok) => fetch(`/api/nave-ai/threads/${tid}/messages`, { headers: authHeader(tok) }).then(r => r.json()),
   saveMessages:   (tid, msgs) => fetch(`/api/nave-ai/threads/${tid}/messages`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: msgs }) }),
 };
 
@@ -77,7 +77,10 @@ const md = {
   li: ({ children }) => <li style={{ marginBottom: '0.4rem', lineHeight: 1.75, fontSize: '15px' }}>{children}</li>,
   hr: () => <hr style={{ border: 'none', borderTop: '1px solid rgba(255,255,255,0.1)', margin: '1.4rem 0' }} />,
   blockquote: ({ children }) => <blockquote style={{ borderRight: '3px solid rgba(253,211,36,0.5)', paddingRight: '1rem', margin: '1rem 0', color: 'rgba(255,255,255,0.65)', fontStyle: 'italic' }}>{children}</blockquote>,
-  a: ({ href, children }) => <a href={href} target="_blank" rel="noopener noreferrer" style={{ color: 'rgb(245,193,24)', textDecoration: 'underline' }}>{children}</a>,
+  a: ({ href, children }) => {
+    const isInternal = href && (href.startsWith('/') || href.startsWith(window.location.origin));
+    return <a href={href} target={isInternal ? undefined : '_blank'} rel={isInternal ? undefined : 'noopener noreferrer'} style={{ color: 'rgb(245,193,24)', textDecoration: 'underline' }}>{children}</a>;
+  },
   table: ({ children }) => (
     <div style={{ overflowX: 'auto', marginBottom: '1.2rem', borderRadius: 10, border: '1px solid rgba(255,255,255,0.1)' }}>
       <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.93rem', direction: 'rtl' }}>{children}</table>
@@ -106,11 +109,11 @@ const md = {
 
 // ─── Parse lesson tags from AI response ──────────────────────
 function parseLessonTags(content) {
-  const lessonRegex = /\[lesson:([^\]]+)\]/g;
+  const lessonRegex = /\[lesson:([^\]|]+)(?:\|([^\]]+))?\]/g;
   const lessons = [];
   let match;
   while ((match = lessonRegex.exec(content)) !== null) {
-    lessons.push(match[1].trim());
+    lessons.push({ title: match[1].trim(), url: match[2]?.trim() || null });
   }
   const cleanContent = content.replace(/\[lesson:[^\]]+\]/g, '').trim();
   return { cleanContent, lessons };
@@ -153,15 +156,15 @@ function ChatMessage({ msg, onCopy, onRetry }) {
           )}
           {lessons.length > 0 && (
             <div className="flex flex-wrap gap-2 mt-1 mb-1" dir="rtl">
-              {lessons.map((title, i) => (
+              {lessons.map((lesson, i) => (
                 <a
                   key={i}
-                  href={`/training?search=${encodeURIComponent(title)}`}
+                  href={lesson.url || undefined}
+                  onClick={!lesson.url ? (e) => e.preventDefault() : undefined}
                   className="flex items-center gap-1.5 px-3 py-1.5 text-sm transition-colors hover:bg-white/15"
-                  style={{ borderRadius: 'var(--radius)' }}
-                  style={{ background: 'rgba(255,255,255,0.08)', color: 'rgba(255,255,255,0.75)', border: '1px solid rgba(255,255,255,0.12)', textDecoration: 'none' }}
+                  style={{ borderRadius: 'var(--radius)', background: 'rgba(255,255,255,0.08)', color: 'rgba(255,255,255,0.75)', border: '1px solid rgba(255,255,255,0.12)', textDecoration: 'none', cursor: lesson.url ? 'pointer' : 'default' }}
                 >
-                  📚 {title}
+                  📚 {lesson.title}
                 </a>
               ))}
             </div>
@@ -267,7 +270,8 @@ export default function NaveAI() {
     setCurrentId(s.id);
     setMessages([]);
     setAtBottom(true);
-    const msgs = await api.messages(s.id).catch(() => []);
+    const tok = await getToken().catch(() => null);
+    const msgs = await api.messages(s.id, tok).catch(() => []);
     setMessages(Array.isArray(msgs) ? msgs : []);
     setTimeout(() => inputRef.current?.focus(), 50);
   }
@@ -409,6 +413,7 @@ export default function NaveAI() {
     } finally {
       setLoading(false);
       setAbortCtrl(null);
+      setTimeout(() => inputRef.current?.focus(), 50);
       // Save assistant message only if fetch succeeded and stream produced content
       if (fetchOk && threadId && accumulated && accumulated !== '__NETWORK_ERROR__') {
         api.saveMessages(threadId, [{ role: 'assistant', content: accumulated }]).catch(() => {});
@@ -740,7 +745,7 @@ export default function NaveAI() {
             <div
               ref={scrollAreaRef}
               onScroll={handleScroll}
-              className="flex-1 overflow-y-auto px-5 py-6"
+              className="flex-1 min-h-0 overflow-y-auto px-5 py-6"
               style={{ scrollbarWidth: 'thin', scrollbarColor: 'rgba(255,255,255,0.08) transparent' }}
             >
               <div className="max-w-[800px] mx-auto w-full">

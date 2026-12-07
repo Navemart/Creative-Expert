@@ -49,6 +49,7 @@ export default function TrainingModule() {
   const [loading,    setLoading]    = useState(true);
   const [nextModule, setNextModule] = useState(null);
   const [editModal,       setEditModal]       = useState(null);
+  const [confirmDialog,   setConfirmDialog]   = useState(null); // { message, onConfirm }
   const [emptySections,   setEmptySections]   = useState([]); // קטגוריות ריקות (לפני שגוררים לתוכן)
   const [posiSubmission, setPosiSubmission] = useState(null);
   const [posiQuest,      setPosiQuest]      = useState(null);
@@ -124,10 +125,14 @@ export default function TrainingModule() {
     setLessons(prev => prev.map(l => l.id === lesson.id ? { ...l, is_draft: newVal } : l));
   }
 
-  async function deleteLesson(id) {
-    if (!window.confirm('למחוק את השיעור לצמיתות?')) return;
-    await supabase.from('training_lessons').delete().eq('id', id);
-    await reloadLessons();
+  function deleteLesson(id) {
+    setConfirmDialog({
+      message: 'למחוק את השיעור לצמיתות?',
+      onConfirm: async () => {
+        await supabase.from('training_lessons').delete().eq('id', id);
+        await reloadLessons();
+      },
+    });
   }
 
   async function duplicateLesson(lesson) {
@@ -237,14 +242,18 @@ export default function TrainingModule() {
     await reloadLessons();
   }
 
-  async function deleteSection(sectionName) {
+  function deleteSection(sectionName) {
     const count = lessons.filter(l => l.section_title === sectionName).length;
-    const msg = `למחוק את הפרק "${sectionName}"?\n\n${count} שיעורים יועברו ל"ללא פרק".\n\nהשיעורים עצמם לא יימחקו.`;
-    if (!window.confirm(msg)) return;
-    await supabase.from('training_lessons')
-      .update({ section_title: null })
-      .eq('module_key', moduleKey).eq('section_title', sectionName);
-    await reloadLessons();
+    const message = `למחוק את הפרק "${sectionName}"?\n${count} שיעורים יועברו ל"ללא פרק".\nהשיעורים עצמם לא יימחקו.`;
+    setConfirmDialog({
+      message,
+      onConfirm: async () => {
+        await supabase.from('training_lessons')
+          .update({ section_title: null })
+          .eq('module_key', moduleKey).eq('section_title', sectionName);
+        await reloadLessons();
+      },
+    });
   }
 
   function addSection(name) {
@@ -372,6 +381,28 @@ export default function TrainingModule() {
             setEditModal(null);
           }}
         />
+      )}
+
+      {confirmDialog && (
+        <ModalPortal>
+          <div style={{ position: 'fixed', inset: 0, zIndex: 1000, background: 'rgba(0,0,0,0.6)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+            onClick={() => setConfirmDialog(null)}>
+            <div style={{ background: '#1a1a2e', border: '1px solid rgba(255,255,255,0.12)', borderRadius: 12, padding: '28px 32px', maxWidth: 380, width: '90%', direction: 'rtl' }}
+              onClick={e => e.stopPropagation()}>
+              <p style={{ color: 'white', fontSize: 15, lineHeight: 1.6, whiteSpace: 'pre-line', marginBottom: 24 }}>{confirmDialog.message}</p>
+              <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
+                <button onClick={() => setConfirmDialog(null)}
+                  style={{ padding: '8px 18px', borderRadius: 8, border: '1px solid rgba(255,255,255,0.15)', background: 'transparent', color: 'rgba(255,255,255,0.5)', cursor: 'pointer', fontSize: 14 }}>
+                  ביטול
+                </button>
+                <button onClick={async () => { const fn = confirmDialog.onConfirm; setConfirmDialog(null); await fn(); }}
+                  style={{ padding: '8px 18px', borderRadius: 8, border: 'none', background: '#e53e3e', color: 'white', cursor: 'pointer', fontSize: 14, fontWeight: 600 }}>
+                  מחק
+                </button>
+              </div>
+            </div>
+          </div>
+        </ModalPortal>
       )}
     </div>
   );

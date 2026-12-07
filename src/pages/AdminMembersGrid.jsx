@@ -462,7 +462,9 @@ export default function AdminMembersGrid() {
     Promise.all([
       supabase.from('sunday_wins').select('id', { count: 'exact', head: true }).is('slack_posted_at', null).not('slack_failed_at', 'is', null),
       supabase.from('deals').select('id', { count: 'exact', head: true }).is('slack_posted_at', null).not('slack_failed_at', 'is', null),
-    ]).then(([wRes, dRes]) => setUnposted({ wins: wRes.count || 0, deals: dRes.count || 0 }));
+    ]).then(([wRes, dRes]) => {
+      setUnposted({ wins: wRes.error ? 0 : (wRes.count || 0), deals: dRes.error ? 0 : (dRes.count || 0) });
+    }).catch(() => {});
   }, [location.key]);
 
   // Best photo: Slack first (by email), fallback to Clerk image_url

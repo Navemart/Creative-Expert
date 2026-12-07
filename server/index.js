@@ -40,6 +40,7 @@ import naveAiRouter          from './routes/nave-ai.js';
 import newsRouter            from './routes/news.js';
 import skillsRouter          from './routes/skills.js';
 import posiRouter            from './routes/posi.js';
+import calculatorLeadsRouter from './routes/calculator-leads.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -47,7 +48,13 @@ const app = express();
 const PORT = process.env.PORT || 3001;
 
 app.use(cors({
-  origin: [process.env.APP_URL, 'http://localhost:5173', 'http://localhost:5174'].filter(Boolean),
+  origin: (origin, cb) => {
+    if (!origin) return cb(null, true);
+    if (/^http:\/\/localhost(:\d+)?$/.test(origin) || origin === process.env.APP_URL) {
+      return cb(null, true);
+    }
+    cb(new Error('Not allowed by CORS'));
+  },
 }));
 app.use(express.json({ limit: '20mb' }));
 
@@ -75,6 +82,7 @@ app.use('/api/nave-ai',       naveAiRouter);
 app.use('/api/news',          newsRouter);
 app.use('/api/skills',        skillsRouter);
 app.use('/api/posi',          posiRouter);
+app.use('/api/calculator-leads', calculatorLeadsRouter);
 
 // -----------------------------------------------------------------------------
 // In production, serve the built frontend from /dist so everything runs on one
@@ -95,8 +103,15 @@ if (process.env.SENTRY_DSN) {
 
 // Only listen when running locally (not on Vercel serverless)
 if (!process.env.VERCEL) {
-  app.listen(PORT, () => {
+  const server = app.listen(PORT, () => {
     console.log(`\n  API server listening on http://localhost:${PORT}\n`);
+  });
+  server.on('error', (err) => {
+    if (err.code === 'EADDRINUSE') {
+      console.warn(`[server] Port ${PORT} already in use — another instance is likely running.`);
+    } else {
+      throw err;
+    }
   });
 }
 
