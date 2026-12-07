@@ -219,4 +219,27 @@ React/Vite, Express, Supabase/Postgres, Clerk JWT, Anthropic SDK, SSE, Vercel. �
 | 35 | Success Standard | פחות Slack, פחות בלבול, חוויית ליווי איכותית |
 
 ---
+
+## 16. מעקב שלבי פיתוח
+
+עודכן לאחרונה: 2026-12-07
+
+| שלב | סטטוס | קובץ / הערה |
+|-----|--------|-------------|
+| Technical Audit | ✅ הושלם | `NAVE_AI_TECHNICAL_AUDIT.md` |
+| Phase 1 — Data Reliability | ✅ הושלם | `NAVE_AI_PHASE_1_REPORT.md` — 9 ממצאים תוקנו ב-`server/routes/nave-ai.js` |
+| Mentoring Intelligence | ✅ הושלם | `NAVE_AI_MENTORING_INTELLIGENCE_v0.2.md` — אושר בראיון 7.12.2026 |
+| Core Instructions | 📝 טיוטה מוכנה | `NAVE_AI_CORE_INSTRUCTIONS_v0.1.md` — לא מוטמע, ממתין לאישור מסכם |
+| Standards & Knowledge Architecture | 🔄 בעבודה | הגדרת שלבים עסקיים, תנאי מעבר וסטנדרטים — לא הושלם |
+| Implementation Plan | ⏸ טרם התחיל | `NAVE_AI_IMPLEMENTATION_PLAN.md` — שלב 6 ב-§15 |
+| Beta | 🔒 נעול | אסור לפתוח לתלמידים לפני אישור כל התלויות ב-§11 + §15 |
+
+### תלויות פתוחות לפני הטמעה
+- אישור מסכם ל-Core Instructions v0.1
+- השלמת מודל השלבים והסטנדרטים (Standards & Knowledge Architecture)
+- אימות מקורות ידע, מיפוי שדות ורפרנסים
+- בדיקת E2E חי עם server + API call אמיתי (נחסם ב-Phase 1.1)
+- הרשאות חברות פעילה, feature flag בצד שרת
+
+---
 **סוף מסמך.** אין לבצע פיתוח על בסיס הטיוטה ללא אישור. הצעות הנדסיות ושמות עבודה אינם החלטות מתודולוגיות חדשות.
