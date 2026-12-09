@@ -18,6 +18,20 @@ const BRAND_PERSONALITY  = ['ישיר', 'מקצועי', 'קליל', 'מצחיק'
 const FILE_CATEGORIES    = ['כללי', 'עליי והעסק', 'לקוחות', 'הצעות ושירותים', 'שיווק ומכירות', 'קול ומותג'];
 const ACCEPTED_TYPES     = '.pdf,.docx,.doc,.txt,.md,.csv,.rtf';
 
+// Columns the student may read from their own student_profiles row. The database grants SELECT on
+// these columns only (server/migrations/secure_student_profiles_columns.sql), so select('*') would
+// fail; admin-only fields (admin_notes, total_paid, member_status, …) are never read here.
+const PROFILE_FIELDS = [
+  'user_id', 'updated_at', 'first_name', 'last_name', 'business_name', 'website', 'instagram', 'bio',
+  'ctx_professional_roles', 'ctx_experience_years', 'ctx_business_description', 'ctx_specialization',
+  'ctx_unique_strengths', 'ctx_professional_approach', 'ctx_ideal_customer', 'ctx_customer_problems',
+  'ctx_desired_outcomes', 'ctx_buying_triggers', 'ctx_customer_beliefs', 'ctx_customer_objections',
+  'ctx_customer_language', 'ctx_bad_fit_customers', 'ctx_offers', 'ctx_marketing_channels', 'ctx_lead_sources',
+  'ctx_sales_process_desc', 'ctx_marketing_approach', 'ctx_sales_philosophy', 'ctx_common_sales_objections',
+  'ctx_brand_personality', 'ctx_brand_values', 'ctx_professional_beliefs', 'ctx_contrarian_opinions',
+  'ctx_personal_stories', 'ctx_writing_examples', 'ctx_voice_boundaries',
+].join(', ');
+
 // ── Tab definitions ──────────────────────────────────────────────
 const TABS = [
   {
@@ -446,7 +460,7 @@ export default function Settings() {
     const loadProfile = async () => {
       // Fetch most recently updated row for this user
       const { data: rows, error: loadErr } = await supabase
-        .from('student_profiles').select('*')
+        .from('student_profiles').select(PROFILE_FIELDS)
         .eq('user_id', userId)
         .order('updated_at', { ascending: false })
         .limit(1);
