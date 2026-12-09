@@ -47,10 +47,17 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
 const PORT = process.env.PORT || 3001;
 
+// Browser origins allowed to call the API. APP_URL is one address, but production is also served on
+// the custom domains; without them, same-origin POSTs from those domains (e.g. /api/auth/supabase-token)
+// were rejected with a 500, so the browser fell back to the anon key and RLS showed no data.
+const ALLOWED_ORIGINS = new Set(
+  [process.env.APP_URL, 'https://creative-expert.app', 'https://www.creative-expert.app'].filter(Boolean)
+);
+
 app.use(cors({
   origin: (origin, cb) => {
     if (!origin) return cb(null, true);
-    if (/^http:\/\/localhost(:\d+)?$/.test(origin) || origin === process.env.APP_URL) {
+    if (/^http:\/\/localhost(:\d+)?$/.test(origin) || ALLOWED_ORIGINS.has(origin)) {
       return cb(null, true);
     }
     cb(new Error('Not allowed by CORS'));
