@@ -258,7 +258,11 @@ router.post('/monthly', async (req, res) => {
 
   let error;
   if (existing_id) {
-    ({ error } = await db.from('monthly_submissions').update(safePayload).eq('id', existing_id));
+    // Service key bypasses RLS: the row must belong to the verified user, or nothing is updated
+    let updated;
+    ({ data: updated, error } = await db.from('monthly_submissions').update(safePayload)
+      .eq('id', existing_id).eq('user_id', user_id).select('id'));
+    if (!error && !updated?.length) return res.status(404).json({ error: 'הדיווח לא נמצא' });
   } else {
     ({ error } = await db.from('monthly_submissions').insert({ user_id, ...safePayload }));
   }
