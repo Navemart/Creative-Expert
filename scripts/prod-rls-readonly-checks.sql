@@ -11,6 +11,8 @@
 --  Q5  Realtime publication for monthly_submissions / quarterly_scorecards
 -- =============================================================================
 
+BEGIN READ ONLY;   -- the session cannot write anything, even by mistake
+
 SELECT 'Q1 is_admin' AS chk, pg_get_functiondef(p.oid) AS detail
   FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
  WHERE n.nspname = 'public' AND p.proname = 'is_admin'
@@ -42,3 +44,5 @@ SELECT 'Q5 realtime', tablename
   FROM pg_publication_tables
  WHERE pubname = 'supabase_realtime' AND tablename IN ('monthly_submissions', 'quarterly_scorecards')
 ORDER BY 1, 2;
+
+ROLLBACK;
