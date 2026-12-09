@@ -67,8 +67,19 @@ app.use('/api/content', contentRouter);
 app.use('/api/analytics', analyticsRouter);
 app.use('/api/slack', slackRouter);
 app.use('/api/transcriptions', transcriptionsRouter);
-app.use('/api/instagram',     instagramRouter);
-app.use('/api/facebook',      facebookRouter);
+// Meta (Instagram/Facebook Login) connection routes are DISABLED: the UI no longer uses them, they
+// trust ?userId= without authentication, and they read/write the access-token tables with the anon
+// key. They answer 410 unless META_CONNECT_ENABLED=true. Before re-enabling: verify the caller with
+// extractUserId (server/lib/clerkAuth.js) instead of ?userId=, switch both routers to sbService,
+// and keep facebook_connections / instagram_connections closed to anon and authenticated.
+if (process.env.META_CONNECT_ENABLED === 'true') {
+  app.use('/api/instagram',   instagramRouter);
+  app.use('/api/facebook',    facebookRouter);
+} else {
+  const metaDisabled = (req, res) => res.status(410).json({ error: 'Instagram/Facebook connection is disabled' });
+  app.use('/api/instagram',   metaDisabled);
+  app.use('/api/facebook',    metaDisabled);
+}
 app.use('/api/zoom',          zoomRouter);
 app.use('/api/auth',          authRouter);
 app.use('/api/admin',         adminRouter);
