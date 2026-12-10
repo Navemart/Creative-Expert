@@ -157,22 +157,22 @@ COMMIT;
 -- has_table_privilege / has_column_privilege include PUBLIC grants and role membership.
 SELECT * FROM (
   SELECT 'anon: tables with ANY privilege' AS chk,
-         coalesce(string_agg(c.relname, ',' ORDER BY c.relname), '(none)') AS detail
+         coalesce(string_agg(c.relname::text, ',' ORDER BY c.relname), '(none)') AS detail
     FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
    WHERE n.nspname = 'public' AND c.relkind IN ('r','p','v','m')
      AND (has_table_privilege('anon', c.oid, 'SELECT') OR has_table_privilege('anon', c.oid, 'INSERT')
        OR has_table_privilege('anon', c.oid, 'UPDATE') OR has_table_privilege('anon', c.oid, 'DELETE')
        OR has_any_column_privilege('anon', c.oid, 'SELECT'))
   UNION ALL
-  SELECT 'tables with RLS off', coalesce(string_agg(c.relname, ',' ORDER BY c.relname), '(none)')
+  SELECT 'tables with RLS off', coalesce(string_agg(c.relname::text, ',' ORDER BY c.relname), '(none)')
     FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
    WHERE n.nspname = 'public' AND c.relkind IN ('r','p') AND NOT c.relrowsecurity
   UNION ALL
-  SELECT 'policies with USING/CHECK true', coalesce(string_agg(tablename || '.' || policyname, ',' ORDER BY tablename), '(none)')
+  SELECT 'policies with USING/CHECK true', coalesce(string_agg(tablename::text || '.' || policyname::text, ',' ORDER BY tablename), '(none)')
     FROM pg_policies WHERE schemaname = 'public'
      AND (qual = 'true' OR with_check = 'true') AND NOT (cmd = 'SELECT' AND roles = '{authenticated}')
   UNION ALL
-  SELECT 'authenticated: TRUNCATE anywhere', coalesce(string_agg(c.relname, ','), '(none)')
+  SELECT 'authenticated: TRUNCATE anywhere', coalesce(string_agg(c.relname::text, ','), '(none)')
     FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
    WHERE n.nspname = 'public' AND c.relkind = 'r' AND has_table_privilege('authenticated', c.oid, 'TRUNCATE')
   UNION ALL
