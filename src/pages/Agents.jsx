@@ -4,9 +4,14 @@ import { useTrackPage } from '../hooks/useTrack.js';
 import { supabase } from '../lib/supabase.js';
 import { useIsAdmin } from '../hooks/useIsAdmin.js';
 import {
+
   Search, ExternalLink, ChevronDown, ChevronUp,
   Plus, Edit2, Trash2, X, Settings2, Pencil, Check,
 } from 'lucide-react';
+
+// Columns the page needs. system_prompt (the agent's instructions) is not read in the browser: the
+// database grants students SELECT on these columns only (release 2), so select('*') would fail.
+const GPT_TOOL_FIELDS = 'id, name, tm, description, url, category, category_label, sort_order, created_at';
 
 // ─── ברירות מחדל — מוזרעות אוטומטית אם הטבלה ריקה ─────────────────────────
 const DEFAULT_TOOLS = [
@@ -265,7 +270,7 @@ export default function Agents() {
   useEffect(() => {
     async function load() {
       const { data, error } = await supabase
-        .from('gpt_tools').select('*').order('sort_order');
+        .from('gpt_tools').select(GPT_TOOL_FIELDS).order('sort_order');
       if (error) { setLoading(false); return; }
 
       if (data?.length) {
@@ -274,7 +279,7 @@ export default function Agents() {
       } else {
         // טבלה ריקה — הזרע ברירות מחדל אוטומטית (פעם ראשונה)
         const { data: seeded } = await supabase
-          .from('gpt_tools').insert(DEFAULT_TOOLS).select();
+          .from('gpt_tools').insert(DEFAULT_TOOLS).select(GPT_TOOL_FIELDS);
         setTools(seeded || []);
       }
       setLoading(false);
@@ -322,7 +327,7 @@ export default function Agents() {
       const { data, error } = await supabase
         .from('gpt_tools')
         .insert({ ...payload, sort_order: tools.filter(t => t.category === form.category).length })
-        .select().single();
+        .select(GPT_TOOL_FIELDS).single();
       if (error) console.error('[insert]', error.message);
       else if (data) setTools(prev => [...prev, data]);
     }
