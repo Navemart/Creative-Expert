@@ -597,6 +597,15 @@ router.post('/chat', chatRateLimit, async (req, res) => {
     return res.status(400).json({ error: 'messages required' });
   }
 
+  // Security fix only: a conversation (threadId) must belong to the caller BEFORE the model runs,
+  // not only before the reply is logged. Someone else's thread → 403, no model call.
+  if (req.body.threadId) {
+    const { data: ownThread, error: ownErr } = await supabase
+      .from('ai_threads').select('user_id').eq('id', req.body.threadId).maybeSingle();
+    if (ownErr) return res.status(500).json({ error: 'thread check failed' });
+    if (!ownThread || ownThread.user_id !== userId) return res.status(403).json({ error: 'Forbidden' });
+  }
+
   // Fetch agent system prompt from gpt_tools table
   let agentSystemPrompt = '';
   let agentName = 'NaveAI';

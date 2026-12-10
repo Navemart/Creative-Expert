@@ -12,7 +12,10 @@ function isOwnApi(input) {
     const raw = typeof input === 'string' ? input : input instanceof URL ? input.href : input?.url;
     if (!raw) return false;
     const url = new URL(raw, window.location.origin);
-    return url.origin === window.location.origin && url.pathname.startsWith('/api/');
+    // NaveAI pages set their own Authorization headers; they are left exactly as they are (NaveAI is
+    // paused and its message-saving flow relies on its current headers).
+    return url.origin === window.location.origin && url.pathname.startsWith('/api/')
+      && !url.pathname.startsWith('/api/nave-ai/');
   } catch {
     return false;
   }
