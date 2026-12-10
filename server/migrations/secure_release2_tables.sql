@@ -47,6 +47,21 @@ BEGIN
   IF missing IS NOT NULL THEN
     RAISE EXCEPTION 'tables missing: % — aborting', missing;
   END IF;
+  -- The server (service key) must keep full access: every table here must be readable by service_role.
+  SELECT string_agg(t, ',') INTO missing FROM unnest(ARRAY[
+    'training_lessons','training_modules','lesson_resources','content_library','gpt_tools','ai_documents',
+    'ai_threads','ai_messages','agent_skills','news_items','dashboard_labels','roadmap_phases','roadmap_weeks',
+    'roadmap_tasks','posi_questionnaires','posi_questions','diagnosis_content','expertise_engine_config',
+    'clients','projects','leads','tasks','routine_tasks','routine_completions','lesson_completions',
+    'roadmap_completions','quarterly_scorecards','deals','sunday_wins','members','transcriptions',
+    'monthly_reports','user_events','student_checkins','traffic_light_status','traffic_light_cadence',
+    'recording_favorites','zoom_meta','zoom_upcoming_cache','instagram_profiles','instagram_history',
+    'pipeline_leads','rank_upgrade_requests','module_access','posi_submissions','diagnosis_results',
+    'expertise_audit_submissions']) AS t
+   WHERE NOT has_table_privilege('service_role', ('public.' || t)::regclass, 'SELECT,INSERT,UPDATE,DELETE');
+  IF missing IS NOT NULL THEN
+    RAISE EXCEPTION 'service_role lacks privileges on: % — aborting (the server would break)', missing;
+  END IF;
   IF EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public'
               AND tablename IN ('student_profiles','monthly_submissions') AND policyname = 'Allow all') THEN
     RAISE EXCEPTION 'earlier migrations not applied (Allow all on student_profiles/monthly_submissions) — aborting';
