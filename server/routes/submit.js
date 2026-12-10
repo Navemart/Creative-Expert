@@ -11,6 +11,7 @@
 import express from 'express';
 import { sbService } from '../lib/supabase.js';
 import { extractUserId } from '../lib/clerkAuth.js';
+import { requireAdmin } from '../middleware/requireAdmin.js';
 
 const router = express.Router();
 
@@ -169,7 +170,7 @@ router.post('/deal', async (req, res) => {
 });
 
 // ── POST /api/submit/deal/:id/post-slack (manual admin retry) ───
-router.post('/deal/:id/post-slack', async (req, res) => {
+router.post('/deal/:id/post-slack', requireAdmin, async (req, res) => {
   const { id } = req.params;
 
   const { data: deal, error } = await db.from('deals').select('*').eq('id', id).single();
@@ -197,7 +198,7 @@ router.post('/deal/:id/post-slack', async (req, res) => {
 });
 
 // ── POST /api/submit/wins/:id/post-slack (manual admin retry) ───
-router.post('/wins/:id/post-slack', async (req, res) => {
+router.post('/wins/:id/post-slack', requireAdmin, async (req, res) => {
   const { id } = req.params;
 
   const { data: w, error } = await db.from('sunday_wins').select('*').eq('id', id).single();
@@ -241,7 +242,13 @@ const MONTHLY_ALLOWED_FIELDS = [
   'nps', 'program_feedback',
   'wins', 'focus', 'blocker', 'notes',
   'rank', 'next_rank', 'pending_upgrade',
-  'status', 'reviewed_at', 'reviewer_notes',
+  // Not accepted from students: 'status', 'reviewed_at', 'reviewer_notes' (admin review fields).
+];
+
+// Fields a student may send for a rank-upgrade request. user_id and status are always set by the server.
+const UPGRADE_ALLOWED_FIELDS = [
+  'first_name', 'current_rank', 'proposed_rank',
+  'month_1', 'month_1_income', 'month_2', 'month_2_income', 'avg_income',
 ];
 
 // ── POST /api/submit/monthly ─────────────────────────────────────
@@ -272,8 +279,14 @@ router.post('/monthly', async (req, res) => {
     return res.status(500).json({ error: 'שגיאה בשמירה: ' + error.message });
   }
 
-  if (pending_upgrade) {
-    await db.from('rank_upgrade_requests').insert({ ...pending_upgrade, status: 'pending' }).catch(() => {});
+  if (pending_upgrade && typeof pending_upgrade === 'object') {
+    // Only the allowed fields, always for the verified user: a request can't be filed for someone else.
+    const upgrade = Object.fromEntries(
+      Object.entries(pending_upgrade).filter(([k]) => UPGRADE_ALLOWED_FIELDS.includes(k))
+    );
+    const { error: upErr } = await db.from('rank_upgrade_requests')
+      .insert({ ...upgrade, user_id: verifiedUserId, status: 'pending' });
+    if (upErr) console.error('[submit/monthly] rank upgrade request error:', upErr.message);
   }
 
   res.json({ ok: true });

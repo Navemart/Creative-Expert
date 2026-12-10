@@ -597,6 +597,15 @@ router.post('/chat', chatRateLimit, async (req, res) => {
     return res.status(400).json({ error: 'messages required' });
   }
 
+  // Security fix only: a conversation (threadId) must belong to the caller BEFORE the model runs,
+  // not only before the reply is logged. Someone else's thread → 403, no model call.
+  if (req.body.threadId) {
+    const { data: ownThread, error: ownErr } = await supabase
+      .from('ai_threads').select('user_id').eq('id', req.body.threadId).maybeSingle();
+    if (ownErr) return res.status(500).json({ error: 'thread check failed' });
+    if (!ownThread || ownThread.user_id !== userId) return res.status(403).json({ error: 'Forbidden' });
+  }
+
   // Fetch agent system prompt from gpt_tools table
   let agentSystemPrompt = '';
   let agentName = 'NaveAI';
@@ -926,7 +935,9 @@ router.post('/threads/:id/messages', async (req, res) => {
 });
 
 // GET /api/nave-ai/agents — return agents (hardcoded + gpt_tools)
-router.get('/agents', async (_req, res) => {
+router.get('/agents', async (req, res) => {
+  // Security fix only (signed-in users): the agent list is not public.
+  if (!(await extractUserId(req))) return res.status(401).json({ error: 'Unauthorized' });
   const { data, error } = await supabase
     .from('gpt_tools')
     .select('id, name, description, category, category_label, sort_order')

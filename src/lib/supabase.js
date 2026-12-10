@@ -1,4 +1,15 @@
 import { createClient } from '@supabase/supabase-js';
+import * as Sentry from '@sentry/react';
+
+// A signed-in user who cannot get a token is a fault, not a reason to fall back to the anon key
+// (that fallback once made production pages look empty instead of failing loudly). It is logged,
+// sent to Sentry when configured, and the request fails with an error the page can show.
+function authFailure(reason) {
+  const err = new Error(`Supabase token unavailable for a signed-in user: ${reason}`);
+  console.error('[supabase]', err.message);
+  try { Sentry.captureException(err); } catch { /* Sentry not initialised */ }
+  return err;
+}
 
 const supabaseUrl     = import.meta.env.VITE_SUPABASE_URL;
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
@@ -62,17 +73,18 @@ async function getSupabaseToken() {
           return _cachedToken;
         }
         clerkToken = await window.Clerk?.session?.getToken();
-      } catch {
+      } catch (e) {
+        if (uid) throw authFailure(`Clerk getToken failed (${e?.message || e})`);
         return null;
       }
-      if (!clerkToken) { clearToken(); return null; }
+      if (!clerkToken) { clearToken(); throw authFailure('Clerk returned no session token'); }
 
       // Step 2: exchange for a Supabase JWT via our own server
       const res = await fetch('/api/auth/supabase-token', {
         method:  'POST',
         headers: { 'Authorization': `Bearer ${clerkToken}` },
       });
-      if (!res.ok) return null;
+      if (!res.ok) throw authFailure(`/api/auth/supabase-token answered ${res.status}`);
 
       const { token } = await res.json();
       // Store only if the same user is still signed in after the round-trip
@@ -82,8 +94,9 @@ async function getSupabaseToken() {
         _tokenExpires = Date.now() + 3_600_000;   // 1 hour
         return token;
       }
-    } catch {
-      // server not reachable → anon fallback
+    } catch (e) {
+      // Signed out → anon key (public pages). Signed in → the failure is reported and the request fails.
+      if (currentClerkUserId()) throw e?.message?.startsWith('Supabase token unavailable') ? e : authFailure(e?.message || String(e));
     }
     return null;
   })().finally(() => {
@@ -95,7 +108,8 @@ async function getSupabaseToken() {
 }
 
 // `accessToken`: supabase-js sends this token on REST requests and also uses it for the
-// Realtime socket (refreshed on each heartbeat). When it returns null, the anon key is used.
+// Realtime socket (refreshed on each heartbeat). It returns null only when nobody is signed in
+// (then the anon key is used); for a signed-in user a token failure throws, so the query fails.
 // With this option supabase.auth is disabled — the app authenticates through Clerk only.
 export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
   accessToken: getSupabaseToken,

@@ -7,7 +7,7 @@ const router = express.Router();
 const db = () => sbService();
 
 // GET /api/pipeline
-router.get('/', async (req, res) => {
+router.get('/', requireAdmin, async (req, res) => {
   const { data, error } = await db().from('pipeline_leads').select('*').order('created_at', { ascending: true });
   if (error) return res.status(500).json({ error: error.message });
   res.json(data);

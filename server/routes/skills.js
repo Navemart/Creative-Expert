@@ -1,6 +1,6 @@
 import express from 'express';
 import multer from 'multer';
-import { requireAdmin } from '../middleware/requireAdmin.js';
+import { requireAdmin, requireUser, isAdmin } from '../middleware/requireAdmin.js';
 import { sbService } from '../lib/supabase.js';
 
 const router = express.Router();
@@ -21,7 +21,7 @@ router.post('/upload', requireAdmin, upload.single('file'), async (req, res) => 
 });
 
 // GET /api/skills — פורסמו בלבד
-router.get('/', async (_req, res) => {
+router.get('/', requireUser, async (_req, res) => {
   const { data, error } = await db
     .from('agent_skills')
     .select('id, title, description, author, tags, file_url, featured, download_count, created_at')
@@ -33,7 +33,7 @@ router.get('/', async (_req, res) => {
 });
 
 // GET /api/skills/all — לאדמין (כולל unpublished)
-router.get('/all', async (_req, res) => {
+router.get('/all', requireAdmin, async (_req, res) => {
   const { data, error } = await db
     .from('agent_skills')
     .select('*')
@@ -44,13 +44,14 @@ router.get('/all', async (_req, res) => {
 });
 
 // GET /api/skills/:id/download — proxy שמכריח הורדה
-router.get('/:id/download', async (req, res) => {
+router.get('/:id/download', requireUser, async (req, res) => {
   const { data: skill, error } = await db
     .from('agent_skills')
-    .select('file_url, title')
+    .select('file_url, title, published')
     .eq('id', req.params.id)
     .single();
   if (error || !skill?.file_url) return res.status(404).json({ error: 'קובץ לא נמצא' });
+  if (!skill.published && !(await isAdmin(req))) return res.status(404).json({ error: 'קובץ לא נמצא' });
 
   try {
     const response = await fetch(skill.file_url);
@@ -67,13 +68,15 @@ router.get('/:id/download', async (req, res) => {
 });
 
 // GET /api/skills/:id
-router.get('/:id', async (req, res) => {
+router.get('/:id', requireUser, async (req, res) => {
   const { data, error } = await db
     .from('agent_skills')
     .select('*')
     .eq('id', req.params.id)
     .single();
   if (error) return res.status(404).json({ error: error.message });
+  // Students see published skills only; unpublished drafts are for the admin.
+  if (!data.published && !(await isAdmin(req))) return res.status(404).json({ error: 'not found' });
   res.json(data);
 });
 

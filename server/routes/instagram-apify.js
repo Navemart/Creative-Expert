@@ -1,7 +1,10 @@
 import express from 'express';
 import { sbService } from '../lib/supabase.js';
+import { requireAdmin } from '../middleware/requireAdmin.js';
 
 const router = express.Router();
+// Student routes below are admin-only: no page calls them, and connect/refresh start paid Apify runs.
+// The daily refresh runs from /api/cron/instagram-refresh (CRON_SECRET) through dailyRefreshAll().
 
 const supabase = sbService();
 
@@ -93,20 +96,34 @@ function computePostStats(posts) {
 }
 
 // ── GET /api/instagram-apify/proxy-image?url=xxx ────────────────
+// Image proxy for Instagram CDN pictures. No login (it is meant for <img src>), so it is locked to
+// the Instagram/Facebook CDN over https: no other host, no redirects (a redirect could lead to an
+// internal address), images only, max 8 MB.
+const PROXY_ALLOWED_HOST = /(^|\.)(cdninstagram\.com|fbcdn\.net)$/i;
+const PROXY_MAX_BYTES = 8 * 1024 * 1024;
 router.get('/proxy-image', async (req, res) => {
-  const { url } = req.query;
-  if (!url) return res.status(400).end();
+  let target;
+  try { target = new URL(String(req.query.url || '')); } catch { return res.status(400).end(); }
+  if (target.protocol !== 'https:' || !PROXY_ALLOWED_HOST.test(target.hostname) || target.port || target.username) {
+    return res.status(400).end();
+  }
   try {
-    const r = await fetch(url, {
+    const r = await fetch(target, {
+      redirect: 'manual',
       headers: {
         'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
         'Referer': 'https://www.instagram.com/',
       },
     });
+    if (r.status >= 300 && r.status < 400) return res.status(502).end();
     if (!r.ok) return res.status(r.status).end();
-    res.set('Content-Type', r.headers.get('content-type') || 'image/jpeg');
-    res.set('Cache-Control', 'public, max-age=86400');
+    const type = r.headers.get('content-type') || '';
+    if (!/^image\//i.test(type)) return res.status(415).end();
+    if (Number(r.headers.get('content-length') || 0) > PROXY_MAX_BYTES) return res.status(413).end();
     const buf = await r.arrayBuffer();
+    if (buf.byteLength > PROXY_MAX_BYTES) return res.status(413).end();
+    res.set('Content-Type', type);
+    res.set('Cache-Control', 'public, max-age=86400');
     res.send(Buffer.from(buf));
   } catch(e) {
     res.status(500).end();
@@ -114,7 +131,7 @@ router.get('/proxy-image', async (req, res) => {
 });
 
 // ── GET /api/instagram-apify/profile?userId=xxx ──────────────────
-router.get('/profile', async (req, res) => {
+router.get('/profile', requireAdmin, async (req, res) => {
   const { userId } = req.query;
   if (!userId) return res.status(400).json({ error: 'missing userId' });
 
@@ -130,7 +147,7 @@ router.get('/profile', async (req, res) => {
 
 // ── POST /api/instagram-apify/connect ────────────────────────────
 // body: { userId, username }
-router.post('/connect', async (req, res) => {
+router.post('/connect', requireAdmin, async (req, res) => {
   const { userId, username } = req.body;
   if (!userId || !username) return res.status(400).json({ error: 'missing fields' });
 
@@ -182,7 +199,7 @@ router.post('/connect', async (req, res) => {
 
 // ── POST /api/instagram-apify/refresh ────────────────────────────
 // body: { userId }
-router.post('/refresh', async (req, res) => {
+router.post('/refresh', requireAdmin, async (req, res) => {
   const { userId } = req.body;
   if (!userId) return res.status(400).json({ error: 'missing userId' });
 
@@ -240,7 +257,7 @@ router.post('/refresh', async (req, res) => {
 });
 
 // ── GET /api/instagram-apify/history?userId=xxx ──────────────────
-router.get('/history', async (req, res) => {
+router.get('/history', requireAdmin, async (req, res) => {
   const { userId } = req.query;
   if (!userId) return res.status(400).json({ error: 'missing userId' });
   const { data } = await supabase
@@ -252,7 +269,7 @@ router.get('/history', async (req, res) => {
 });
 
 // ── DELETE /api/instagram-apify/disconnect ───────────────────────
-router.delete('/disconnect', async (req, res) => {
+router.delete('/disconnect', requireAdmin, async (req, res) => {
   const { userId } = req.body;
   if (!userId) return res.status(400).json({ error: 'missing userId' });
   await supabase.from('instagram_profiles').delete().eq('user_id', userId);

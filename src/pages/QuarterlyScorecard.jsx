@@ -1,16 +1,12 @@
 import ModalPortal from '../components/ModalPortal.jsx';
 import { useState, useEffect } from 'react';
 import { useUser } from '@clerk/clerk-react';
-import { createClient } from '@supabase/supabase-js';
+import { supabase } from '../lib/supabase.js';
 import {
   LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer,
 } from 'recharts';
 import { Plus, X, ChevronLeft, ChevronRight, Check } from 'lucide-react';
 
-const supabase = createClient(
-  import.meta.env.VITE_SUPABASE_URL,
-  import.meta.env.VITE_SUPABASE_ANON_KEY,
-);
 
 // ── Constants ─────────────────────────────────────────────────
 const EFFORT_METRICS = [

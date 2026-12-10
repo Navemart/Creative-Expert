@@ -106,7 +106,7 @@ function CategoryBadge({ uuid, category, isAdmin, userId, onMetaUpdate }) {
       const token = await getToken().catch(() => null);
       const r = await fetch('/api/zoom/meta', {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}`, 'x-user-id': userId || '' },
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({ uuid, category: cat }),
       });
       const d = await r.json();
@@ -245,7 +245,7 @@ function RecordingRow({ meeting, metaData = {}, onMetaUpdate, onDelete, isAdmin,
       const token = await getToken().catch(() => null);
       const r = await fetch('/api/zoom/meta', {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}`, 'x-user-id': userId || '' },
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({ uuid: meeting.uuid, attachments: updated, playbook_url: null }),
       });
       const d = await r.json();
@@ -280,7 +280,7 @@ function RecordingRow({ meeting, metaData = {}, onMetaUpdate, onDelete, isAdmin,
       const token = await getToken().catch(() => null);
       const r = await fetch('/api/zoom/meta', {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}`, 'x-user-id': userId || '' },
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({ uuid: meeting.uuid, custom_title: inputVal.trim() || null }),
       });
       const d = await r.json();
@@ -526,7 +526,7 @@ export default function ZoomRecordings() {
     try {
       const token = await getToken().catch(() => null);
       const r = await fetch(`/api/zoom/recordings/${uuid}`, {
-        method: 'DELETE', headers: { Authorization: `Bearer ${token}`, 'x-user-id': user?.id || '' },
+        method: 'DELETE', headers: { Authorization: `Bearer ${token}` },
       });
       const d = await r.json();
       if (d.ok) setMeetings(prev => prev.filter(m => m.uuid !== uuid));

@@ -1,10 +1,11 @@
 import express from 'express';
 import { sbService as supabase } from '../lib/supabase.js';
+import { requireAdmin } from '../middleware/requireAdmin.js';
 
 const router = express.Router();
 
 // GET /api/traffic-lights
-router.get('/', async (req, res) => {
+router.get('/', requireAdmin, async (req, res) => {
   const clerkKey = process.env.CLERK_SECRET_KEY;
   if (!clerkKey) return res.status(500).json({ error: 'CLERK_SECRET_KEY not configured' });
 
@@ -80,7 +81,7 @@ router.get('/', async (req, res) => {
 });
 
 // PUT /api/traffic-lights/:userId
-router.put('/:userId', async (req, res) => {
+router.put('/:userId', requireAdmin, async (req, res) => {
   const { userId } = req.params;
   const { status }  = req.body;
   if (!['green','orange','red'].includes(status)) {

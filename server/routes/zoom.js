@@ -3,6 +3,7 @@ import { readFileSync, existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { sbService } from '../lib/supabase.js';
+import { requireAdmin, requireUser } from '../middleware/requireAdmin.js';
 
 const router  = express.Router();
 const __dir   = dirname(fileURLToPath(import.meta.url));
@@ -129,7 +130,7 @@ async function fetchMonthRecordings(token, userId, from, to) {
 }
 
 // ── GET /api/zoom/recordings ─────────────────────────────────
-router.get('/recordings', async (req, res) => {
+router.get('/recordings', requireUser, async (req, res) => {
   try {
     const token  = await getZoomToken();
     const userId = getZoomUser();
@@ -183,17 +184,12 @@ router.get('/recordings', async (req, res) => {
 });
 
 // ── GET /api/zoom/meta ───────────────────────────────────────
-router.get('/meta', async (req, res) => {
+router.get('/meta', requireUser, async (req, res) => {
   res.json(await readMeta());
 });
 
 // ── PUT /api/zoom/meta ───────────────────────────────────────
-router.put('/meta', async (req, res) => {
-  const adminId = process.env.ADMIN_USER_ID;
-  const requestUserId = req.headers['x-user-id'] || req.headers['x-admin-id'];
-  if (!adminId || requestUserId !== adminId) {
-    return res.status(403).json({ error: 'Forbidden' });
-  }
+router.put('/meta', requireAdmin, async (req, res) => {
 
   const { uuid, custom_title, playbook_url, attachments, category } = req.body;
   if (!uuid) return res.status(400).json({ error: 'uuid required' });
@@ -210,10 +206,9 @@ router.put('/meta', async (req, res) => {
 
 // ── GET /api/zoom/favorites ──────────────────────────────────
 // Returns the list of starred recording UUIDs for the requesting user.
-// Header: x-user-id (Clerk user ID)
-router.get('/favorites', async (req, res) => {
-  const userId = req.headers['x-user-id'];
-  if (!userId) return res.status(400).json({ error: 'x-user-id header required' });
+// The user is the verified token user (an x-user-id header is ignored).
+router.get('/favorites', requireUser, async (req, res) => {
+  const userId = req.userId;
 
   const { data, error } = await supabase
     .from('recording_favorites')
@@ -227,10 +222,9 @@ router.get('/favorites', async (req, res) => {
 // ── POST /api/zoom/favorites ─────────────────────────────────
 // Add a recording to the user's favorites.
 // Body: { uuid }
-router.post('/favorites', async (req, res) => {
-  const userId = req.headers['x-user-id'];
+router.post('/favorites', requireUser, async (req, res) => {
+  const userId = req.userId;
   const { uuid } = req.body;
-  if (!userId) return res.status(400).json({ error: 'x-user-id header required' });
   if (!uuid)   return res.status(400).json({ error: 'uuid required' });
 
   const { error } = await supabase
@@ -243,10 +237,9 @@ router.post('/favorites', async (req, res) => {
 
 // ── DELETE /api/zoom/favorites/:uuid ────────────────────────
 // Remove a recording from the user's favorites.
-router.delete('/favorites/:uuid', async (req, res) => {
-  const userId = req.headers['x-user-id'];
+router.delete('/favorites/:uuid', requireUser, async (req, res) => {
+  const userId = req.userId;
   const { uuid } = req.params;
-  if (!userId) return res.status(400).json({ error: 'x-user-id header required' });
 
   const { error } = await supabase
     .from('recording_favorites')
@@ -348,7 +341,7 @@ async function findNotionSummaryForRecording(recordingDate, topicKeyword) {
 // 2. Try Notion — search for matching meeting note by date + topic
 // 3. Cache and return
 // Body: { uuid, start_time, topic }
-router.post('/ai-summary', async (req, res) => {
+router.post('/ai-summary', requireUser, async (req, res) => {
   const { uuid, start_time, topic } = req.body;
   if (!uuid) return res.status(400).json({ error: 'uuid required' });
 
@@ -470,12 +463,7 @@ export async function syncAllNotionSummaries() {
 // ── DELETE /api/zoom/recordings/:uuid ───────────────────────
 // Admin-only: hides a recording from the list (sets hidden: true in meta).
 // Does NOT delete from Zoom — can be restored by removing the flag manually.
-router.delete('/recordings/:uuid', async (req, res) => {
-  const adminId = process.env.ADMIN_USER_ID;
-  const requestUserId = req.headers['x-user-id'] || req.headers['x-admin-id'];
-  if (!adminId || requestUserId !== adminId) {
-    return res.status(403).json({ error: 'Forbidden' });
-  }
+router.delete('/recordings/:uuid', requireAdmin, async (req, res) => {
   const { uuid } = req.params;
   if (!uuid) return res.status(400).json({ error: 'uuid required' });
 
@@ -486,7 +474,7 @@ router.delete('/recordings/:uuid', async (req, res) => {
 // ── POST /api/zoom/summary ───────────────────────────────────
 // Generates (and caches) a Hebrew summary for a recording.
 // Priority: 1) Zoom AI Summary file  2) VTT transcript → GPT
-router.post('/summary', async (req, res) => {
+router.post('/summary', requireAdmin, async (req, res) => {
   const { uuid, recording_files } = req.body;
   if (!uuid) return res.status(400).json({ error: 'uuid required' });
 
@@ -671,7 +659,7 @@ async function estimateNextOccurrence(token, userId, meetingId) {
 }
 
 // ── GET /api/zoom/upcoming — reads from Supabase cache ───────
-router.get('/upcoming', async (req, res) => {
+router.get('/upcoming', requireUser, async (req, res) => {
   try {
     const now = new Date();
 
@@ -760,7 +748,7 @@ router.get('/upcoming', async (req, res) => {
 });
 
 // ── GET /api/zoom/upcoming-debug — raw Zoom meetings response ─
-router.get('/upcoming-debug', async (req, res) => {
+router.get('/upcoming-debug', requireAdmin, async (req, res) => {
   try {
     const token  = await getZoomToken();
     const userId = getZoomUser();
@@ -801,7 +789,7 @@ router.get('/upcoming-debug', async (req, res) => {
 });
 
 // ── GET /api/zoom/debug ──────────────────────────────────────
-router.get('/debug', async (req, res) => {
+router.get('/debug', requireAdmin, async (req, res) => {
   try {
     const token  = await getZoomToken();
     const userId = getZoomUser();
@@ -845,7 +833,7 @@ router.get('/debug', async (req, res) => {
 // ── GET /api/zoom/attendance ─────────────────────────────────────
 // Returns all meetings from Jan 2026 with whether a given student attended.
 // Query params: email (primary match), name (fallback)
-router.get('/attendance', async (req, res) => {
+router.get('/attendance', requireAdmin, async (req, res) => {
   const { email, name, enrolled_at } = req.query;
   if (!email && !name) return res.status(400).json({ error: 'email or name required' });
   const enrolledDate = enrolled_at ? new Date(enrolled_at) : new Date('2026-01-01');
@@ -926,11 +914,7 @@ router.get('/attendance', async (req, res) => {
 
 // ── GET /api/zoom/attendance-debug ──────────────────────────────
 // Returns raw participant names/emails for the last N meetings (admin only).
-router.get('/attendance-debug', async (req, res) => {
-  const adminId = process.env.ADMIN_USER_ID;
-  if (!adminId || req.headers['x-admin-id'] !== adminId) {
-    return res.status(403).json({ error: 'Forbidden' });
-  }
+router.get('/attendance-debug', requireAdmin, async (req, res) => {
   try {
     const token  = await getZoomToken();
     const userId = getZoomUser();
@@ -979,11 +963,7 @@ const ALERTS_TTL_MS = 60 * 60 * 1000; // 1 hour
 // ── GET /api/zoom/attendance-alerts ─────────────────────────────
 // Returns students who missed 3+ consecutive meetings (newest first).
 // Uses a 1-hour in-memory cache to avoid hammering Zoom API.
-router.get('/attendance-alerts', async (req, res) => {
-  const adminId = process.env.ADMIN_USER_ID;
-  if (!adminId || req.headers['x-admin-id'] !== adminId) {
-    return res.status(403).json({ error: 'Forbidden' });
-  }
+router.get('/attendance-alerts', requireAdmin, async (req, res) => {
 
   // Serve cache if fresh
   if (_alertsCache && Date.now() - _alertsCacheAt < ALERTS_TTL_MS) {

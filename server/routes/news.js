@@ -1,11 +1,12 @@
 import express from 'express';
 import { sbService } from '../lib/supabase.js';
+import { requireAdmin, requireUser } from '../middleware/requireAdmin.js';
 
 const router = express.Router();
 const db = sbService();
 
 // GET /api/news — כל הפריטים הפורסמו, מסודרים (pinned ראשון, אח"כ חדש לישן)
-router.get('/', async (_req, res) => {
+router.get('/', requireUser, async (_req, res) => {
   const { data, error } = await db
     .from('news_items')
     .select('id, title, body, emoji, pinned, created_at')
@@ -17,7 +18,7 @@ router.get('/', async (_req, res) => {
 });
 
 // GET /api/news/all — לאדמין: כולל unpublished
-router.get('/all', async (_req, res) => {
+router.get('/all', requireAdmin, async (_req, res) => {
   const { data, error } = await db
     .from('news_items')
     .select('*')
@@ -28,7 +29,7 @@ router.get('/all', async (_req, res) => {
 });
 
 // POST /api/news — יצירה
-router.post('/', async (req, res) => {
+router.post('/', requireAdmin, async (req, res) => {
   const { title, body, emoji, pinned, published } = req.body;
   if (!title) return res.status(400).json({ error: 'title חסר' });
   const { data, error } = await db
@@ -41,7 +42,7 @@ router.post('/', async (req, res) => {
 });
 
 // PATCH /api/news/:id — עדכון
-router.patch('/:id', async (req, res) => {
+router.patch('/:id', requireAdmin, async (req, res) => {
   const { id } = req.params;
   const fields = {};
   ['title', 'body', 'emoji', 'pinned', 'published'].forEach(k => {
@@ -59,7 +60,7 @@ router.patch('/:id', async (req, res) => {
 });
 
 // DELETE /api/news/:id — מחיקה
-router.delete('/:id', async (req, res) => {
+router.delete('/:id', requireAdmin, async (req, res) => {
   const { error } = await db.from('news_items').delete().eq('id', req.params.id);
   if (error) return res.status(500).json({ error: error.message });
   res.json({ ok: true });

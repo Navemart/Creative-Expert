@@ -21,7 +21,8 @@
  */
 
 import { Router }       from 'express';
-import { sbAnon } from '../lib/supabase.js';
+import { sbService } from '../lib/supabase.js';
+import { requireUser } from '../middleware/requireAdmin.js';
 import OpenAI, { toFile } from 'openai';
 import { execFile }     from 'child_process';
 import { promisify }    from 'util';
@@ -35,7 +36,8 @@ const execFileAsync = promisify(execFile);
 const router = Router();
 
 // ── Clients ───────────────────────────────────────────────────
-const supabase = sbAnon();
+// Service client + an explicit owner filter on every query (the caller is the verified token user).
+const supabase = sbService();
 
 const openai = process.env.OPENAI_API_KEY
   ? new OpenAI({ apiKey: process.env.OPENAI_API_KEY })
@@ -170,10 +172,11 @@ async function saveRow(payload) {
 }
 
 // ── POST /api/transcriptions ──────────────────────────────────
-router.post('/', async (req, res) => {
-  const { url = '', userId } = req.body;
-  if (!url.trim() || !userId)
-    return res.status(400).json({ error: 'נדרש url ו-userId' });
+router.post('/', requireUser, async (req, res) => {
+  const { url = '' } = req.body;
+  const userId = req.userId;
+  if (!url.trim())
+    return res.status(400).json({ error: 'נדרש url' });
 
   const platform = detectPlatform(url.trim());
   if (!platform)
@@ -202,11 +205,9 @@ router.post('/', async (req, res) => {
   }
 });
 
-// ── GET /api/transcriptions?userId=... ───────────────────────
-router.get('/', async (req, res) => {
-  const { userId } = req.query;
-  if (!userId)   return res.status(400).json({ error: 'חסר userId' });
-  if (!supabase) return res.json({ data: [] });
+// ── GET /api/transcriptions: the caller's own rows (any ?userId= is ignored) ──
+router.get('/', requireUser, async (req, res) => {
+  const userId = req.userId;
 
   const { data, error } = await supabase
     .from('transcriptions')
@@ -221,15 +222,15 @@ router.get('/', async (req, res) => {
 // ── POST /api/transcriptions/:id/analyze ─────────────────────
 // Requires `analysis text` column in the transcriptions table:
 //   ALTER TABLE transcriptions ADD COLUMN IF NOT EXISTS analysis text;
-router.post('/:id/analyze', async (req, res) => {
+router.post('/:id/analyze', requireUser, async (req, res) => {
   if (!openai)   return res.status(400).json({ error: 'OPENAI_API_KEY חסר ב-.env' });
-  if (!supabase) return res.status(400).json({ error: 'Supabase לא מוגדר' });
 
-  // Fetch transcript (+ cached analysis if exists)
+  // Fetch transcript (+ cached analysis if exists). Only the owner's row: someone else's id → 404.
   const { data: row, error: fetchErr } = await supabase
     .from('transcriptions')
     .select('transcript, analysis')
     .eq('id', req.params.id)
+    .eq('user_id', req.userId)
     .single();
 
   if (fetchErr || !row)  return res.status(404).json({ error: 'תמלול לא נמצא' });
@@ -273,7 +274,8 @@ router.post('/:id/analyze', async (req, res) => {
     await supabase
       .from('transcriptions')
       .update({ analysis })
-      .eq('id', req.params.id);
+      .eq('id', req.params.id)
+      .eq('user_id', req.userId);
 
     res.json({ analysis });
   } catch (err) {
@@ -282,10 +284,12 @@ router.post('/:id/analyze', async (req, res) => {
 });
 
 // ── DELETE /api/transcriptions/:id ───────────────────────────
-router.delete('/:id', async (req, res) => {
-  if (!supabase) return res.json({ success: true });
-  const { error } = await supabase.from('transcriptions').delete().eq('id', req.params.id);
+router.delete('/:id', requireUser, async (req, res) => {
+  // Only the owner's row; someone else's id deletes nothing and returns 404.
+  const { data, error } = await supabase.from('transcriptions').delete()
+    .eq('id', req.params.id).eq('user_id', req.userId).select('id');
   if (error) return res.status(500).json({ error: error.message });
+  if (!data?.length) return res.status(404).json({ error: 'תמלול לא נמצא' });
   res.json({ success: true });
 });
 
