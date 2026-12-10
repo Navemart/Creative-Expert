@@ -40,9 +40,9 @@ router.post('/', async (req, res) => {
   const { event, page, metadata, session_id } = req.body;
   if (!event) return res.status(400).json({ error: 'event required' });
 
-  // Get verified user ID from JWT (anonymous events allowed — clerk_user_id may be null)
-  // JWT takes precedence; fall back to body for clients that don't send auth headers
-  const clerk_user_id = (await extractUserId(req)) || (req.body.clerk_user_id || null);
+  // Verified user ID from the token only (anonymous events allowed: clerk_user_id = null).
+  // A clerk_user_id sent in the body is ignored, so nobody can log events in another user's name.
+  const clerk_user_id = (await extractUserId(req)) || null;
 
   // Don't track admin actions
   if (clerk_user_id && clerk_user_id === process.env.ADMIN_USER_ID) {

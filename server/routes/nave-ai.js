@@ -926,7 +926,9 @@ router.post('/threads/:id/messages', async (req, res) => {
 });
 
 // GET /api/nave-ai/agents — return agents (hardcoded + gpt_tools)
-router.get('/agents', async (_req, res) => {
+router.get('/agents', async (req, res) => {
+  // Security fix only (signed-in users): the agent list is not public.
+  if (!(await extractUserId(req))) return res.status(401).json({ error: 'Unauthorized' });
   const { data, error } = await supabase
     .from('gpt_tools')
     .select('id, name, description, category, category_label, sort_order')

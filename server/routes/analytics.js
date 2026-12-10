@@ -24,17 +24,17 @@
  */
 
 import { Router }       from 'express';
-import { sbAnon } from '../lib/supabase.js';
+import { sbService } from '../lib/supabase.js';
+import { requireUser } from '../middleware/requireAdmin.js';
 
 const router = Router();
 
-const supabase = sbAnon();
+// Service client + an explicit owner filter on every query (the caller is the verified token user).
+const supabase = sbService();
 
-// GET /api/analytics?userId=
-router.get('/', async (req, res) => {
-  const { userId } = req.query;
-  if (!userId)   return res.status(400).json({ error: 'חסר userId' });
-  if (!supabase) return res.json({ data: [] });
+// GET /api/analytics: the caller's own reports (any ?userId= is ignored)
+router.get('/', requireUser, async (req, res) => {
+  const userId = req.userId;
 
   const { data, error } = await supabase
     .from('monthly_reports')
@@ -48,12 +48,11 @@ router.get('/', async (req, res) => {
 });
 
 // POST /api/analytics — upsert (insert or update) a monthly report
-router.post('/', async (req, res) => {
-  const { userId, ...fields } = req.body;
-  if (!userId || !fields.month)
-    return res.status(400).json({ error: 'חסר userId ו-month' });
-  if (!supabase)
-    return res.status(500).json({ error: 'Supabase לא מוגדר' });
+router.post('/', requireUser, async (req, res) => {
+  const { userId: _ignored, ...fields } = req.body;
+  const userId = req.userId;
+  if (!fields.month)
+    return res.status(400).json({ error: 'חסר month' });
 
   const payload = {
     user_id:         userId,

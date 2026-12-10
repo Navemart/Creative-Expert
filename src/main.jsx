@@ -3,6 +3,7 @@ import ReactDOM from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import { ClerkProvider } from '@clerk/clerk-react';
 import * as Sentry from '@sentry/react';
+import './lib/apiAuth.js'; // adds the Clerk token to /api/ requests (server trusts only the token)
 import App from './App.jsx';
 import { DialogProvider } from './components/Dialog.jsx';
 import './index.css';

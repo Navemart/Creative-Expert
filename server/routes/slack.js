@@ -1,6 +1,10 @@
 import express from 'express';
+import { requireAdmin } from '../middleware/requireAdmin.js';
 
 const router = express.Router();
+
+// Every route here posts to or reads the Slack workspace, so all of them are admin-only
+// (verified Clerk token). Students' wins/deals reach Slack through /api/submit, server-side.
 
 const RANK_META = {
   'TRAINEE':        { emoji: '',   amount: '₪0'   },
@@ -11,7 +15,7 @@ const RANK_META = {
   'EXPERT':         { emoji: '🟣', amount: '₪30K' },
 };
 
-router.post('/wins', async (req, res) => {
+router.post('/wins', requireAdmin, async (req, res) => {
   const { name, win_1, win_2, win_3, focus_next_week, blocker, date } = req.body;
 
   const token   = process.env.SLACK_BOT_TOKEN;
@@ -65,7 +69,7 @@ router.post('/wins', async (req, res) => {
   }
 });
 
-router.post('/deals', async (req, res) => {
+router.post('/deals', requireAdmin, async (req, res) => {
   const { name, total_amount, received_amount, next_rank, notes, date } = req.body;
 
   const token   = process.env.SLACK_BOT_TOKEN;
@@ -113,7 +117,7 @@ router.post('/deals', async (req, res) => {
   }
 });
 
-router.post('/rank-upgrade', async (req, res) => {
+router.post('/rank-upgrade', requireAdmin, async (req, res) => {
   const { name, current_rank, proposed_rank, avg_income } = req.body;
   const token   = process.env.SLACK_BOT_TOKEN;
   const channel = 'level-ups';
@@ -154,7 +158,7 @@ router.post('/rank-upgrade', async (req, res) => {
 // ── GET /api/slack/member-photos — returns { email: photo_url } map ──
 let _photoCache = null;
 let _photoCacheAt = 0;
-router.get('/member-photos', async (req, res) => {
+router.get('/member-photos', requireAdmin, async (req, res) => {
   const token = process.env.SLACK_BOT_TOKEN;
   if (!token) return res.json({});
   // Cache 10 minutes
