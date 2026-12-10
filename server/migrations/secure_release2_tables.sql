@@ -58,7 +58,9 @@ BEGIN
     'recording_favorites','zoom_meta','zoom_upcoming_cache','instagram_profiles','instagram_history',
     'pipeline_leads','rank_upgrade_requests','module_access','posi_submissions','diagnosis_results',
     'expertise_audit_submissions']) AS t
-   WHERE NOT has_table_privilege('service_role', ('public.' || t)::regclass, 'SELECT,INSERT,UPDATE,DELETE');
+     , unnest(ARRAY['SELECT','INSERT','UPDATE','DELETE']) AS priv
+   -- one privilege per call: a comma list in has_table_privilege is true if ANY of them is held
+   WHERE NOT has_table_privilege('service_role', ('public.' || t)::regclass, priv);
   IF missing IS NOT NULL THEN
     RAISE EXCEPTION 'service_role lacks privileges on: % — aborting (the server would break)', missing;
   END IF;
@@ -87,7 +89,7 @@ BEGIN
       EXECUTE format('DROP POLICY %I ON public.%I', p.policyname, t);
     END LOOP;
     EXECUTE format('ALTER TABLE public.%I ENABLE ROW LEVEL SECURITY', t);
-    EXECUTE format('REVOKE ALL ON TABLE public.%I FROM anon, authenticated', t);
+    EXECUTE format('REVOKE ALL ON TABLE public.%I FROM anon, authenticated, PUBLIC', t);
   END LOOP;
 END $$;
 
@@ -165,6 +167,76 @@ CREATE POLICY "admin read" ON public.members FOR SELECT TO authenticated USING (
 
 -- ── 5. Earlier tables: remove privileges the browser never uses (RLS policies unchanged) ─────────
 REVOKE TRUNCATE, REFERENCES, TRIGGER ON public.monthly_submissions FROM authenticated;
+
+-- ── 7. Verify inside the transaction: any unexpected result aborts the whole migration ──────────
+DO $$
+DECLARE
+  all47 text[] := ARRAY[
+    'training_lessons','training_modules','lesson_resources','content_library','gpt_tools','ai_documents',
+    'ai_threads','ai_messages','agent_skills','news_items','dashboard_labels','roadmap_phases','roadmap_weeks',
+    'roadmap_tasks','posi_questionnaires','posi_questions','diagnosis_content','expertise_engine_config',
+    'clients','projects','leads','tasks','routine_tasks','routine_completions','lesson_completions',
+    'roadmap_completions','quarterly_scorecards','deals','sunday_wins','members','transcriptions',
+    'monthly_reports','user_events','student_checkins','traffic_light_status','traffic_light_cadence',
+    'recording_favorites','zoom_meta','zoom_upcoming_cache','instagram_profiles','instagram_history',
+    'pipeline_leads','rank_upgrade_requests','module_access','posi_submissions','diagnosis_results',
+    'expertise_audit_submissions'];
+  writable text[] := ARRAY['training_lessons','training_modules','content_library','roadmap_phases','roadmap_weeks',
+    'roadmap_tasks','dashboard_labels','gpt_tools','clients','projects','leads','tasks','routine_tasks',
+    'routine_completions','lesson_completions','roadmap_completions','quarterly_scorecards'];
+  readable text[] := writable || ARRAY['lesson_resources','deals','sunday_wins','members'];
+  bad text;
+BEGIN
+  -- anon: no table or column privilege at all (PUBLIC grants and role membership included)
+  SELECT string_agg(t || ':' || p, ',') INTO bad FROM unnest(all47) t,
+         unnest(ARRAY['SELECT','INSERT','UPDATE','DELETE','TRUNCATE','REFERENCES','TRIGGER']) p
+   WHERE has_table_privilege('anon', ('public.' || t)::regclass, p);
+  IF bad IS NOT NULL THEN RAISE EXCEPTION 'verify: anon still has %', bad; END IF;
+  SELECT string_agg(t, ',') INTO bad FROM unnest(all47) t
+   WHERE has_any_column_privilege('anon', ('public.' || t)::regclass, 'SELECT,INSERT,UPDATE,REFERENCES');
+  IF bad IS NOT NULL THEN RAISE EXCEPTION 'verify: anon has column privileges on %', bad; END IF;
+  -- no grants to PUBLIC
+  SELECT string_agg(table_name || ':' || privilege_type, ',') INTO bad FROM information_schema.role_table_grants
+   WHERE grantee = 'PUBLIC' AND table_schema = 'public' AND table_name = ANY (all47);
+  IF bad IS NOT NULL THEN RAISE EXCEPTION 'verify: PUBLIC grants on %', bad; END IF;
+  -- RLS on everywhere
+  SELECT string_agg(c.relname, ',') INTO bad FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+   WHERE n.nspname = 'public' AND c.relname = ANY (all47) AND NOT c.relrowsecurity;
+  IF bad IS NOT NULL THEN RAISE EXCEPTION 'verify: RLS off on %', bad; END IF;
+  -- policies: only for authenticated; "true" only in the read-only "signed-in read" policies; exactly 45
+  SELECT string_agg(tablename || '.' || policyname, ',') INTO bad FROM pg_policies
+   WHERE schemaname = 'public' AND tablename = ANY (all47)
+     AND (roles <> '{authenticated}'
+       OR ((qual = 'true' OR with_check = 'true') AND NOT (cmd = 'SELECT' AND policyname = 'signed-in read')));
+  IF bad IS NOT NULL THEN RAISE EXCEPTION 'verify: unexpected policies %', bad; END IF;
+  IF (SELECT count(*) FROM pg_policies WHERE schemaname = 'public' AND tablename = ANY (all47)) <> 45 THEN
+    RAISE EXCEPTION 'verify: expected 45 policies, found %',
+      (SELECT count(*) FROM pg_policies WHERE schemaname = 'public' AND tablename = ANY (all47));
+  END IF;
+  -- authenticated: never TRUNCATE/REFERENCES/TRIGGER; writes only where expected; reads only where expected
+  SELECT string_agg(t || ':' || p, ',') INTO bad FROM unnest(all47 || ARRAY['monthly_submissions']) t,
+         unnest(ARRAY['TRUNCATE','REFERENCES','TRIGGER']) p
+   WHERE has_table_privilege('authenticated', ('public.' || t)::regclass, p);
+  IF bad IS NOT NULL THEN RAISE EXCEPTION 'verify: authenticated has %', bad; END IF;
+  SELECT string_agg(t || ':' || p, ',') INTO bad FROM unnest(all47) t, unnest(ARRAY['INSERT','UPDATE','DELETE']) p
+   WHERE NOT (t = ANY (writable))
+     AND (has_table_privilege('authenticated', ('public.' || t)::regclass, p)
+       OR (p <> 'DELETE' AND has_any_column_privilege('authenticated', ('public.' || t)::regclass, p)));
+  IF bad IS NOT NULL THEN RAISE EXCEPTION 'verify: unexpected authenticated write %', bad; END IF;
+  SELECT string_agg(t, ',') INTO bad FROM unnest(all47) t
+   WHERE NOT (t = ANY (readable)) AND has_any_column_privilege('authenticated', ('public.' || t)::regclass, 'SELECT');
+  IF bad IS NOT NULL THEN RAISE EXCEPTION 'verify: server-only table readable by authenticated: %', bad; END IF;
+  IF has_column_privilege('authenticated', 'public.gpt_tools', 'system_prompt', 'SELECT')
+     OR has_column_privilege('authenticated', 'public.gpt_tools', 'system_prompt', 'UPDATE')
+     OR has_column_privilege('authenticated', 'public.gpt_tools', 'system_prompt', 'INSERT') THEN
+    RAISE EXCEPTION 'verify: gpt_tools.system_prompt reachable by authenticated';
+  END IF;
+  -- the server keeps full access
+  SELECT string_agg(t || ':' || p, ',') INTO bad FROM unnest(all47) t, unnest(ARRAY['SELECT','INSERT','UPDATE','DELETE']) p
+   WHERE NOT has_table_privilege('service_role', ('public.' || t)::regclass, p);
+  IF bad IS NOT NULL THEN RAISE EXCEPTION 'verify: service_role lost %', bad; END IF;
+  RAISE NOTICE 'verify: all checks passed';
+END $$;
 
 COMMIT;
 
