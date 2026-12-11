@@ -969,4 +969,7 @@ main {
 
   /* ── Pricing calculator table inputs ────────────────────────── */
   .calc-number-input { width: 60px !important; }
+
+  /* ── "הגש טופס" dropdown: open toward the inside in RTL ───── */
+  .submit-dd-menu { left: auto !important; right: 0 !important; }
 }
