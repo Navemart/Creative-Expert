@@ -1,10 +1,11 @@
 /* Creative Expert Design System v3 - tokens. Source: DESIGN-SYSTEM.md (2026-11-25, after Nave's review).
    Tailwind v4: paste the variables inside `@theme static { ... }`. Plain CSS: keep :root as is.
-   Fonts: RAG Sans Black (headlines) + FB Alfi Regular/Bold (text). Files in ./fonts (desktop licence). */
+   Font (10.12.2026, Nave): Discovery Fs is the ONLY font. Regular 400 (text) + Demi-bold 600 (headlines, bold, buttons).
+   Files in ./fonts (web licence: woff2/woff for sites, otf/ttf for design apps). Hebrew + Latin + ₪ in one font. */
 
-@font-face { font-family: "RAG Sans"; font-weight: 900; font-display: swap; src: local("Rag Sans-1.4 Black"), local("RagSans-1.4-Black"), url("fonts/RagSans-1.4-Black.otf") format("opentype"); }
-@font-face { font-family: "FB Alfi"; font-weight: 400; font-display: swap; src: local("FbAlfi-Regular"), url("fonts/FbAlfi-Regular.otf") format("opentype"); }
-@font-face { font-family: "FB Alfi"; font-weight: 700; font-display: swap; src: local("FbAlfi-Bold"), url("fonts/FbAlfi-Bold.otf") format("opentype"); }
+/* weight ranges so any 700/800/900 in old markup maps to Demi-bold instead of a fake bold */
+@font-face { font-family: "Discovery"; font-weight: 100 500; font-style: normal; font-display: swap; src: url("fonts/Discovery_Fs-Regular.woff2") format("woff2"), url("fonts/Discovery_Fs-Regular.woff") format("woff"); }
+@font-face { font-family: "Discovery"; font-weight: 600 900; font-style: normal; font-display: swap; src: url("fonts/Discovery_Fs-Demibold.woff2") format("woff2"), url("fonts/Discovery_Fs-Demibold.woff") format("woff"); }
 
 :root {
   /* ---- Colour: 2 primary + 3 secondary. Nothing else. ---- */
@@ -26,8 +27,10 @@
   --status-live: var(--st-good);
 
   /* ---- Type ---- */
-  --font-display: "RAG Sans", "Heebo", "Arial Hebrew", sans-serif;  /* 900 only */
-  --font-text: "FB Alfi", "Assistant", "Arial Hebrew", sans-serif;  /* 400 + 700 */
+  --font-display: "Discovery", "Arial Hebrew", Arial, sans-serif;  /* Demi-bold 600 */
+  --font-text: "Discovery", "Arial Hebrew", Arial, sans-serif;     /* Regular 400 + Demi-bold 600 */
+  --fw-regular: 400;
+  --fw-bold: 600;     /* the only "bold": headlines, numbers, buttons, eyebrows, <b> */
 
   --fs-hero: clamp(44px, 7vw, 96px);
   --fs-h2: clamp(40px, 5.6vw, 80px);
