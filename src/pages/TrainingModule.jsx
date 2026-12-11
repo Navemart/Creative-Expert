@@ -455,14 +455,14 @@ function LessonEditModal({ lesson, moduleKey, sections, onClose, onSaved }) {
 
   return (
     <ModalPortal>
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4"
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 m-sheet"
       style={{ background: 'rgba(0,0,0,0.65)' }}
       onClick={e => e.target === e.currentTarget && onClose()}>
-      <div className="w-full max-w-lg p-6 space-y-4" dir="rtl"
+      <div className="w-full max-w-lg p-6 space-y-4 m-box" dir="rtl"
         style={{ borderRadius: 'var(--radius)', background: 'rgb(var(--bg-surface))', border: '1px solid rgba(255,255,255,0.12)', maxHeight: '90vh', overflowY: 'auto' }}>
-        <div className="flex items-center justify-between mb-2">
+        <div className="flex items-center justify-between mb-2 m-head">
           <h2 className="text-lg font-bold text-white">עריכת שיעור</h2>
-          <button onClick={onClose} className="text-sm" style={{ color: 'rgba(255,255,255,0.4)' }}>✕</button>
+          <button onClick={onClose} aria-label="סגירה" className="text-sm m-close" style={{ color: 'rgba(255,255,255,0.4)' }}>✕</button>
         </div>
         {field('title', 'שם השיעור', 'שם השיעור')}
         <div>

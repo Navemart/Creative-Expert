@@ -615,9 +615,9 @@ export default function AdminMembersGrid() {
         {/* ── ADD STUDENT MODAL ──────────────────────────────── */}
         <Modal open={addOpen} onClose={() => setAddOpen(false)} maxWidth={400} style={{ border: '1px solid rgba(99,102,241,0.35)' }}>
             <div>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20 }}>
+              <div className="m-head" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20 }}>
                 <h3 style={{ margin: 0, color: 'white', fontSize: '1.1rem', fontWeight: 700 }}>הוסף תלמיד חדש</h3>
-                <button onClick={() => setAddOpen(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'rgba(255,255,255,0.4)', padding: 4 }}><X size={18} /></button>
+                <button onClick={() => setAddOpen(false)} aria-label="סגירה" className="m-close" style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'rgba(255,255,255,0.4)', padding: 4 }}><X size={18} /></button>
               </div>
 
               {[{ key: 'email', label: 'מייל *', placeholder: 'student@example.com', type: 'email' },

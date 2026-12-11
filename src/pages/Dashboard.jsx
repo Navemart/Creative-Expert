@@ -696,15 +696,15 @@ function FormConfigEditor({ onClose }) {
   function reset() { setFields(FORM_FIELDS_DEFAULT); }
 
   return (
-    <div style={{ position:'fixed', inset:0, zIndex:200, background:'rgba(0,0,0,0.85)', display:'flex', alignItems:'center', justifyContent:'center', padding:16 }}>
-      <div style={{ width:'100%', maxWidth:560, maxHeight:'90vh', display:'flex', flexDirection:'column', background:'rgb(var(--bg-surface))', border:'1px solid rgba(255,255,255,0.12)', borderRadius:8 }}>
+    <div className="m-sheet" style={{ position:'fixed', inset:0, zIndex:200, background:'rgba(0,0,0,0.85)', display:'flex', alignItems:'center', justifyContent:'center', padding:16 }}>
+      <div className="m-box" style={{ width:'100%', maxWidth:560, maxHeight:'90vh', display:'flex', flexDirection:'column', background:'rgb(var(--bg-surface))', border:'1px solid rgba(255,255,255,0.12)', borderRadius:8 }}>
         {/* Header */}
-        <div style={{ padding:'18px 20px 14px', borderBottom:'1px solid rgba(255,255,255,0.07)', display:'flex', alignItems:'center', justifyContent:'space-between', flexShrink:0 }}>
+        <div className="m-head" style={{ padding:'18px 20px 14px', borderBottom:'1px solid rgba(255,255,255,0.07)', display:'flex', alignItems:'center', justifyContent:'space-between', flexShrink:0 }}>
           <div>
             <h2 style={{ fontSize:'1rem', fontWeight:700, color:'white', margin:0 }}>⚙️ עריכת שדות הטופס</h2>
             <p style={{ fontSize:'0.6875rem', color:'rgba(255,255,255,0.35)', marginTop:2 }}>הפעל/כבה שדות, ערוך טקסטים — נשמר לכל התלמידים</p>
           </div>
-          <button onClick={onClose} style={{ background:'none', border:'none', cursor:'pointer', color:'rgba(255,255,255,0.4)', display:'flex' }}><X size={18} /></button>
+          <button onClick={onClose} aria-label="סגירה" className="m-close" style={{ background:'none', border:'none', cursor:'pointer', color:'rgba(255,255,255,0.4)', display:'flex' }}><X size={18} /></button>
         </div>
 
         {/* Fields list */}
@@ -2179,14 +2179,14 @@ export default function Dashboard() {
               style={{ maxHeight: 'calc(100dvh - 2rem)', '--deal-vh': formVV ? `${formVV.h}px` : undefined }}>
 
               {/* Header */}
-              <div className="max-sm:!justify-start max-sm:!items-start max-sm:!gap-2" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '16px 20px', borderBottom: '1px solid rgba(255,255,255,0.08)', flexShrink: 0 }}>
-                <div className="max-sm:flex-wrap max-sm:!gap-y-2 max-sm:min-w-0" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <span style={{ fontSize: '1.5rem', fontWeight: 600, color: 'white', lineHeight: 1.2 }}>נצחונות שבועיים</span>
+              <div className="max-sm:!justify-start max-sm:!items-start max-sm:!gap-2 max-sm:!px-0" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '16px 20px', borderBottom: '1px solid rgba(255,255,255,0.08)', flexShrink: 0 }}>
+                <div className="max-sm:flex-wrap max-sm:!gap-y-2 max-sm:!gap-x-1.5 max-sm:min-w-0" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <span className="max-sm:!text-lg max-[359px]:!text-base max-sm:whitespace-nowrap" style={{ fontSize: '1.5rem', fontWeight: 600, color: 'white', lineHeight: 1.2 }}>נצחונות שבועיים</span>
                   <span className="max-sm:hidden" style={{ fontSize: '1.5rem', color: 'rgba(255,255,255,0.25)', fontWeight: 300 }}>·</span>
-                  <div className="relative max-sm:basis-full">
-                    <button onClick={() => setWinForm(f => ({ ...f, _datePicker: !f._datePicker }))}
+                  <div className="relative max-sm:shrink-0">
+                    <button onClick={() => setWinForm(f => ({ ...f, _datePicker: !f._datePicker }))} className="max-sm:whitespace-nowrap max-sm:!px-2"
                       style={{ display: 'flex', alignItems: 'center', gap: 4, background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 8, padding: '4px 10px', cursor: 'pointer' }}>
-                      <span style={{ fontSize: '0.875rem', fontWeight: 500, color: 'rgba(255,255,255,0.75)' }}>
+                      <span className="max-sm:!text-[0.8125rem]" style={{ fontSize: '0.875rem', fontWeight: 500, color: 'rgba(255,255,255,0.75)' }}>
                         {new Date(winForm.week_date + 'T12:00:00').toLocaleDateString('he-IL', { day: 'numeric', month: 'long' })}
                       </span>
                       <ChevronDown size={12} style={{ color: 'rgba(255,255,255,0.4)' }} />
@@ -2297,25 +2297,25 @@ export default function Dashboard() {
               </div>
 
               {/* Footer */}
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr auto 1fr', alignItems: 'center', padding: '14px 20px', borderTop: '1px solid rgba(255,255,255,0.08)' }}>
+              <div className="max-sm:!flex max-sm:flex-wrap max-sm:!justify-between max-sm:!gap-x-2 max-sm:!gap-y-2 max-sm:!px-0" style={{ display: 'grid', gridTemplateColumns: '1fr auto 1fr', alignItems: 'center', padding: '14px 20px', borderTop: '1px solid rgba(255,255,255,0.08)' }}>
                 <button onClick={() => winStep === 1 ? (setModal(null), setWinStep(1)) : setWinStep(1)}
                   style={{ background: 'transparent', border: 'none', cursor: 'pointer', color: 'rgba(255,255,255,0.55)', borderRadius: 8, padding: '8px 16px', justifySelf: 'start' }}
-                  className="hover:bg-white/10 transition">
+                  className="hover:bg-white/10 transition max-sm:!px-2">
                   {winStep === 1 ? 'ביטול' : '← חזרה'}
                 </button>
-                <span style={{ fontSize: '0.75rem', color: 'rgba(255,255,255,0.3)', textTransform: 'uppercase', letterSpacing: '0.08em', textAlign: 'center' }}>
+                <span className="max-sm:order-first max-sm:basis-full" style={{ fontSize: '0.75rem', color: 'rgba(255,255,255,0.3)', textTransform: 'uppercase', letterSpacing: '0.08em', textAlign: 'center' }}>
                   שלב {winStep} / 2
                 </span>
                 {winStep === 1 ? (
                   <button onClick={() => setWinStep(2)} disabled={!winForm.win_1.trim()}
                     style={{ background: accent, color: '#1e3a8a', border: 'none', borderRadius: 8, padding: '9px 20px', fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6, justifySelf: 'end', opacity: winForm.win_1.trim() ? 1 : 0.4 }}
-                    className="transition hover:opacity-90">
+                    className="transition hover:opacity-90 whitespace-nowrap max-sm:!px-3">
                     הבא — השבוע הקרוב <ChevronLeft size={15} />
                   </button>
                 ) : (
                   <button onClick={submitWin} disabled={!winForm.focus_next_week.trim() || winSubmitting}
                     style={{ background: accent, color: '#1e3a8a', border: 'none', borderRadius: 8, padding: '9px 20px', fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6, justifySelf: 'end', opacity: winForm.focus_next_week.trim() ? 1 : 0.4 }}
-                    className="transition hover:opacity-90">
+                    className="transition hover:opacity-90 whitespace-nowrap max-sm:!px-3">
                     שלח נצחונות ✓
                   </button>
                 )}
@@ -2534,20 +2534,20 @@ export default function Dashboard() {
               style={{ width: '100%', maxHeight: 'calc(100dvh - 2rem)', display: 'flex', flexDirection: 'column', overflow: 'hidden', '--deal-vh': formVV ? `${formVV.h}px` : undefined }}>
 
               {/* Header */}
-              <div className="max-sm:!justify-start max-sm:!items-start max-sm:!gap-2" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+              <div className="max-sm:!justify-start max-sm:!items-start max-sm:!gap-2 max-sm:!px-0" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between',
                 padding: '16px 20px 16px', borderBottom: '1px solid rgba(255,255,255,0.08)', flexShrink: 0 }}>
-                <div className="max-sm:!gap-y-2 max-sm:min-w-0" style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                  <span style={{ fontSize: '1.5rem', fontWeight: 600, color: 'white', lineHeight: 1.2 }}>
+                <div className="max-sm:!gap-y-2 max-sm:!gap-x-1.5 max-sm:min-w-0" style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                  <span className="max-sm:!text-lg max-[359px]:!text-base max-sm:whitespace-nowrap" style={{ fontSize: '1.5rem', fontWeight: 600, color: 'white', lineHeight: 1.2 }}>
                     סיכום חודשי
                   </span>
                   <span className="max-sm:hidden" style={{ fontSize: '1.5rem', color: 'rgba(255,255,255,0.25)', fontWeight: 300 }}>·</span>
                   {/* Month picker */}
-                  <div className="max-sm:basis-full" style={{ position: 'relative' }}>
-                    <button
+                  <div className="max-sm:shrink-0" style={{ position: 'relative' }}>
+                    <button className="max-sm:whitespace-nowrap max-sm:!px-2"
                       onClick={() => setMonthlyForm(f => ({ ...f, _datePicker: !f._datePicker }))}
                       style={{ display: 'flex', alignItems: 'center', gap: 4, background: 'rgba(255,255,255,0.06)',
                         border: '1px solid rgba(255,255,255,0.1)', borderRadius: 8, padding: '4px 10px', cursor: 'pointer' }}>
-                      <span style={{ fontSize: '0.875rem', fontWeight: 500, color: 'rgba(255,255,255,0.75)' }}>{monthLabel} {rmYear}</span>
+                      <span className="max-sm:!text-[0.8125rem]" style={{ fontSize: '0.875rem', fontWeight: 500, color: 'rgba(255,255,255,0.75)' }}>{monthLabel} {rmYear}</span>
                       <ChevronDown size={12} style={{ color: 'rgba(255,255,255,0.4)' }} />
                     </button>
                     {monthlyForm._datePicker && (
@@ -2643,9 +2643,9 @@ export default function Dashboard() {
               </div>
 
               {/* Footer */}
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr auto 1fr', alignItems: 'center',
+              <div className="max-sm:!flex max-sm:flex-wrap max-sm:!justify-between max-sm:!gap-x-2 max-sm:!gap-y-2 max-sm:!px-0" style={{ display: 'grid', gridTemplateColumns: '1fr auto 1fr', alignItems: 'center',
                 padding: '14px 20px', borderTop: '1px solid rgba(255,255,255,0.08)', flexShrink: 0 }}>
-                <button
+                <button className="max-sm:!px-1.5"
                   onClick={() => monthlyStep === 1 ? (setModal(null), setEditingSubmission(null), setMonthlyStep(1)) : setMonthlyStep(s => s - 1)}
                   style={{ display: 'flex', alignItems: 'center', gap: 6, background: 'none', border: 'none',
                     color: 'rgba(255,255,255,0.55)', fontSize: '0.8125rem', fontWeight: 500, cursor: 'pointer',
@@ -2655,13 +2655,13 @@ export default function Dashboard() {
                   <ChevronLeft size={15} />
                   {monthlyStep === 1 ? 'ביטול' : 'חזרה'}
                 </button>
-                <span style={{ fontSize: '0.625rem', fontWeight: 600, color: 'rgba(255,255,255,0.25)',
+                <span className="max-sm:order-first max-sm:basis-full" style={{ fontSize: '0.625rem', fontWeight: 600, color: 'rgba(255,255,255,0.25)',
                   textTransform: 'uppercase', letterSpacing: '0.1em', textAlign: 'center' }}>
                   שלב {monthlyStep} / {mTotal}
                 </span>
                 <div style={{ justifySelf: 'end' }}>
                   {canNext ? (
-                    <button onClick={() => setMonthlyStep(s => s + 1)}
+                    <button onClick={() => setMonthlyStep(s => s + 1)} className="whitespace-nowrap max-sm:!px-3"
                       style={{ display: 'flex', alignItems: 'center', gap: 8, background: ACCENT, color: BTN_TEXT,
                         border: 'none', borderRadius: 8, padding: '8px 18px', fontSize: '0.8125rem', fontWeight: 700,
                         cursor: 'pointer', transition: 'opacity 0.15s' }}
@@ -2671,11 +2671,11 @@ export default function Dashboard() {
                       <ChevronLeft size={14} />
                     </button>
                   ) : (
-                    <button onClick={submitMonthly} disabled={monthlySubmitting}
+                    <button onClick={submitMonthly} disabled={monthlySubmitting} className="whitespace-nowrap max-sm:!px-3"
                       style={{ display: 'flex', alignItems: 'center', gap: 8, background: ACCENT, color: BTN_TEXT,
                         border: 'none', borderRadius: 8, padding: '8px 18px', fontSize: '0.8125rem', fontWeight: 700,
                         cursor: monthlySubmitting ? 'not-allowed' : 'pointer', opacity: monthlySubmitting ? 0.6 : 1, transition: 'opacity 0.15s' }}>
-                      {monthlySubmitting ? 'שולח...' : `שלח סיכום ${monthLabel} ✓`}
+                      {monthlySubmitting ? 'שולח...' : 'שלח סיכום ✓'}
                     </button>
                   )}
                 </div>
@@ -2697,7 +2697,13 @@ export default function Dashboard() {
       })()}
 
       <Modal open={modal === 'edit'} onClose={() => { setModal(null); setEditSelectedId(''); }}>
-          <h2 className="text-lg font-bold text-white mb-1">עריכת הגשות</h2>
+          <div className="m-head flex items-center">
+            <h2 className="text-lg font-bold text-white mb-1">עריכת הגשות</h2>
+            <button onClick={() => { setModal(null); setEditSelectedId(''); }} aria-label="סגירה"
+              className="m-close hidden rounded-md hover:bg-white/10" style={{ color: 'rgba(255,255,255,0.5)' }}>
+              <X size={18} />
+            </button>
+          </div>
           <p className="text-sm text-white/45 mb-5">בחר חודש לעריכת הנתונים שלך.</p>
 
           {monthlyData.length === 0 ? (

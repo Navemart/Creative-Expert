@@ -681,8 +681,10 @@ main {
   to   { opacity: 1; transform: translateY(0); }
 }
 
+/* fill "backwards" (not "both"): the end state equals the base style, and a transform
+   kept after the animation would trap position:fixed form windows inside the page */
 .page-root > * {
-  animation: el-in 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: el-in 0.32s cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 .page-root > *:nth-child(1)  { animation-delay: 0.04s; }
 .page-root > *:nth-child(2)  { animation-delay: 0.09s; }
@@ -972,4 +974,41 @@ main {
 
   /* ── "הגש טופס" dropdown: open toward the inside in RTL ───── */
   .submit-dd-menu { left: auto !important; right: 0 !important; }
+}
+
+/* ── Mobile form windows — the new-deal modal pattern, shared ──────────
+   Overlay: .modal-overlay (shared Modal) or .m-sheet; box: .modal-box or .m-box.
+   Sized to the visible viewport (--vv-h / --vv-top, set in main.jsx) so the
+   window opens in view and follows the iOS keyboard; page scroll is locked. */
+@media (max-width: 767px) {
+  html:has(.modal-overlay, .m-sheet) main { overflow-y: hidden !important; }
+  .modal-overlay, .m-sheet {
+    position: fixed !important;
+    top: var(--vv-top, 0px) !important; bottom: auto !important;
+    left: 0 !important; right: 0 !important;
+    height: var(--vv-h, 100dvh) !important;
+    padding: 12px !important;
+    align-items: flex-end !important; justify-content: center !important;
+    overflow: hidden !important;
+  }
+  .modal-overlay > .modal-box, .m-box {
+    width: 100% !important; max-width: 100% !important; min-width: 0 !important;
+    max-height: 100% !important; overflow-y: auto !important; overscroll-behavior: contain;
+    margin: 0 !important;
+  }
+  .m-head { justify-content: flex-start !important; align-items: center !important; gap: 8px !important; }
+  .m-head > .m-close { order: -1; }
+  .m-close {
+    width: 44px !important; height: 44px !important; flex: none !important;
+    display: inline-flex !important; align-items: center !important; justify-content: center !important;
+    margin-block: -10px !important; margin-inline-start: -10px !important; padding: 0 !important;
+  }
+  .m-close-abs {
+    position: absolute !important; top: 4px !important; right: 4px !important; left: auto !important;
+    width: 44px !important; height: 44px !important; z-index: 2;
+    display: inline-flex !important; align-items: center !important; justify-content: center !important;
+  }
+  .m-title-pad { padding-right: 40px !important; }
+  .m-col { grid-template-columns: minmax(0, 1fr) !important; }
+  .m-col > * { grid-column: auto !important; min-width: 0; }
 }

@@ -334,14 +334,14 @@ function InstallmentBuilder({ plan, dealAmount, onChange }) {
 function Modal({ title, onClose, children, footer }) {
   return (
     <ModalPortal>
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.75)' }}>
-      <div className="w-full max-w-lg  flex flex-col"
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 m-sheet" style={{ background: 'rgba(0,0,0,0.75)' }}>
+      <div className="w-full max-w-lg  flex flex-col m-box"
         style={{ background: 'rgb(var(--bg-surface))', border: '1px solid rgba(255,255,255,0.1)', maxHeight: '90vh', borderRadius: 'var(--radius)' }}>
         {/* Sticky header */}
-        <div className="flex items-center justify-between px-6 pt-5 pb-4 flex-none"
+        <div className="flex items-center justify-between px-6 pt-5 pb-4 flex-none m-head"
           style={{ borderBottom: '1px solid rgba(255,255,255,0.07)' }}>
           <h3 className="text-base font-semibold text-white">{title}</h3>
-          <button onClick={onClose} className="p-1 hover:bg-white/10" style={{ color: 'rgba(255,255,255,0.5)' }}><X size={18} /></button>
+          <button onClick={onClose} aria-label="סגירה" className="p-1 hover:bg-white/10 m-close" style={{ color: 'rgba(255,255,255,0.5)' }}><X size={18} /></button>
         </div>
         {/* Scrollable content */}
         <div className="flex-1 overflow-y-auto px-6 py-4">
@@ -416,11 +416,11 @@ function WfTemplateEditor({ template, onSave, onClose }) {
   const [steps, setSteps] = useState(initSteps);
   const base = { background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.12)', borderRadius: 'var(--radius)', padding: '8px 12px', fontSize: '0.875rem', color: 'rgba(255,255,255,0.9)', outline: 'none', fontFamily: 'inherit', width: '100%', boxSizing: 'border-box' };
   return (
-    <div onClick={e => { e.stopPropagation(); if (e.target === e.currentTarget) onClose(); }} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.72)', zIndex: 500, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
-      <div style={{ background: 'rgb(var(--bg-surface))', border: '1px solid rgba(255,255,255,0.12)', borderRadius: 'var(--radius)', padding: 28, width: '100%', maxWidth: 440, maxHeight: '90vh', overflowY: 'auto' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 18 }}>
+    <div onClick={e => { e.stopPropagation(); if (e.target === e.currentTarget) onClose(); }} className="m-sheet" style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.72)', zIndex: 500, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
+      <div className="m-box" style={{ background: 'rgb(var(--bg-surface))', border: '1px solid rgba(255,255,255,0.12)', borderRadius: 'var(--radius)', padding: 28, width: '100%', maxWidth: 440, maxHeight: '90vh', overflowY: 'auto' }}>
+        <div className="m-head" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 18 }}>
           <span style={{ fontSize: '1rem', fontWeight: 700, color: 'white' }}>{template ? 'עריכת תבנית' : 'תבנית חדשה'}</span>
-          <button onClick={onClose} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'rgba(255,255,255,0.4)' }}><X size={16} /></button>
+          <button onClick={onClose} aria-label="סגירה" className="m-close" style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'rgba(255,255,255,0.4)' }}><X size={16} /></button>
         </div>
         <div style={{ marginBottom: 14 }}>
           <div style={{ fontSize: '0.75rem', color: 'rgba(255,255,255,0.45)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 5 }}>שם התבנית</div>

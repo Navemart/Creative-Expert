@@ -299,7 +299,7 @@ function WizardModal({ onClose, onSaved, userId, existingQuarters = [] }) {
         <p className="text-base mt-1.5" style={{ color: 'rgba(255,255,255,0.45)' }}>איפה אתם עכשיו ומהו ציון הדרך הבא שלכם?</p>
       </div>
       <div className="space-y-5">
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-2 gap-3 m-col">
           <div>
             <label className="block text-xs mb-1.5" style={{ color: 'rgba(255,255,255,0.6)', fontWeight: 600 }}>החודש עם ההכנסה הגבוהה ביותר ברבעון האחרון</label>
             <div className="flex items-center gap-1 px-3 py-2.5" style={{ background: 'rgb(var(--bg-elevated))', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 'var(--radius)' }}>
@@ -339,7 +339,7 @@ function WizardModal({ onClose, onSaved, userId, existingQuarters = [] }) {
             ))}
           </div>
         </div>
-        <div className="grid grid-cols-2 gap-3 items-end">
+        <div className="grid grid-cols-2 gap-3 items-end m-col">
           <div>
             <label className="block text-xs mb-1.5" style={{ color: 'rgba(255,255,255,0.6)', fontWeight: 600 }}>כמה לקוחות חדשים תצטרך כדי להגיע ליעד שהגדרת?</label>
             <input type="number" value={form.clients_to_sign} onChange={e => set('clients_to_sign', e.target.value)}
@@ -488,15 +488,15 @@ function WizardModal({ onClose, onSaved, userId, existingQuarters = [] }) {
 
   return (
     <ModalPortal>
-    <div className="fixed inset-0 z-50 flex items-start justify-center p-4 overflow-y-auto" style={{ background: 'rgba(0,0,0,0.65)', backdropFilter: 'blur(6px)' }}>
-      <div className="w-full max-w-2xl my-8 p-5 sm:p-8" style={{ background: 'rgb(var(--bg-surface))', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 'var(--radius)' }} dir="rtl">
+    <div className="fixed inset-0 z-50 flex items-start justify-center p-4 overflow-y-auto m-sheet" style={{ background: 'rgba(0,0,0,0.65)', backdropFilter: 'blur(6px)' }}>
+      <div className="w-full max-w-2xl my-8 p-5 sm:p-8 m-box" style={{ background: 'rgb(var(--bg-surface))', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 'var(--radius)' }} dir="rtl">
         {/* Modal header */}
-        <div className="flex items-center justify-between mb-6">
+        <div className="flex items-center justify-between mb-6 m-head">
           <h3 className="text-lg font-bold text-white">
             כרטיסיית אבחון רבעוני
             <span className="mr-2 text-base font-normal" style={{ color: 'rgba(255,255,255,0.4)' }}>· {quarterLabel(form.quarter)}</span>
           </h3>
-          <button onClick={onClose} className="ibtn ibtn-sm" style={{ color: 'rgba(255,255,255,0.45)' }}><X size={20} /></button>
+          <button onClick={onClose} aria-label="סגירה" className="ibtn ibtn-sm m-close" style={{ color: 'rgba(255,255,255,0.45)' }}><X size={20} /></button>
         </div>
         <StepBar current={step} />
         {steps[step]}

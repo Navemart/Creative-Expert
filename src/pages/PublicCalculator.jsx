@@ -865,15 +865,15 @@ function CalculatorCore({ leadName }) {
 
       {/* Fixed expenses modal */}
       {showFeModal && (
-        <div onClick={e=>{ if(e.target===e.currentTarget) setShowFeModal(false); }} style={{ position:'fixed', inset:0, background:'rgba(0,0,0,0.65)', zIndex:300, display:'flex', alignItems:'center', justifyContent:'center' }}>
-          <div style={{ background:C.surface, border:`1px solid ${C.border2}`, borderRadius:10, padding:28, width:'90%', maxWidth:520, maxHeight:'90vh', overflowY:'auto' }}>
-            <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:4 }}>
+        <div onClick={e=>{ if(e.target===e.currentTarget) setShowFeModal(false); }} className="m-sheet" style={{ position:'fixed', inset:0, background:'rgba(0,0,0,0.65)', zIndex:300, display:'flex', alignItems:'center', justifyContent:'center' }}>
+          <div className="m-box" style={{ background:C.surface, border:`1px solid ${C.border2}`, borderRadius:10, padding:28, width:'90%', maxWidth:520, maxHeight:'90vh', overflowY:'auto' }}>
+            <div className="m-head" style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:4 }}>
               <div style={{ fontSize:'1.125rem', fontWeight:700, color:'white' }}>⚡ חישוב הוצאות קבועות</div>
-              <button type="button" onClick={()=>setShowFeModal(false)} style={{ background:'transparent', border:'none', cursor:'pointer', color:C.muted, display:'flex', alignItems:'center' }}><X size={18}/></button>
+              <button type="button" aria-label="סגירה" className="m-close" onClick={()=>setShowFeModal(false)} style={{ background:'transparent', border:'none', cursor:'pointer', color:C.muted, display:'flex', alignItems:'center' }}><X size={18}/></button>
             </div>
             <div style={{ fontSize:'0.8125rem', color:C.muted, marginBottom:22, lineHeight:1.5 }}>הכנס הוצאות קבועות חודשיות — המערכת תחלק לפי שעות הפרויקט ותוסיף לרשימה.</div>
             <div style={{ marginBottom:20 }}>
-              <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:10, marginBottom:18 }}>
+              <div className="m-col" style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:10, marginBottom:18 }}>
                 <div style={{ display:'flex', flexDirection:'column', gap:6 }}>
                   <div style={{ fontSize:'0.75rem', color:C.muted, fontWeight:600 }}>שעות עבודה בחודש</div>
                   <input type="number" min="1" value={feMonthlyHours} onChange={e=>setFeMonthlyHours(String(Math.max(1,parseFloat(e.target.value)||1)))} onKeyDown={blockMinus} onWheel={noScroll} placeholder="160" style={{ ...inputStyle }} />
