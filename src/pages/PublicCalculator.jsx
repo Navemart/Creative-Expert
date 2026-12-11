@@ -227,7 +227,7 @@ function LandingScreen({ onSubmit }) {
   const inputStyle = { background:C.elevated, border:`1px solid ${C.border2}`, borderRadius:8, padding:'12px 16px', fontSize:'1rem', color:'rgba(255,255,255,0.95)', outline:'none', fontFamily:'inherit', width:'100%', boxSizing:'border-box', transition:'border-color 0.2s' };
 
   return (
-    <div style={{ minHeight:'100vh', background:C.chrome, color:'white', fontFamily:"'Alef','Noto Sans Hebrew',Arial,sans-serif", direction:'rtl' }}>
+    <div style={{ minHeight:'100vh', background:C.chrome, color:'white', fontFamily:"'SiteFont','Arial Hebrew',Arial,sans-serif", direction:'rtl' }}>
       <div style={{ maxWidth:900, margin:'0 auto', padding:'40px 20px 80px' }}>
 
         {/* Logo / branding */}
@@ -956,7 +956,7 @@ export default function PublicCalculator() {
       <style>{`
         *,*::before,*::after{box-sizing:border-box;}
         html{font-size:16px;}
-        body{margin:0;background:rgb(28,29,46);color:white;font-family:'Alef','Noto Sans Hebrew',Arial,sans-serif;direction:rtl;}
+        body{margin:0;background:rgb(28,29,46);color:white;font-family:'SiteFont','Arial Hebrew',Arial,sans-serif;direction:rtl;}
         input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0;}
         input[type=number]{-moz-appearance:textfield;}
 
@@ -1007,7 +1007,7 @@ export default function PublicCalculator() {
       {!lead ? (
         <LandingScreen onSubmit={handleLeadSubmit} />
       ) : (
-        <div style={{ minHeight:'100vh', background:'rgb(28,29,46)', color:'white', fontFamily:"'Alef','Noto Sans Hebrew',Arial,sans-serif", direction:'rtl', paddingTop:32 }}>
+        <div style={{ minHeight:'100vh', background:'rgb(28,29,46)', color:'white', fontFamily:"'SiteFont','Arial Hebrew',Arial,sans-serif", direction:'rtl', paddingTop:32 }}>
           <CalculatorCore leadName={lead.name} />
         </div>
       )}
