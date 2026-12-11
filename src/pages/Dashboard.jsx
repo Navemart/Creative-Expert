@@ -696,15 +696,15 @@ function FormConfigEditor({ onClose }) {
   function reset() { setFields(FORM_FIELDS_DEFAULT); }
 
   return (
-    <div style={{ position:'fixed', inset:0, zIndex:200, background:'rgba(0,0,0,0.85)', display:'flex', alignItems:'center', justifyContent:'center', padding:16 }}>
-      <div style={{ width:'100%', maxWidth:560, maxHeight:'90vh', display:'flex', flexDirection:'column', background:'rgb(var(--bg-surface))', border:'1px solid rgba(255,255,255,0.12)', borderRadius:8 }}>
+    <div className="m-sheet" style={{ position:'fixed', inset:0, zIndex:200, background:'rgba(0,0,0,0.85)', display:'flex', alignItems:'center', justifyContent:'center', padding:16 }}>
+      <div className="m-box" style={{ width:'100%', maxWidth:560, maxHeight:'90vh', display:'flex', flexDirection:'column', background:'rgb(var(--bg-surface))', border:'1px solid rgba(255,255,255,0.12)', borderRadius:8 }}>
         {/* Header */}
-        <div style={{ padding:'18px 20px 14px', borderBottom:'1px solid rgba(255,255,255,0.07)', display:'flex', alignItems:'center', justifyContent:'space-between', flexShrink:0 }}>
+        <div className="m-head" style={{ padding:'18px 20px 14px', borderBottom:'1px solid rgba(255,255,255,0.07)', display:'flex', alignItems:'center', justifyContent:'space-between', flexShrink:0 }}>
           <div>
             <h2 style={{ fontSize:'1rem', fontWeight:700, color:'white', margin:0 }}>⚙️ עריכת שדות הטופס</h2>
             <p style={{ fontSize:'0.6875rem', color:'rgba(255,255,255,0.35)', marginTop:2 }}>הפעל/כבה שדות, ערוך טקסטים — נשמר לכל התלמידים</p>
           </div>
-          <button onClick={onClose} style={{ background:'none', border:'none', cursor:'pointer', color:'rgba(255,255,255,0.4)', display:'flex' }}><X size={18} /></button>
+          <button onClick={onClose} aria-label="סגירה" className="m-close" style={{ background:'none', border:'none', cursor:'pointer', color:'rgba(255,255,255,0.4)', display:'flex' }}><X size={18} /></button>
         </div>
 
         {/* Fields list */}

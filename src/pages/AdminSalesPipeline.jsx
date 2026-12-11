@@ -104,11 +104,11 @@ function LeadModal({ lead, onClose, onSave, onDelete }) {
 
   return (
     <ModalPortal>
-    <div className="fixed inset-0 z-50 flex items-center justify-center" style={{ background: 'rgba(0,0,0,0.7)' }} onClick={onClose}>
-      <div className="relative rounded overflow-hidden" dir="rtl" style={{ width: 480, maxWidth: '95vw', maxHeight: '90vh', overflowY: 'auto', background: 'rgb(var(--bg-elevated))', border: '1px solid rgba(255,255,255,0.12)', boxShadow: '0 24px 60px rgba(0,0,0,0.7)' }} onClick={e => e.stopPropagation()}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center m-sheet" style={{ background: 'rgba(0,0,0,0.7)' }} onClick={onClose}>
+      <div className="relative rounded overflow-hidden m-box" dir="rtl" style={{ width: 480, maxWidth: '95vw', maxHeight: '90vh', overflowY: 'auto', background: 'rgb(var(--bg-elevated))', border: '1px solid rgba(255,255,255,0.12)', boxShadow: '0 24px 60px rgba(0,0,0,0.7)' }} onClick={e => e.stopPropagation()}>
 
         {/* כותרת */}
-        <div className="flex items-start justify-between p-5" style={{ borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
+        <div className="flex items-start justify-between p-5 m-title-pad" style={{ borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
           <div className="flex items-center gap-3">
             {lead.profile_image_url
               ? <img src={lead.profile_image_url} alt="" className="rounded-full" style={{ width: 48, height: 48, objectFit: 'cover', flexShrink: 0 }} />
@@ -134,7 +134,7 @@ function LeadModal({ lead, onClose, onSave, onDelete }) {
               <p className="text-xs" style={{ color: 'rgba(255,255,255,0.35)' }}>פוסטים</p>
               <p className="font-bold text-white text-sm">{lead.posts_count || '—'}</p>
             </div>
-            <button onClick={onClose} className="rounded-full p-1.5 hover:bg-white/10 transition" style={{ color: 'rgba(255,255,255,0.4)', background: 'none', border: 'none', cursor: 'pointer' }}>
+            <button onClick={onClose} aria-label="סגירה" className="rounded-full p-1.5 hover:bg-white/10 transition m-close-abs" style={{ color: 'rgba(255,255,255,0.4)', background: 'none', border: 'none', cursor: 'pointer' }}>
               <X size={16} />
             </button>
           </div>
@@ -149,7 +149,7 @@ function LeadModal({ lead, onClose, onSave, onDelete }) {
         )}
 
         {/* טופס */}
-        <div className="p-5 grid grid-cols-2 gap-3">
+        <div className="p-5 grid grid-cols-2 gap-3 m-col">
           <div className="col-span-2">
             <p className="text-xs mb-1" style={{ color: 'rgba(255,255,255,0.4)' }}>שם</p>
             <input className="input-ds" value={form.name || ''} onChange={e => set('name', e.target.value)} placeholder="שם מלא" />
@@ -232,13 +232,13 @@ function AddLeadModal({ onClose, onAdd }) {
 
   return (
     <ModalPortal>
-    <div className="fixed inset-0 z-50 flex items-center justify-center" style={{ background: 'rgba(0,0,0,0.7)' }} onClick={onClose}>
-      <div className="rounded overflow-hidden" dir="rtl" style={{ width: 460, maxWidth: '95vw', maxHeight: '90vh', overflowY: 'auto', background: 'rgb(var(--bg-elevated))', border: '1px solid rgba(255,255,255,0.12)', boxShadow: '0 24px 60px rgba(0,0,0,0.7)' }} onClick={e => e.stopPropagation()}>
-        <div className="flex items-center justify-between p-5" style={{ borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center m-sheet" style={{ background: 'rgba(0,0,0,0.7)' }} onClick={onClose}>
+      <div className="rounded overflow-hidden m-box" dir="rtl" style={{ width: 460, maxWidth: '95vw', maxHeight: '90vh', overflowY: 'auto', background: 'rgb(var(--bg-elevated))', border: '1px solid rgba(255,255,255,0.12)', boxShadow: '0 24px 60px rgba(0,0,0,0.7)' }} onClick={e => e.stopPropagation()}>
+        <div className="flex items-center justify-between p-5 m-head" style={{ borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
           <p className="font-bold text-white text-base">הוספת ליד</p>
-          <button onClick={onClose} className="rounded-full p-1.5 hover:bg-white/10 transition" style={{ color: 'rgba(255,255,255,0.4)', background: 'none', border: 'none', cursor: 'pointer' }}><X size={16} /></button>
+          <button onClick={onClose} aria-label="סגירה" className="rounded-full p-1.5 hover:bg-white/10 transition m-close" style={{ color: 'rgba(255,255,255,0.4)', background: 'none', border: 'none', cursor: 'pointer' }}><X size={16} /></button>
         </div>
-        <div className="p-5 grid grid-cols-2 gap-3">
+        <div className="p-5 grid grid-cols-2 gap-3 m-col">
           <div className="col-span-2">
             <p className="text-xs mb-1" style={{ color: 'rgba(255,255,255,0.4)' }}>שם <span style={{ color: 'var(--st-bad)' }}>*</span></p>
             <input className="input-ds" value={form.name} onChange={e => set('name', e.target.value)} placeholder="שם מלא" />

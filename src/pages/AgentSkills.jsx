@@ -419,20 +419,20 @@ function SkillDialog({ skill, onClose, onSave }) {
 
   return createPortal(
     <div
-      className="fixed inset-0 flex items-start justify-center pt-16 pb-6 px-6"
+      className="fixed inset-0 flex items-start justify-center pt-16 pb-6 px-6 m-sheet"
       style={{ zIndex: 9999, background: 'rgba(0,0,0,0.65)', backdropFilter: 'blur(6px)' }}
       onClick={e => { if (e.target === e.currentTarget) onClose(); }}
     >
       <div
-        className="w-full max-w-md flex flex-col"
+        className="w-full max-w-md flex flex-col m-box"
         style={{ borderRadius: 'var(--radius)', background: 'rgb(var(--bg-surface))', border: '1px solid rgba(255,255,255,0.1)', boxShadow: '0 24px 48px rgba(0,0,0,0.5)', maxHeight: 'calc(100vh - 88px)' }}
       >
         {/* Header */}
-        <div className="flex items-center justify-between px-6 pt-5 pb-4" style={{ borderBottom: '1px solid rgba(255,255,255,0.07)' }}>
+        <div className="flex items-center justify-between px-6 pt-5 pb-4 m-head" style={{ borderBottom: '1px solid rgba(255,255,255,0.07)' }}>
           <h3 className="text-base" style={{ color: 'white', fontWeight: 900 }}>
             {skill ? 'עריכת סקיל' : 'פרסום סקיל'}
           </h3>
-          <button onClick={onClose} className="p-1 hover:bg-white/10 transition-colors" style={{ borderRadius: 'var(--radius)', color: 'rgba(255,255,255,0.5)' }}>
+          <button onClick={onClose} aria-label="סגירה" className="p-1 hover:bg-white/10 transition-colors m-close" style={{ borderRadius: 'var(--radius)', color: 'rgba(255,255,255,0.5)' }}>
             <X size={16} />
           </button>
         </div>
