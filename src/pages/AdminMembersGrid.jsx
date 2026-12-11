@@ -3,6 +3,7 @@ import { useUser, useAuth } from '@clerk/clerk-react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { Search, LayoutGrid, List, ChevronUp, ChevronDown, X, Eye, Share2, RefreshCw, TrendingUp, Users, Trophy, Star, UserPlus } from 'lucide-react';
 import Modal from '../components/Modal.jsx';
+import ModalPortal from '../components/ModalPortal.jsx';
 import { supabase } from '../lib/supabase.js';
 
 const ADMIN_ID = import.meta.env.VITE_ADMIN_USER_ID;
@@ -415,6 +416,31 @@ function SortDropdown({ sortKey, sortDir, onChange }) {
 }
 
 // ── MAIN ───────────────────────────────────────────────────────
+// Same opening mechanism as the dashboard's "עסקה חדשה" window: lock the page
+// scroll while open, track the visible area (iOS keyboard), restore the scroll on close.
+function useModalViewport(active) {
+  const [vv, setVv] = useState(null);
+  useEffect(() => {
+    if (!active) return;
+    const main = document.querySelector('main');
+    const top = main ? main.scrollTop : 0;
+    const prevOverflow = main ? main.style.overflowY : '';
+    if (main) main.style.overflowY = 'hidden';
+    const v = window.visualViewport;
+    const update = () => v && setVv({ h: v.height, top: v.offsetTop });
+    update();
+    v?.addEventListener('resize', update);
+    v?.addEventListener('scroll', update);
+    return () => {
+      v?.removeEventListener('resize', update);
+      v?.removeEventListener('scroll', update);
+      setVv(null);
+      if (main) { main.style.overflowY = prevOverflow; main.scrollTop = top; }
+    };
+  }, [active]);
+  return vv;
+}
+
 export default function AdminMembersGrid() {
   const { getToken } = useAuth();
   const { user } = useUser();
@@ -436,6 +462,7 @@ export default function AdminMembersGrid() {
   const [addLoading,    setAddLoading]    = useState(false);
   const [addError,      setAddError]      = useState('');
   const [toast,         setToast]         = useState('');
+  const addVV = useModalViewport(addOpen);
 
   const isUnauthorized = user && user.id !== ADMIN_ID;
 
@@ -613,11 +640,14 @@ export default function AdminMembersGrid() {
         </div>
 
         {/* ── ADD STUDENT MODAL ──────────────────────────────── */}
-        <Modal open={addOpen} onClose={() => setAddOpen(false)} maxWidth={400} style={{ border: '1px solid rgba(99,102,241,0.35)' }}>
+        <ModalPortal>
+        <Modal open={addOpen} onClose={() => setAddOpen(false)} maxWidth={400}
+          overlayStyle={addVV ? { top: addVV.top, height: addVV.h, bottom: 'auto' } : undefined}
+          style={{ border: '1px solid rgba(99,102,241,0.35)', ...(addVV ? { maxHeight: addVV.h - 24, overflowY: 'auto' } : {}) }}>
             <div>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20 }}>
+              <div className="max-sm:!justify-start max-sm:gap-2" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20 }}>
                 <h3 style={{ margin: 0, color: 'white', fontSize: '1.1rem', fontWeight: 700 }}>הוסף תלמיד חדש</h3>
-                <button onClick={() => setAddOpen(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'rgba(255,255,255,0.4)', padding: 4 }}><X size={18} /></button>
+                <button onClick={() => setAddOpen(false)} aria-label="סגירה" className="max-sm:order-first max-sm:inline-flex max-sm:items-center max-sm:justify-center max-sm:w-11 max-sm:h-11 max-sm:-my-2.5 max-sm:-ms-2.5 max-sm:flex-none" style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'rgba(255,255,255,0.4)', padding: 4 }}><X size={18} /></button>
               </div>
 
               {[{ key: 'email', label: 'מייל *', placeholder: 'student@example.com', type: 'email' },
@@ -665,6 +695,7 @@ export default function AdminMembersGrid() {
               </button>
             </div>
         </Modal>
+        </ModalPortal>
 
         {/* ── GRID / LIST ─────────────────────────────────── */}
         {loading ? (
