@@ -141,7 +141,7 @@ function MemberCard({ student, photoSrc, onClick }) {
       {/* Info */}
       <div style={{ padding: '10px 12px 13px', display: 'flex', flexDirection: 'column', gap: 3 }}>
         {/* Row 1: status dot (right) + rank (left) */}
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        <div className="max-sm:flex-wrap max-sm:gap-x-2 max-sm:gap-y-1" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <span style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: '0.875rem', fontWeight: 700, color: sm.color }}>
             <span style={{ width: 6, height: 6, borderRadius: '50%', background: sm.color, flexShrink: 0 }} />
             {sm.label}
@@ -172,7 +172,7 @@ function MemberRow({ student, photoSrc, onClick }) {
   const income = fmtK(latest_income);
 
   return (
-    <button onClick={onClick} style={{
+    <button onClick={onClick} className="max-sm:flex-wrap max-sm:!gap-x-2 max-sm:!gap-y-1.5 max-sm:!px-3" style={{
       width: '100%', display: 'flex', alignItems: 'center', gap: 14, padding: '10px 14px',
       background: 'rgb(var(--bg-surface))', border: '1px solid rgba(255,255,255,0.07)', borderRadius: 8,
       cursor: 'pointer', textAlign: 'right', transition: 'background 0.12s, border-color 0.12s',
@@ -186,17 +186,17 @@ function MemberRow({ student, photoSrc, onClick }) {
       </div>
 
       {/* Name + joined */}
-      <div style={{ flex: 1, minWidth: 0, textAlign: 'right' }}>
+      <div className="max-sm:!basis-[calc(100%_-_50px)]" style={{ flex: 1, minWidth: 0, textAlign: 'right' }}>
         <p style={{ fontWeight: 700, fontSize: '0.875rem', color: 'white', margin: 0 }}>{name}</p>
         {enrolled_at && <p style={{ fontSize: '0.75rem', color: 'rgba(255,255,255,0.3)', margin: '2px 0 0' }}>הצטרף {fmtDate(enrolled_at)}</p>}
       </div>
 
       {/* Status + rank badges */}
-      <span style={{ fontSize: '0.75rem', fontWeight: 700, padding: '3px 9px', borderRadius: 8, background: sm.color + '18', color: sm.color, border: `1px solid ${sm.color}40`, flexShrink: 0 }}>{sm.label}</span>
+      <span className="max-sm:!ms-[50px]" style={{ fontSize: '0.75rem', fontWeight: 700, padding: '3px 9px', borderRadius: 8, background: sm.color + '18', color: sm.color, border: `1px solid ${sm.color}40`, flexShrink: 0 }}>{sm.label}</span>
       {effective_rank && <span style={{ fontSize: '0.625rem', fontWeight: 700, padding: '3px 9px', borderRadius: 8, background: rankColor + '18', color: rankColor, border: `1px solid ${rankColor}40`, flexShrink: 0 }}>{effective_rank}</span>}
 
       {/* Income */}
-      <span style={{ fontSize: '0.875rem', fontWeight: 800, color: income ? 'var(--yellow)' : 'rgba(255,255,255,0.2)', flexShrink: 0, minWidth: 80, textAlign: 'left' }}>
+      <span className="max-sm:!min-w-0 max-sm:!ms-auto" style={{ fontSize: '0.875rem', fontWeight: 800, color: income ? 'var(--yellow)' : 'rgba(255,255,255,0.2)', flexShrink: 0, minWidth: 80, textAlign: 'left' }}>
         {income ? `${income}/חו׳` : '—'}
       </span>
 
@@ -360,7 +360,7 @@ function StatusDropdown({ value, onChange, countFor }) {
         <ChevronDown size={12} style={{ color: 'rgba(255,255,255,0.3)' }} />
       </button>
       {open && (
-        <div style={{ position: 'absolute', top: '100%', right: 0, marginTop: 4, background: 'rgb(var(--bg-surface))', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 8, minWidth: 160, boxShadow: 'var(--shadow)', zIndex: 100, overflow: 'hidden' }}>
+        <div className="max-sm:!right-auto max-sm:!left-0" style={{ position: 'absolute', top: '100%', right: 0, marginTop: 4, background: 'rgb(var(--bg-surface))', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 8, minWidth: 160, boxShadow: 'var(--shadow)', zIndex: 100, overflow: 'hidden' }}>
           {FILTER_TABS.map(f => {
             const dot = STATUS_META[f.k]?.color;
             const count = countFor(f.k);
@@ -507,7 +507,7 @@ export default function AdminMembersGrid() {
   const borderClr = 'rgba(255,255,255,0.1)';
 
   return (
-    <div dir="rtl" style={{  padding: '28px 24px' }}>
+    <div dir="rtl" className="max-sm:!px-0 max-sm:!py-1" style={{  padding: '28px 24px' }}>
       <div style={{ maxWidth: 1400, margin: '0 auto' }}>
 
         {/* ── KPI tiles ───────────────────────────────────── */}
@@ -539,14 +539,14 @@ export default function AdminMembersGrid() {
             { label: 'הכי רווחי',                  value: topStudent?.total > 0 ? `₪${topStudent.total.toLocaleString('he-IL')}` : '—', icon: Star, iconColor: '#38bdf8', sub: topStudent?.name || '' },
           ];
           return (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 12, marginBottom: 20 }}>
+            <div className="max-sm:![grid-template-columns:repeat(auto-fit,minmax(min(100%,8rem),1fr))] max-sm:!gap-2.5" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 12, marginBottom: 20 }}>
               {KPIS.map(({ label, value, icon: Icon, iconColor, sub }) => (
-                <div key={label} style={{ borderRadius: 8, padding: '16px 18px', background: 'rgb(var(--bg-surface))', border: '1px solid rgba(255,255,255,0.07)' }}>
+                <div key={label} className="max-sm:min-w-0 max-sm:!px-3 max-sm:!py-3" style={{ borderRadius: 8, padding: '16px 18px', background: 'rgb(var(--bg-surface))', border: '1px solid rgba(255,255,255,0.07)' }}>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
                     <p style={{ fontSize: '0.75rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'rgba(255,255,255,0.28)', margin: 0 }}>{label}</p>
                     <Icon size={15} style={{ color: iconColor, flexShrink: 0 }} />
                   </div>
-                  <p style={{ fontSize: '1.5rem', fontWeight: 900, color: 'rgba(255,255,255,0.92)', margin: 0, lineHeight: 1 }}>{value}</p>
+                  <p className="max-sm:!text-xl max-sm:whitespace-nowrap" style={{ fontSize: '1.5rem', fontWeight: 900, color: 'rgba(255,255,255,0.92)', margin: 0, lineHeight: 1 }}>{value}</p>
                   {sub && <p style={{ fontSize: '0.75rem', color: 'rgba(255,255,255,0.28)', margin: '6px 0 0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{sub}</p>}
                 </div>
               ))}
@@ -571,7 +571,7 @@ export default function AdminMembersGrid() {
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 20, flexWrap: 'wrap' }}>
 
           {/* Search */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: 'rgb(var(--bg-surface))', border: `1px solid ${borderClr}`, borderRadius: 8, padding: '7px 12px', minWidth: 220, flex: '0 0 auto' }}>
+          <div className="max-sm:!basis-full max-sm:!min-w-0" style={{ display: 'flex', alignItems: 'center', gap: 8, background: 'rgb(var(--bg-surface))', border: `1px solid ${borderClr}`, borderRadius: 8, padding: '7px 12px', minWidth: 220, flex: '0 0 auto' }}>
             <Search size={14} style={{ color: 'rgba(255,255,255,0.3)', flexShrink: 0 }} />
             <input value={search} onChange={e => setSearch(e.target.value)} placeholder="חיפוש תלמידים..."
               style={{ background: 'none', border: 'none', outline: 'none', color: 'white', fontSize: '0.875rem', width: '100%' }} />
@@ -668,7 +668,7 @@ export default function AdminMembersGrid() {
 
         {/* ── GRID / LIST ─────────────────────────────────── */}
         {loading ? (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 14 }}>
+          <div className="max-sm:![grid-template-columns:repeat(auto-fill,minmax(max(9.5rem,calc(50%_-_7px)),1fr))]" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 14 }}>
             {[...Array(12)].map((_, i) => (
               <div key={i} style={{ borderRadius: 8, background: 'rgb(var(--bg-surface))', border: `1px solid ${borderClr}`, overflow: 'hidden' }}>
                 <div style={{ width: '100%', aspectRatio: '1', background: 'rgba(255,255,255,0.05)', animation: 'pulse 1.5s ease-in-out infinite', animationDelay: `${i * 0.05}s` }} />
@@ -684,7 +684,7 @@ export default function AdminMembersGrid() {
             {search ? `לא נמצאו תלמידים עם "${search}"` : 'אין תלמידים'}
           </div>
         ) : viewMode === 'grid' ? (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 14 }}>
+          <div className="max-sm:![grid-template-columns:repeat(auto-fill,minmax(max(9.5rem,calc(50%_-_7px)),1fr))]" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 14 }}>
             {filtered.map(s => (
               <MemberCard key={s.id} student={s} photoSrc={getPhoto(s)} onClick={() => navigate(`/admin/members/${s.id}`, { state: { student: s, roadmap, slackPhotos } })} />
             ))}
