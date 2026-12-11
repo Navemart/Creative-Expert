@@ -80,9 +80,9 @@ function Photo({ name, src }) {
 // ── Stat tile (like Scale20's big numbers) ─────────────────────
 function Stat({ label, value, sub, valueColor }) {
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+    <div className="max-sm:min-w-0" style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
       <p style={{ fontSize: '0.75rem', color: muted, margin: 0, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.06em' }}>{label}</p>
-      <p style={{ fontSize: '1.5rem', fontWeight: 900, color: valueColor || white, margin: 0, lineHeight: 1 }}>{value}</p>
+      <p className="max-sm:!text-xl" style={{ fontSize: '1.5rem', fontWeight: 900, color: valueColor || white, margin: 0, lineHeight: 1 }}>{value}</p>
       {sub && <p style={{ fontSize: '0.75rem', color: muted, margin: 0 }}>{sub}</p>}
     </div>
   );
@@ -92,7 +92,7 @@ function Stat({ label, value, sub, valueColor }) {
 function Section({ title, children, action }) {
   return (
     <div style={{ borderRadius: 8, border, overflow: 'hidden' }}>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 16px', borderBottom: border, background: 'rgba(255,255,255,0.02)' }}>
+      <div className="max-sm:flex-wrap max-sm:gap-x-3 max-sm:gap-y-1" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 16px', borderBottom: border, background: 'rgba(255,255,255,0.02)' }}>
         <p style={{ fontSize: '0.75rem', fontWeight: 700, color: muted, textTransform: 'uppercase', letterSpacing: '0.07em', margin: 0 }}>{title}</p>
         {action}
       </div>
@@ -114,12 +114,12 @@ function OverviewTab({ student, adminNotes, setAdminNotes, saveAdminNotes, savin
   const avgIncome = sorted.length ? Math.round(sorted.reduce((s, m) => s + num(m.total_income || m.amount), 0) / sorted.length) : 0;
 
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: '1fr 300px', gap: 16, alignItems: 'start' }}>
+    <div className="max-sm:![grid-template-columns:minmax(0,1fr)]" style={{ display: 'grid', gridTemplateColumns: '1fr 300px', gap: 16, alignItems: 'start' }}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
 
         {/* Big stats row */}
         <Section title="נתונים עסקיים — חודש אחרון">
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 20, paddingTop: 4 }}>
+          <div className="max-sm:![grid-template-columns:repeat(auto-fill,minmax(max(7rem,calc(50%_-_10px)),1fr))] max-sm:!gap-y-4" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 20, paddingTop: 4 }}>
             <Stat label="הכנסה" value={fmt(curIncome)} valueColor="var(--yellow)"
               sub={pct != null ? `${pct > 0 ? '↑' : '↓'} ${Math.abs(pct)}% מהחודש הקודם` : null} />
             <Stat label="רווח נטו" value={fmt(curNet)} valueColor={curNet >= 0 ? 'var(--st-good)' : 'var(--st-bad)'}
@@ -132,7 +132,7 @@ function OverviewTab({ student, adminNotes, setAdminNotes, saveAdminNotes, savin
         {/* Sales */}
         {latest && (
           <Section title="מכירות — חודש אחרון">
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 20, paddingTop: 4 }}>
+            <div className="max-sm:![grid-template-columns:repeat(auto-fill,minmax(max(7rem,calc(50%_-_10px)),1fr))] max-sm:!gap-y-4" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 20, paddingTop: 4 }}>
               <Stat label="לידים"        value={latest.leads              ?? '—'} />
               <Stat label="שיחות נקבעו"  value={latest.sales_calls_set    ?? '—'} />
               <Stat label="הגיעו"        value={latest.sales_calls_showed ?? '—'} />
@@ -150,13 +150,13 @@ function OverviewTab({ student, adminNotes, setAdminNotes, saveAdminNotes, savin
                 const exp = num(m.software_expenses) + num(m.variable_expenses) + num(m.paid_ads);
                 const net = inc - exp;
                 return (
-                  <div key={i} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '11px 0', borderBottom: i < 5 ? border : 'none' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                  <div key={i} className="max-sm:flex-wrap max-sm:gap-y-1.5" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '11px 0', borderBottom: i < 5 ? border : 'none' }}>
+                    <div className="max-sm:flex-wrap max-sm:gap-y-1" style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                       <div style={{ width: 7, height: 7, borderRadius: '50%', background: 'var(--st-good)', flexShrink: 0 }} />
                       <span style={{ fontSize: '0.875rem', color: white }}>{fmtMonth(m.month)}</span>
                       {m.current_rank && <span style={{ fontSize: '0.625rem', fontWeight: 700, color: RANK_COLORS[m.current_rank] || muted, background: (RANK_COLORS[m.current_rank] || muted) + '18', padding: '1px 7px', borderRadius: 8 }}>{m.current_rank}</span>}
                     </div>
-                    <div style={{ display: 'flex', gap: 20, textAlign: 'left' }}>
+                    <div className="max-sm:basis-full max-sm:ps-[17px] max-sm:!gap-4" style={{ display: 'flex', gap: 20, textAlign: 'left' }}>
                       <span style={{ fontSize: '0.875rem', fontWeight: 700, color: 'var(--yellow)' }}>{fmt(inc)}</span>
                       <span style={{ fontSize: '0.75rem', color: net >= 0 ? 'var(--st-good)' : 'var(--st-bad)', fontWeight: 600 }}>{fmt(net)} נטו</span>
                     </div>
@@ -354,7 +354,7 @@ function MonthlyTab({ student }) {
         <span style={{ fontSize: '0.75rem', color: muted }}>{submittedCount} / {expectedCount} הוגשו</span>
       </div>
       {/* Header */}
-      <div style={{ display: 'grid', gridTemplateColumns: '150px repeat(8, 1fr)', padding: '9px 18px', borderBottom: border, background: 'rgba(255,255,255,0.015)' }}>
+      <div className="max-sm:!hidden" style={{ display: 'grid', gridTemplateColumns: '150px repeat(8, 1fr)', padding: '9px 18px', borderBottom: border, background: 'rgba(255,255,255,0.015)' }}>
         {COLS.map(c => <span key={c} style={{ fontSize: '0.625rem', fontWeight: 700, color: muted, textTransform: 'uppercase', letterSpacing: '0.05em' }}>{c}</span>)}
       </div>
       {rows.map(({ key: m, hasSub, isOverdue }, i) => {
@@ -370,25 +370,25 @@ function MonthlyTab({ student }) {
           <div key={m} style={{ borderBottom: i < rows.length - 1 ? border : 'none' }}>
             <div
               onClick={() => hasSub && setExpandedMonth(isOpen ? null : m)}
-              style={{ display: 'grid', gridTemplateColumns: '150px repeat(8, 1fr)', padding: '12px 18px', background: isOpen ? 'rgba(253,211,36,0.05)' : missing ? 'rgba(239,79,64,0.03)' : 'transparent', alignItems: 'center', cursor: hasSub ? 'pointer' : 'default' }}
+              className="max-sm:![grid-template-columns:repeat(auto-fill,minmax(4.5rem,1fr))] max-sm:!gap-x-3 max-sm:!gap-y-2 max-sm:!px-3" style={{ display: 'grid', gridTemplateColumns: '150px repeat(8, 1fr)', padding: '12px 18px', background: isOpen ? 'rgba(253,211,36,0.05)' : missing ? 'rgba(239,79,64,0.03)' : 'transparent', alignItems: 'center', cursor: hasSub ? 'pointer' : 'default' }}
               onMouseEnter={e => { if (hasSub) e.currentTarget.style.background = isOpen ? 'rgba(253,211,36,0.07)' : 'rgba(255,255,255,0.03)'; }}
               onMouseLeave={e => { e.currentTarget.style.background = isOpen ? 'rgba(253,211,36,0.05)' : missing ? 'rgba(239,79,64,0.03)' : 'transparent'; }}
             >
-              <span style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.875rem', fontWeight: 600, color: missing ? 'rgba(239,79,64,0.55)' : white }}>
+              <span className="max-sm:col-span-full" style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.875rem', fontWeight: 600, color: missing ? 'rgba(239,79,64,0.55)' : white }}>
                 {hasSub && <ChevronRight size={13} style={{ transform: isOpen ? 'rotate(90deg)' : 'none', transition: 'transform 0.15s', color: muted, flexShrink: 0 }} />}
                 {fmtMonth(m)}
               </span>
               {missing
-                ? <span style={{ fontSize: '0.75rem', color: 'rgba(239,79,64,0.4)', gridColumn: '2 / -1' }}>לא הוגש</span>
+                ? <span className="max-sm:![grid-column:1/-1]" style={{ fontSize: '0.75rem', color: 'rgba(239,79,64,0.4)', gridColumn: '2 / -1' }}>לא הוגש</span>
                 : <>
-                    <span style={{ fontSize: '0.875rem', fontWeight: 700, color: 'var(--yellow)' }}>{fmt(income)}</span>
-                    <span style={{ fontSize: '0.875rem', color: dim }}>{fmt(exp)}</span>
-                    <span style={{ fontSize: '0.875rem', fontWeight: 600, color: net >= 0 ? 'var(--st-good)' : 'var(--st-bad)' }}>{fmt(net)}</span>
-                    <span style={{ fontSize: '0.875rem', color: dim }}>{sub.leads ?? '—'}</span>
-                    <span style={{ fontSize: '0.875rem', color: dim }}>{sub.sales_calls_showed ?? '—'}</span>
-                    <span style={{ fontSize: '0.875rem', color: dim }}>{sub.closings_count ?? '—'}</span>
-                    <span style={{ fontSize: '0.875rem', color: dim }}>{sub.followers != null ? Number(sub.followers).toLocaleString('he-IL') : '—'}</span>
-                    <span style={{ fontSize: '0.75rem', fontWeight: 700, color: rc }}>{sub.current_rank || '—'}</span>
+                    <span data-l="הכנסה" className="max-sm:before:content-[attr(data-l)] max-sm:before:block max-sm:before:mb-0.5 max-sm:before:text-[0.625rem] max-sm:before:font-bold max-sm:before:text-white/40" style={{ fontSize: '0.875rem', fontWeight: 700, color: 'var(--yellow)' }}>{fmt(income)}</span>
+                    <span data-l="הוצאות" className="max-sm:before:content-[attr(data-l)] max-sm:before:block max-sm:before:mb-0.5 max-sm:before:text-[0.625rem] max-sm:before:font-bold max-sm:before:text-white/40" style={{ fontSize: '0.875rem', color: dim }}>{fmt(exp)}</span>
+                    <span data-l="רווח נטו" className="max-sm:before:content-[attr(data-l)] max-sm:before:block max-sm:before:mb-0.5 max-sm:before:text-[0.625rem] max-sm:before:font-bold max-sm:before:text-white/40" style={{ fontSize: '0.875rem', fontWeight: 600, color: net >= 0 ? 'var(--st-good)' : 'var(--st-bad)' }}>{fmt(net)}</span>
+                    <span data-l="לידים" className="max-sm:before:content-[attr(data-l)] max-sm:before:block max-sm:before:mb-0.5 max-sm:before:text-[0.625rem] max-sm:before:font-bold max-sm:before:text-white/40" style={{ fontSize: '0.875rem', color: dim }}>{sub.leads ?? '—'}</span>
+                    <span data-l="הגיעו" className="max-sm:before:content-[attr(data-l)] max-sm:before:block max-sm:before:mb-0.5 max-sm:before:text-[0.625rem] max-sm:before:font-bold max-sm:before:text-white/40" style={{ fontSize: '0.875rem', color: dim }}>{sub.sales_calls_showed ?? '—'}</span>
+                    <span data-l="נסגרו" className="max-sm:before:content-[attr(data-l)] max-sm:before:block max-sm:before:mb-0.5 max-sm:before:text-[0.625rem] max-sm:before:font-bold max-sm:before:text-white/40" style={{ fontSize: '0.875rem', color: dim }}>{sub.closings_count ?? '—'}</span>
+                    <span data-l="עוקבים" className="max-sm:before:content-[attr(data-l)] max-sm:before:block max-sm:before:mb-0.5 max-sm:before:text-[0.625rem] max-sm:before:font-bold max-sm:before:text-white/40" style={{ fontSize: '0.875rem', color: dim }}>{sub.followers != null ? Number(sub.followers).toLocaleString('he-IL') : '—'}</span>
+                    <span data-l="דרגה" className="max-sm:before:content-[attr(data-l)] max-sm:before:block max-sm:before:mb-0.5 max-sm:before:text-[0.625rem] max-sm:before:font-bold max-sm:before:text-white/40" style={{ fontSize: '0.75rem', fontWeight: 700, color: rc }}>{sub.current_rank || '—'}</span>
                   </>
               }
             </div>
@@ -505,7 +505,7 @@ function WinsTab({ student }) {
   return (
     <div style={{ borderRadius: 8, border, overflow: 'hidden' }}>
       {/* Header */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 18px', borderBottom: border, background: 'rgba(255,255,255,0.02)' }}>
+      <div className="max-sm:flex-wrap max-sm:gap-x-3 max-sm:gap-y-1 max-sm:!px-3" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 18px', borderBottom: border, background: 'rgba(255,255,255,0.02)' }}>
         <p style={{ fontSize: '0.75rem', fontWeight: 700, color: muted, textTransform: 'uppercase', letterSpacing: '0.07em', margin: 0 }}>נצחונות שבועיים</p>
         <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
           <span style={{ fontSize: '0.75rem', color: 'var(--st-good)', fontWeight: 600 }}>{onTime} בזמן</span>
@@ -516,8 +516,8 @@ function WinsTab({ student }) {
       </div>
 
       <div style={{ overflowX: 'auto' }}>
-        <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-          <thead>
+        <table className="max-sm:block" style={{ width: '100%', borderCollapse: 'collapse' }}>
+          <thead className="max-sm:hidden">
             <tr>
               <th style={{ ...thStyle, width: 130 }}>שבוע</th>
               <th style={{ ...thStyle, width: 80 }}>סטטוס</th>
@@ -526,7 +526,7 @@ function WinsTab({ student }) {
               <th style={{ ...thStyle, width: 180 }}>חוסם</th>
             </tr>
           </thead>
-          <tbody>
+          <tbody className="max-sm:block">
             {allRows.map(({ key: weekKey, expected }, i) => {
               const win      = expected ? findWin(weekKey) : extraWins.find(w => (w.week_date || w.submitted_at || '').slice(0, 10) === weekKey);
               const deadline = new Date(new Date(weekKey).setHours(23, 59, 59, 999));
@@ -547,38 +547,38 @@ function WinsTab({ student }) {
                   <tr
                     key={weekKey}
                     onClick={() => win && setExpandedIdx(isExp ? null : i)}
-                    style={{ background: rowBg, cursor: win ? 'pointer' : 'default', borderBottom: (isExp && win) ? 'none' : border, borderRight: sideBar, transition: 'background 0.12s' }}
+                    className="max-sm:grid max-sm:grid-cols-[auto_minmax(0,1fr)] max-sm:items-center max-sm:py-1.5" style={{ background: rowBg, cursor: win ? 'pointer' : 'default', borderBottom: (isExp && win) ? 'none' : border, borderRight: sideBar, transition: 'background 0.12s' }}
                     onMouseEnter={e => { if (win) e.currentTarget.style.background = isExp ? 'rgba(253,211,36,0.08)' : 'rgba(255,255,255,0.03)'; }}
                     onMouseLeave={e => { e.currentTarget.style.background = rowBg; }}
                   >
-                    <td style={{ ...tdStyle, color: isMissing ? 'rgba(239,79,64,0.7)' : muted, fontWeight: 600, fontSize: '0.75rem', whiteSpace: 'nowrap' }}>
+                    <td className="max-sm:block max-sm:!py-1" style={{ ...tdStyle, color: isMissing ? 'rgba(239,79,64,0.7)' : muted, fontWeight: 600, fontSize: '0.75rem', whiteSpace: 'nowrap' }}>
                       {fmtWeek(weekKey)}
                     </td>
-                    <td style={{ ...tdStyle }}>
+                    <td className="max-sm:block max-sm:!py-1" style={{ ...tdStyle }}>
                       {isMissing && <span style={{ fontSize: '0.7rem', fontWeight: 700, color: 'var(--st-bad)', background: 'rgba(239,79,64,0.1)', padding: '2px 8px', borderRadius: 8 }}>חסר</span>}
                       {isLate    && <span style={{ fontSize: '0.7rem', fontWeight: 700, color: 'var(--st-warn)', background: 'rgba(255,146,39,0.1)', padding: '2px 8px', borderRadius: 8 }}>איחר</span>}
                       {isOnTime  && <span style={{ fontSize: '0.7rem', fontWeight: 700, color: 'var(--st-good)', background: 'rgba(99,204,89,0.1)', padding: '2px 8px', borderRadius: 8 }}>✓</span>}
                       {!expected && win && <span style={{ fontSize: '0.7rem', fontWeight: 700, color: '#a78bfa', background: 'rgba(167,139,250,0.1)', padding: '2px 8px', borderRadius: 6 }}>בונוס</span>}
                     </td>
-                    <td style={{ ...tdStyle, color: isMissing ? 'rgba(255,255,255,0.2)' : white }}>
+                    <td className="max-sm:block max-sm:col-span-2 max-sm:!py-1 max-sm:[overflow-wrap:anywhere]" style={{ ...tdStyle, color: isMissing ? 'rgba(255,255,255,0.2)' : white }}>
                       {win ? truncate(win.win_1) : '—'}
                     </td>
-                    <td style={{ ...tdStyle, color: dim, fontSize: '0.75rem' }}>
+                    <td data-l="פוקוס שבוע הבא" className="max-sm:block max-sm:col-span-2 max-sm:!py-1 max-sm:empty:hidden max-sm:[overflow-wrap:anywhere] max-sm:before:content-[attr(data-l)] max-sm:before:block max-sm:before:mb-0.5 max-sm:before:text-[0.625rem] max-sm:before:font-bold max-sm:before:text-white/40" style={{ ...tdStyle, color: dim, fontSize: '0.75rem' }}>
                       {win && truncate(win.focus_next_week, 50)}
                     </td>
-                    <td style={{ ...tdStyle, color: dim, fontSize: '0.75rem' }}>
+                    <td data-l="חוסם" className="max-sm:block max-sm:col-span-2 max-sm:!py-1 max-sm:empty:hidden max-sm:[overflow-wrap:anywhere] max-sm:before:content-[attr(data-l)] max-sm:before:block max-sm:before:mb-0.5 max-sm:before:text-[0.625rem] max-sm:before:font-bold max-sm:before:text-white/40" style={{ ...tdStyle, color: dim, fontSize: '0.75rem' }}>
                       {win && truncate(win.blocker, 45)}
                     </td>
                   </tr>
                   {isExp && win && (
-                    <tr key={weekKey + '_exp'} style={{ background: 'rgba(253,211,36,0.04)', borderBottom: border }}>
-                      <td colSpan={5} style={{ padding: '14px 18px' }}>
+                    <tr key={weekKey + '_exp'} className="max-sm:block" style={{ background: 'rgba(253,211,36,0.04)', borderBottom: border }}>
+                      <td colSpan={5} className="max-sm:block max-sm:!px-3" style={{ padding: '14px 18px' }}>
                         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                           {[['נצחון 1', win.win_1], ['נצחון 2', win.win_2], ['נצחון 3', win.win_3], ['פוקוס שבוע הבא', win.focus_next_week], ['חוסם', win.blocker]]
                             .filter(([, v]) => v)
                             .map(([l, v]) => (
-                              <div key={l} style={{ display: 'flex', gap: 14 }}>
-                                <span style={{ fontSize: '0.75rem', color: muted, flexShrink: 0, minWidth: 120, fontWeight: 700, paddingTop: 2 }}>{l}</span>
+                              <div key={l} className="max-sm:flex-col max-sm:!gap-1" style={{ display: 'flex', gap: 14 }}>
+                                <span className="max-sm:!min-w-0" style={{ fontSize: '0.75rem', color: muted, flexShrink: 0, minWidth: 120, fontWeight: 700, paddingTop: 2 }}>{l}</span>
                                 <span style={{ fontSize: '0.875rem', color: white, lineHeight: 1.6 }}>{v}</span>
                               </div>
                             ))}
@@ -604,14 +604,14 @@ function DealsTab({ student }) {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 0, borderRadius: 8, border, overflow: 'hidden' }}>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 18px', borderBottom: border, background: 'rgba(255,255,255,0.02)' }}>
+      <div className="max-sm:flex-wrap max-sm:gap-x-3 max-sm:gap-y-1 max-sm:!px-3" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 18px', borderBottom: border, background: 'rgba(255,255,255,0.02)' }}>
         <p style={{ fontSize: '0.75rem', fontWeight: 700, color: muted, textTransform: 'uppercase', letterSpacing: '0.07em', margin: 0 }}>עסקאות — {deals.length}</p>
         <span style={{ fontSize: '0.875rem', fontWeight: 700, color: 'var(--st-good)' }}>סה״כ {fmt(total)}</span>
       </div>
       {deals.map((d, i) => (
-        <div key={i} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 18px', borderBottom: i < deals.length - 1 ? border : 'none' }}>
-          <div>
-            <p style={{ fontSize: '0.875rem', color: white, margin: '0 0 4px', fontWeight: 600 }}>{d.notes || 'עסקה'}</p>
+        <div key={i} className="max-sm:!gap-3 max-sm:!px-3" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 18px', borderBottom: i < deals.length - 1 ? border : 'none' }}>
+          <div className="max-sm:min-w-0">
+            <p className="max-sm:[overflow-wrap:anywhere]" style={{ fontSize: '0.875rem', color: white, margin: '0 0 4px', fontWeight: 600 }}>{d.notes || 'עסקה'}</p>
             <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
               <span style={{ fontSize: '0.75rem', color: muted }}>{fmtDate(d.created_at)}</span>
               {d.next_rank && <span style={{ fontSize: '0.625rem', fontWeight: 700, color: RANK_COLORS[d.next_rank] || muted }}>→ {d.next_rank}</span>}
@@ -736,7 +736,7 @@ function ConfidenceTab({ student }) {
       </ResponsiveContainer>
 
       {/* Summary cards */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 14, marginTop: 28 }}>
+      <div className="max-sm:![grid-template-columns:repeat(auto-fill,minmax(max(7rem,calc(50%_-_10px)),1fr))]" style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 14, marginTop: 28 }}>
         {CONFIDENCE_SERIES.map(s => {
           const vals = data.map(d => d[s.label]).filter(v => v != null);
           if (!vals.length) return null;
@@ -811,7 +811,7 @@ function AttendanceTab({ student }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
       {/* Summary */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 12 }}>
+      <div className="max-sm:![grid-template-columns:repeat(auto-fill,minmax(max(7rem,calc(50%_-_10px)),1fr))]" style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 12 }}>
         {[
           { label: 'הגיע', value: attended, color: 'var(--st-good)' },
           { label: 'לא הגיע', value: missed,   color: 'var(--st-bad)' },
@@ -1150,7 +1150,7 @@ export default function AdminMemberDetail() {
   }
 
   return (
-    <div dir="rtl" style={{ padding: '24px 28px', maxWidth: 1080, margin: '0 auto' }}>
+    <div dir="rtl" className="max-sm:!px-0 max-sm:!py-1" style={{ padding: '24px 28px', maxWidth: 1080, margin: '0 auto' }}>
 
       {/* Back */}
       <button onClick={() => navigate('/admin/members')}
@@ -1160,21 +1160,21 @@ export default function AdminMemberDetail() {
       </button>
 
       {/* Header */}
-      <div style={{ display: 'flex', alignItems: 'flex-start', gap: 20, marginBottom: 28, paddingBottom: 24, borderBottom: border }}>
+      <div className="max-sm:flex-wrap max-sm:!items-center max-sm:!gap-3 max-sm:!mb-5 max-sm:!pb-5" style={{ display: 'flex', alignItems: 'flex-start', gap: 20, marginBottom: 28, paddingBottom: 24, borderBottom: border }}>
         {/* Photo */}
-        <div style={{ width: 88, height: 88, borderRadius: 8, overflow: 'hidden', flexShrink: 0, border }}>
+        <div className="max-sm:!w-16 max-sm:!h-16" style={{ width: 88, height: 88, borderRadius: 8, overflow: 'hidden', flexShrink: 0, border }}>
           <Photo name={student.name} src={photoSrc} />
         </div>
 
         {/* Info */}
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 8 }}>
-            <h1 style={{ fontSize: '1.5rem', fontWeight: 900, color: 'white', margin: 0 }}>{student.name}</h1>
+        <div className="max-sm:contents" style={{ flex: 1, minWidth: 0 }}>
+          <div className="max-sm:flex-1 max-sm:basis-[calc(100%_-_76px)] max-sm:min-w-0 max-sm:!mb-0 max-sm:!gap-2" style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 8 }}>
+            <h1 className="max-sm:!text-xl max-sm:min-w-0 max-sm:max-w-full max-sm:[overflow-wrap:anywhere]" style={{ fontSize: '1.5rem', fontWeight: 900, color: 'white', margin: 0 }}>{student.name}</h1>
             <StatusPicker value={memberStatus} onChange={saveStatus} saving={saving} />
             <RankPicker value={adminRank} autoRank={student.auto_rank || student.latest_rank} onChange={saveAdminRank} saving={savingRank} />
           </div>
-          <div style={{ display: 'flex', gap: 18, flexWrap: 'wrap', alignItems: 'center' }}>
-            {student.email && <span style={{ fontSize: '0.75rem', color: muted }}>{student.email}</span>}
+          <div className="max-sm:basis-full max-sm:!gap-x-3 max-sm:!gap-y-2" style={{ display: 'flex', gap: 18, flexWrap: 'wrap', alignItems: 'center' }}>
+            {student.email && <span className="max-sm:min-w-0 max-sm:max-w-full max-sm:[overflow-wrap:anywhere]" style={{ fontSize: '0.75rem', color: muted }}>{student.email}</span>}
             <span style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.75rem', color: muted }}>
               הצטרף
               <input
@@ -1196,7 +1196,7 @@ export default function AdminMemberDetail() {
           const trackedDeals = (student.deals || []).filter(d => (d.created_at || '') >= '2025-12');
           const totalIncome = trackedDeals.reduce((s, d) => s + num(d.total_amount), 0);
           return (
-            <div style={{ flexShrink: 0, padding: '14px 18px', borderRadius: 8, border, minWidth: 160 }}>
+            <div className="max-sm:basis-full max-sm:!min-w-0" style={{ flexShrink: 0, padding: '14px 18px', borderRadius: 8, border, minWidth: 160 }}>
               <p style={{ fontSize: '0.625rem', fontWeight: 700, color: muted, textTransform: 'uppercase', letterSpacing: '0.07em', margin: '0 0 10px' }}>סה״כ מאז הצטרפות</p>
               <p style={{ fontSize: '1.5rem', fontWeight: 900, color: 'var(--yellow)', margin: '0 0 4px' }}>{fmt(totalIncome)}</p>
               <p style={{ fontSize: '0.75rem', color: muted, margin: 0 }}>{trackedDeals.length} עסקאות (דצמבר 25 →)</p>
@@ -1206,10 +1206,10 @@ export default function AdminMemberDetail() {
       </div>
 
       {/* Tabs */}
-      <div style={{ display: 'flex', gap: 0, marginBottom: 24, borderBottom: border }}>
+      <div className="max-sm:overflow-x-auto max-sm:overflow-y-hidden max-sm:!mb-4 max-sm:[scrollbar-width:none]" style={{ display: 'flex', gap: 0, marginBottom: 24, borderBottom: border }}>
         {TABS.map(t => (
           <button key={t.k} onClick={() => setTab(t.k)}
-            style={{ padding: '9px 18px', fontSize: '0.875rem', fontWeight: tab === t.k ? 700 : 500, background: 'none', border: 'none', cursor: 'pointer',
+            className="max-sm:flex-none max-sm:whitespace-nowrap max-sm:!px-3.5 max-sm:!mb-0" style={{ padding: '9px 18px', fontSize: '0.875rem', fontWeight: tab === t.k ? 700 : 500, background: 'none', border: 'none', cursor: 'pointer',
               borderBottom: `2px solid ${tab === t.k ? 'var(--yellow)' : 'transparent'}`,
               color: tab === t.k ? 'var(--yellow)' : muted,
               marginBottom: -1, transition: 'all 0.12s' }}>
@@ -1299,7 +1299,7 @@ function ModuleAccessPanel({ student }) {
   return (
     <div>
       {/* Mode bar */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16, padding: '10px 14px', borderRadius: 8, background: legacy ? 'rgba(255,255,255,0.03)' : 'rgba(253,211,36,0.06)', border: `1px solid ${legacy ? 'rgba(255,255,255,0.08)' : 'rgba(253,211,36,0.2)'}` }}>
+      <div className="max-sm:flex-wrap max-sm:gap-2" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16, padding: '10px 14px', borderRadius: 8, background: legacy ? 'rgba(255,255,255,0.03)' : 'rgba(253,211,36,0.06)', border: `1px solid ${legacy ? 'rgba(255,255,255,0.08)' : 'rgba(253,211,36,0.2)'}` }}>
         <div>
           <span style={{ fontSize: 13, fontWeight: 700, color: legacy ? 'rgba(255,255,255,0.5)' : 'var(--yellow)' }}>
             {legacy ? 'משתמש legacy — רואה הכל' : 'מצב POSI פעיל'}
@@ -1320,7 +1320,7 @@ function ModuleAccessPanel({ student }) {
       {!legacy && (
         <div>
           {/* Column headers */}
-          <div style={{ display: 'grid', gridTemplateColumns: '32px 1fr 110px 68px 48px', gap: 0, padding: '0 12px 6px', fontSize: 11, color: 'rgba(255,255,255,0.28)', fontWeight: 600, letterSpacing: 0.3, direction: 'rtl' }}>
+          <div className="max-sm:![grid-template-columns:20px_minmax(0,1fr)_62px_52px_40px] max-sm:!px-2" style={{ display: 'grid', gridTemplateColumns: '32px 1fr 110px 68px 48px', gap: 0, padding: '0 12px 6px', fontSize: 11, color: 'rgba(255,255,255,0.28)', fontWeight: 600, letterSpacing: 0.3, direction: 'rtl' }}>
             <span style={{ textAlign: 'center' }}>#</span>
             <span>שלב</span>
             <span>מקור הגישה</span>
@@ -1334,11 +1334,11 @@ function ModuleAccessPanel({ student }) {
               const isBusy    = toggling[mod.key];
               const source    = acc ? (SOURCE_LABELS[acc.granted_reason] || acc.granted_reason) : '—';
               return (
-                <div key={mod.key} style={{ display: 'grid', gridTemplateColumns: '32px 1fr 110px 68px 48px', gap: 0, alignItems: 'center', minHeight: 56, padding: '0 12px', borderRadius: 8, background: isGranted ? 'rgba(99,204,89,0.04)' : 'rgba(255,255,255,0.02)', border: `1px solid ${isGranted ? 'rgba(99,204,89,0.1)' : 'rgba(255,255,255,0.05)'}`, transition: 'background 0.15s', direction: 'rtl' }}>
+                <div key={mod.key} className="max-sm:![grid-template-columns:20px_minmax(0,1fr)_62px_52px_40px] max-sm:!px-2" style={{ display: 'grid', gridTemplateColumns: '32px 1fr 110px 68px 48px', gap: 0, alignItems: 'center', minHeight: 56, padding: '0 12px', borderRadius: 8, background: isGranted ? 'rgba(99,204,89,0.04)' : 'rgba(255,255,255,0.02)', border: `1px solid ${isGranted ? 'rgba(99,204,89,0.1)' : 'rgba(255,255,255,0.05)'}`, transition: 'background 0.15s', direction: 'rtl' }}>
                   {/* Row number */}
                   <span style={{ fontSize: 12, fontWeight: 700, color: 'rgba(255,255,255,0.22)', textAlign: 'center' }}>{idx + 1}</span>
                   {/* Module name */}
-                  <div style={{ fontSize: 13, fontWeight: 600, color: isGranted ? 'rgba(255,255,255,0.88)' : 'rgba(255,255,255,0.38)', paddingRight: 4, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  <div className="max-sm:!whitespace-normal max-sm:[overflow-wrap:anywhere]" style={{ fontSize: 13, fontWeight: 600, color: isGranted ? 'rgba(255,255,255,0.88)' : 'rgba(255,255,255,0.38)', paddingRight: 4, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                     {mod.title}
                   </div>
                   {/* Source */}
@@ -1463,7 +1463,7 @@ function POSITab({ student }) {
 
   return (
     <div>
-      <div style={{ display: 'flex', gap: 20, minHeight: 300 }}>
+      <div className="max-sm:flex-col" style={{ display: 'flex', gap: 20, minHeight: 300 }}>
       {/* List */}
       <div style={{ flex: 1, minWidth: 0 }}>
         {submissions.length === 0 ? (
@@ -1474,7 +1474,7 @@ function POSITab({ student }) {
               const meta = POSI_STATUS_META[s.status] || POSI_STATUS_META.not_started;
               return (
                 <div key={s.module_key}
-                  style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 14px', borderRadius: 8, background: 'rgba(255,255,255,0.03)', border }}>
+                  className="max-sm:flex-wrap max-sm:!gap-2" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 14px', borderRadius: 8, background: 'rgba(255,255,255,0.03)', border }}>
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ fontSize: 14, fontWeight: 600, color: 'white', marginBottom: 2 }}>{s.module_title}</div>
                     {s.submission?.submitted_at && (
@@ -1502,7 +1502,7 @@ function POSITab({ student }) {
 
       {/* Detail panel */}
       {selected && (
-        <div style={{ width: 420, flexShrink: 0, background: 'rgba(255,255,255,0.03)', border, borderRadius: 8, padding: 20, maxHeight: 600, overflowY: 'auto' }}>
+        <div className="max-sm:!w-full max-sm:!p-4" style={{ width: 420, flexShrink: 0, background: 'rgba(255,255,255,0.03)', border, borderRadius: 8, padding: 20, maxHeight: 600, overflowY: 'auto' }}>
           {loadingDetail ? (
             <p style={{ color: muted, fontSize: 14 }}>טוען...</p>
           ) : submDetail ? (
