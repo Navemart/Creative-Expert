@@ -296,7 +296,7 @@ function MInputC({ value, onChange, placeholder, type = 'text' }) {
 
 function MRow({ label, hint, required, children }) {
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: '1fr minmax(80px, 128px)', alignItems: 'center', gap: 12 }}>
+    <div className="max-sm:!grid-cols-1 max-sm:!gap-2" style={{ display: 'grid', gridTemplateColumns: '1fr minmax(80px, 128px)', alignItems: 'center', gap: 12 }}>
       <div>
         <p style={{ fontSize: '1rem', fontWeight: 400, color: 'rgba(255,255,255,0.82)', margin: 0 }}>
           {label}{required && <span style={{ color: 'var(--st-bad)', marginRight: 3 }}>*</span>}
@@ -960,6 +960,7 @@ export default function Dashboard() {
 
   const [modal, setModal]               = useState(null);
   const dealVV = useModalViewport(modal === 'deal');
+  const formVV = useModalViewport(modal === 'win' || modal === 'monthly');
   const [winStep, setWinStep]           = useState(1);
   const [winSubmitting, setWinSubmitting] = useState(false);
   const [monthlyStep, setMonthlyStep]   = useState(1);
@@ -2171,15 +2172,18 @@ export default function Dashboard() {
         const fieldBorder = '1px solid rgba(255,255,255,0.1)';
         const fBg2 = fieldBg; const fBorder2 = fieldBorder;
         return (
-          <Modal open={modal === 'win'} onClose={() => { setModal(null); setWinStep(1); }} maxWidth={760} style={{ padding: 0, background: 'rgb(var(--bg-surface))' }}>
-            <div dir="rtl" className="w-full overflow-hidden flex flex-col" style={{ maxHeight: 'calc(100dvh - 2rem)' }}>
+          <ModalPortal>
+          <Modal open={modal === 'win'} onClose={() => { setModal(null); setWinStep(1); }} maxWidth={760} style={{ padding: 0, background: 'rgb(var(--bg-surface))' }}
+            overlayStyle={formVV ? { top: formVV.top, height: formVV.h, bottom: 'auto' } : undefined}>
+            <div dir="rtl" className="w-full overflow-hidden flex flex-col max-sm:!max-h-[calc(var(--deal-vh,100dvh)-66px)]"
+              style={{ maxHeight: 'calc(100dvh - 2rem)', '--deal-vh': formVV ? `${formVV.h}px` : undefined }}>
 
               {/* Header */}
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '16px 20px', borderBottom: '1px solid rgba(255,255,255,0.08)', flexShrink: 0 }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <div className="max-sm:!justify-start max-sm:!items-start max-sm:!gap-2" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '16px 20px', borderBottom: '1px solid rgba(255,255,255,0.08)', flexShrink: 0 }}>
+                <div className="max-sm:flex-wrap max-sm:!gap-y-2 max-sm:min-w-0" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                   <span style={{ fontSize: '1.5rem', fontWeight: 600, color: 'white', lineHeight: 1.2 }}>נצחונות שבועיים</span>
-                  <span style={{ fontSize: '1.5rem', color: 'rgba(255,255,255,0.25)', fontWeight: 300 }}>·</span>
-                  <div className="relative">
+                  <span className="max-sm:hidden" style={{ fontSize: '1.5rem', color: 'rgba(255,255,255,0.25)', fontWeight: 300 }}>·</span>
+                  <div className="relative max-sm:basis-full">
                     <button onClick={() => setWinForm(f => ({ ...f, _datePicker: !f._datePicker }))}
                       style={{ display: 'flex', alignItems: 'center', gap: 4, background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 8, padding: '4px 10px', cursor: 'pointer' }}>
                       <span style={{ fontSize: '0.875rem', fontWeight: 500, color: 'rgba(255,255,255,0.75)' }}>
@@ -2198,7 +2202,7 @@ export default function Dashboard() {
                     )}
                   </div>
                 </div>
-                <button onClick={() => { setModal(null); setWinStep(1); }} className="rounded-md p-1 hover:bg-white/10" style={{ color: 'rgba(255,255,255,0.5)' }}>
+                <button onClick={() => { setModal(null); setWinStep(1); }} aria-label="סגירה" className="rounded-md p-1 hover:bg-white/10 inline-flex items-center justify-center max-sm:order-first max-sm:!w-11 max-sm:!h-11 max-sm:-my-2.5 max-sm:-ms-2.5 max-sm:flex-none" style={{ color: 'rgba(255,255,255,0.5)' }}>
                   <X size={18} />
                 </button>
               </div>
@@ -2220,10 +2224,10 @@ export default function Dashboard() {
               </div>
 
               {/* Body */}
-              <div style={{ flex: 1, minHeight: 0, overflowY: 'auto' }}>
-              <div style={{ display: 'flex', minHeight: 320 }}>
+              <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', overscrollBehavior: 'contain' }}>
+              <div className="max-sm:!flex-col" style={{ display: 'flex', minHeight: 320 }}>
                 {/* Left panel */}
-                <div style={{ flexShrink: 0, width: 180, padding: '24px 16px', borderLeft: '1px solid rgba(255,255,255,0.07)', background: 'rgba(255,255,255,0.015)', display: 'flex', flexDirection: 'column', gap: 10 }}>
+                <div className="max-sm:!w-full max-sm:!border-l-0 max-sm:![border-bottom:1px_solid_rgba(255,255,255,0.07)] max-sm:!py-4" style={{ flexShrink: 0, width: 180, padding: '24px 16px', borderLeft: '1px solid rgba(255,255,255,0.07)', background: 'rgba(255,255,255,0.015)', display: 'flex', flexDirection: 'column', gap: 10 }}>
                   <p style={{ fontSize: '0.875rem', fontWeight: 700, color: accent, textTransform: 'uppercase', letterSpacing: '0.07em', margin: 0 }}>
                     {String(winStep).padStart(2,'0')} / 02
                   </p>
@@ -2245,7 +2249,7 @@ export default function Dashboard() {
                 </div>
 
                 {/* Right — form fields */}
-                <div style={{ flex: 1, padding: '20px 24px', display: 'flex', flexDirection: 'column', gap: 18 }}>
+                <div className="max-sm:!px-4 min-w-0" style={{ flex: 1, padding: '20px 24px', display: 'flex', flexDirection: 'column', gap: 18 }}>
                   {winStep === 1 ? (
                     <>
                       <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
@@ -2318,6 +2322,7 @@ export default function Dashboard() {
               </div>
             </div>
           </Modal>
+          </ModalPortal>
         );
       })()}
 
@@ -2522,19 +2527,22 @@ export default function Dashboard() {
         })();
 
         return (
-          <Modal open={modal === 'monthly'} onClose={() => setModal(null)} maxWidth={760} style={{ padding: 0, background: 'rgb(var(--bg-surface))' }}>
-            <div dir="rtl" style={{ width: '100%', maxHeight: 'calc(100dvh - 2rem)', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+          <ModalPortal>
+          <Modal open={modal === 'monthly'} onClose={() => setModal(null)} maxWidth={760} style={{ padding: 0, background: 'rgb(var(--bg-surface))' }}
+            overlayStyle={formVV ? { top: formVV.top, height: formVV.h, bottom: 'auto' } : undefined}>
+            <div dir="rtl" className="max-sm:!max-h-[calc(var(--deal-vh,100dvh)-66px)]"
+              style={{ width: '100%', maxHeight: 'calc(100dvh - 2rem)', display: 'flex', flexDirection: 'column', overflow: 'hidden', '--deal-vh': formVV ? `${formVV.h}px` : undefined }}>
 
               {/* Header */}
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+              <div className="max-sm:!justify-start max-sm:!items-start max-sm:!gap-2" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between',
                 padding: '16px 20px 16px', borderBottom: '1px solid rgba(255,255,255,0.08)', flexShrink: 0 }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                <div className="max-sm:!gap-y-2 max-sm:min-w-0" style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                   <span style={{ fontSize: '1.5rem', fontWeight: 600, color: 'white', lineHeight: 1.2 }}>
                     סיכום חודשי
                   </span>
-                  <span style={{ fontSize: '1.5rem', color: 'rgba(255,255,255,0.25)', fontWeight: 300 }}>·</span>
+                  <span className="max-sm:hidden" style={{ fontSize: '1.5rem', color: 'rgba(255,255,255,0.25)', fontWeight: 300 }}>·</span>
                   {/* Month picker */}
-                  <div style={{ position: 'relative' }}>
+                  <div className="max-sm:basis-full" style={{ position: 'relative' }}>
                     <button
                       onClick={() => setMonthlyForm(f => ({ ...f, _datePicker: !f._datePicker }))}
                       style={{ display: 'flex', alignItems: 'center', gap: 4, background: 'rgba(255,255,255,0.06)',
@@ -2571,8 +2579,8 @@ export default function Dashboard() {
                     </button>
                   )}
                 </div>
-                <button onClick={() => { setModal(null); setEditingSubmission(null); setMonthlyStep(1); }}
-                  className="rounded-md p-1 hover:bg-white/10" style={{ color: 'rgba(255,255,255,0.5)' }}>
+                <button onClick={() => { setModal(null); setEditingSubmission(null); setMonthlyStep(1); }} aria-label="סגירה"
+                  className="rounded-md p-1 hover:bg-white/10 inline-flex items-center justify-center max-sm:order-first max-sm:!w-11 max-sm:!h-11 max-sm:-my-2.5 max-sm:-ms-2.5 max-sm:flex-none" style={{ color: 'rgba(255,255,255,0.5)' }}>
                   <X size={18} />
                 </button>
               </div>
@@ -2595,10 +2603,10 @@ export default function Dashboard() {
               </div>
 
               {/* Body — 2 columns */}
-              <div style={{ display: 'flex', overflow: 'hidden', flex: 1 }}>
+              <div className="max-sm:!flex-col max-sm:!overflow-y-auto max-sm:min-h-0" style={{ display: 'flex', overflow: 'hidden', flex: 1, overscrollBehavior: 'contain' }}>
 
                 {/* Left panel */}
-                <div style={{ flexShrink: 0, width: 180, padding: '20px 16px', borderLeft: '1px solid rgba(255,255,255,0.07)',
+                <div className="max-sm:!w-full max-sm:!border-l-0 max-sm:![border-bottom:1px_solid_rgba(255,255,255,0.07)] max-sm:!py-4" style={{ flexShrink: 0, width: 180, padding: '20px 16px', borderLeft: '1px solid rgba(255,255,255,0.07)',
                   background: 'rgba(255,255,255,0.012)', display: 'flex', flexDirection: 'column', gap: 0 }}>
                   <p style={{ fontSize: '0.625rem', fontWeight: 700, color: ACCENT, letterSpacing: '0.06em', marginBottom: 6 }}>
                     {String(monthlyStep).padStart(2,'0')} / {String(mTotal).padStart(2,'0')}
@@ -2629,7 +2637,7 @@ export default function Dashboard() {
                 </div>
 
                 {/* Right — form fields */}
-                <div style={{ flex: 1, padding: '20px 22px', overflowY: 'auto' }}>
+                <div className="max-sm:!overflow-visible max-sm:!flex-none max-sm:!px-4 min-w-0" style={{ flex: 1, padding: '20px 22px', overflowY: 'auto' }}>
                   {stepContent[monthlyStep - 1]}
                 </div>
               </div>
@@ -2674,6 +2682,7 @@ export default function Dashboard() {
               </div>
             </div>
           </Modal>
+          </ModalPortal>
         );
         } catch(e) {
           console.error('Monthly modal render error:', e);
