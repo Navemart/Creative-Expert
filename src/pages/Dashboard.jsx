@@ -482,31 +482,6 @@ function RatingRow({ value, onChange }) {
   );
 }
 
-// Deal modal on phones: lock the page scroll behind it (restored on close) and follow the
-// visible area (iOS keyboard shrinks the visual viewport, not the layout viewport).
-function useModalViewport(active) {
-  const [vv, setVv] = useState(null);
-  useEffect(() => {
-    if (!active) return;
-    const main = document.querySelector('main');
-    const top = main ? main.scrollTop : 0;
-    const prevOverflow = main ? main.style.overflowY : '';
-    if (main) main.style.overflowY = 'hidden';
-    const v = window.visualViewport;
-    const update = () => v && setVv({ h: v.height, top: v.offsetTop });
-    update();
-    v?.addEventListener('resize', update);
-    v?.addEventListener('scroll', update);
-    return () => {
-      v?.removeEventListener('resize', update);
-      v?.removeEventListener('scroll', update);
-      setVv(null);
-      if (main) { main.style.overflowY = prevOverflow; main.scrollTop = top; }
-    };
-  }, [active]);
-  return vv;
-}
-
 function SubmitDropdown({ onDeal, onWin, onMonthly }) {
   const [open, setOpen, ref] = useCloseOnOutsideClick();
   return (
@@ -959,7 +934,6 @@ export default function Dashboard() {
   const [labels,        setLabels]        = useState(DEFAULT_LABELS);
 
   const [modal, setModal]               = useState(null);
-  const dealVV = useModalViewport(modal === 'deal');
   const [winStep, setWinStep]           = useState(1);
   const [winSubmitting, setWinSubmitting] = useState(false);
   const [monthlyStep, setMonthlyStep]   = useState(1);
@@ -2037,18 +2011,15 @@ export default function Dashboard() {
 
       {/* ── Modals ── */}
 
-      <ModalPortal>
-      <Modal open={modal === 'deal'} onClose={() => setModal(null)} maxWidth={760} style={{ padding: 0, background: 'rgb(var(--bg-surface))' }}
-        overlayStyle={dealVV ? { top: dealVV.top, height: dealVV.h, bottom: 'auto' } : undefined}>
-          <div dir="rtl" className="w-full overflow-hidden flex flex-col max-sm:!max-h-[calc(var(--deal-vh,100dvh)-66px)]"
-            style={{ maxHeight: 'calc(100dvh - 2rem)', '--deal-vh': dealVV ? `${dealVV.h}px` : undefined }}>
+      <Modal open={modal === 'deal'} onClose={() => setModal(null)} maxWidth={760} style={{ padding: 0, background: 'rgb(var(--bg-surface))' }}>
+          <div dir="rtl" className="w-full overflow-hidden flex flex-col" style={{ maxHeight: 'calc(100dvh - 2rem)' }}>
 
             {/* Header */}
-            <div className="max-sm:!justify-start max-sm:!items-start max-sm:!gap-2" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '16px 20px', borderBottom: '1px solid rgba(255,255,255,0.08)', flexShrink: 0 }}>
-              <div className="max-sm:flex-wrap max-sm:!gap-y-2 max-sm:min-w-0" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '16px 20px', borderBottom: '1px solid rgba(255,255,255,0.08)', flexShrink: 0 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 <span style={{ fontSize: '1.5rem', fontWeight: 600, color: 'white', lineHeight: 1.2 }}>עסקה חדשה</span>
-                <span className="max-sm:hidden" style={{ fontSize: '1.5rem', color: 'rgba(255,255,255,0.25)', fontWeight: 300 }}>·</span>
-                <div className="relative max-sm:basis-full">
+                <span style={{ fontSize: '1.5rem', color: 'rgba(255,255,255,0.25)', fontWeight: 300 }}>·</span>
+                <div className="relative">
                   <button
                     onClick={() => setDealForm(f => ({ ...f, _datePicker: !f._datePicker }))}
                     style={{ display: 'flex', alignItems: 'center', gap: 4, background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 8, padding: '4px 10px', cursor: 'pointer' }}>
@@ -2069,17 +2040,17 @@ export default function Dashboard() {
                   )}
                 </div>
               </div>
-              <button onClick={() => setModal(null)} aria-label="סגירה" className="rounded-md p-1 hover:bg-white/10 inline-flex items-center justify-center max-sm:order-first max-sm:!w-11 max-sm:!h-11 max-sm:-my-2.5 max-sm:-ms-2.5 max-sm:flex-none" style={{ color: 'rgba(255,255,255,0.5)' }}>
+              <button onClick={() => setModal(null)} className="rounded-md p-1 hover:bg-white/10" style={{ color: 'rgba(255,255,255,0.5)' }}>
                 <X size={18} />
               </button>
             </div>
 
             {/* Body — two columns */}
-            <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', overscrollBehavior: 'contain' }}>
-            <div className="max-sm:!flex-col" style={{ display: 'flex', minHeight: 320 }}>
+            <div style={{ flex: 1, minHeight: 0, overflowY: 'auto' }}>
+            <div style={{ display: 'flex', minHeight: 320 }}>
 
               {/* Left panel — context */}
-              <div className="max-sm:!w-full max-sm:!border-l-0 max-sm:![border-bottom:1px_solid_rgba(255,255,255,0.07)] max-sm:!py-4" style={{ flexShrink: 0, width: 180, padding: '24px 16px', borderLeft: '1px solid rgba(255,255,255,0.07)', background: 'rgba(255,255,255,0.015)', display: 'flex', flexDirection: 'column', gap: 10 }}>
+              <div style={{ flexShrink: 0, width: 180, padding: '24px 16px', borderLeft: '1px solid rgba(255,255,255,0.07)', background: 'rgba(255,255,255,0.015)', display: 'flex', flexDirection: 'column', gap: 10 }}>
                 <p style={{ fontSize: '0.875rem', fontWeight: 700, color: 'rgba(255,255,255,0.25)', textTransform: 'uppercase', letterSpacing: '0.07em', margin: 0 }}>01 / 01</p>
                 <p style={{ fontSize: '1.5rem', fontWeight: 700, color: 'white', lineHeight: 1.2, margin: 0 }}>🛡️ הנצחון</p>
                 <p style={{ fontSize: '0.875rem', lineHeight: 1.55, color: 'rgba(255,255,255,0.45)', margin: 0 }}>
@@ -2088,9 +2059,9 @@ export default function Dashboard() {
               </div>
 
               {/* Right — form */}
-              <div className="max-sm:!px-4 min-w-0" style={{ flex: 1, padding: '20px 24px', display: 'flex', flexDirection: 'column', gap: 18 }}>
+              <div style={{ flex: 1, padding: '20px 24px', display: 'flex', flexDirection: 'column', gap: 18 }}>
                 {/* שווי העסקה */}
-                <div className="max-sm:!grid-cols-1 max-sm:!gap-2" style={{ display: 'grid', gridTemplateColumns: '1fr minmax(80px, 128px)', alignItems: 'center', gap: 12 }}>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr minmax(80px, 128px)', alignItems: 'center', gap: 12 }}>
                   <p style={{ fontSize: '1rem', fontWeight: 400, color: 'rgba(255,255,255,0.82)', margin: 0 }}>
                     סה״כ שווי העסקה <span style={{ color: 'var(--st-bad)' }}>*</span>
                   </p>
@@ -2105,7 +2076,7 @@ export default function Dashboard() {
                 <div style={{ height: 1, background: 'rgba(255,255,255,0.06)' }} />
 
                 {/* כסף שנכנס */}
-                <div className="max-sm:!grid-cols-1 max-sm:!gap-2" style={{ display: 'grid', gridTemplateColumns: '1fr minmax(80px, 128px)', alignItems: 'center', gap: 12 }}>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr minmax(80px, 128px)', alignItems: 'center', gap: 12 }}>
                   <p style={{ fontSize: '1rem', fontWeight: 400, color: 'rgba(255,255,255,0.82)', margin: 0 }}>
                     כסף שנכנס בפועל <span style={{ color: 'var(--st-bad)' }}>*</span>
                   </p>
@@ -2121,7 +2092,7 @@ export default function Dashboard() {
 
                 {/* דרגה הבאה */}
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                  <div className="max-sm:flex-wrap max-sm:!gap-y-1" style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                     <p style={{ fontSize: '1rem', fontWeight: 400, color: 'rgba(255,255,255,0.82)', margin: 0 }}>מה הדרגה הבאה שאתה מכוון אליה?</p>
                     {storedRank && (
                       <span style={{ fontSize: '0.75rem', fontWeight: 700, padding: '2px 10px', borderRadius: 8, background: (storedRank.color || '#9ca3af') + '22', color: storedRank.color || '#9ca3af', border: `1px solid ${storedRank.color || '#9ca3af'}44`, whiteSpace: 'nowrap' }}>
@@ -2162,7 +2133,6 @@ export default function Dashboard() {
             </div>
           </div>
       </Modal>
-      </ModalPortal>
 
       {modal === 'win' && (() => {
         const STEP_COLORS = { 1: 'var(--yellow)', 2: 'var(--st-warn)' };
