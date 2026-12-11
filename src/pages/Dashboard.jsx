@@ -496,6 +496,7 @@ function SubmitDropdown({ onDeal, onWin, onMonthly }) {
       </button>
       {open && (
         <div
+          className="submit-dd-menu"
           style={{
             position: 'absolute', top: 'calc(100% + 6px)', left: 0, zIndex: 50,
             background: 'rgb(var(--bg-surface))', border: '1px solid rgba(255,255,255,0.12)',
@@ -2011,7 +2012,7 @@ export default function Dashboard() {
       {/* ── Modals ── */}
 
       <Modal open={modal === 'deal'} onClose={() => setModal(null)} maxWidth={760} style={{ padding: 0, background: 'rgb(var(--bg-surface))' }}>
-          <div dir="rtl" className="w-full overflow-hidden flex flex-col">
+          <div dir="rtl" className="w-full overflow-hidden flex flex-col" style={{ maxHeight: 'calc(100dvh - 2rem)' }}>
 
             {/* Header */}
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '16px 20px', borderBottom: '1px solid rgba(255,255,255,0.08)', flexShrink: 0 }}>
@@ -2045,6 +2046,7 @@ export default function Dashboard() {
             </div>
 
             {/* Body — two columns */}
+            <div style={{ flex: 1, minHeight: 0, overflowY: 'auto' }}>
             <div style={{ display: 'flex', minHeight: 320 }}>
 
               {/* Left panel — context */}
@@ -2119,6 +2121,7 @@ export default function Dashboard() {
                 </div>
               </div>
             </div>
+            </div>
 
             {/* Footer */}
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 20px', borderTop: '1px solid rgba(255,255,255,0.08)' }}>
@@ -2139,7 +2142,7 @@ export default function Dashboard() {
         const fBg2 = fieldBg; const fBorder2 = fieldBorder;
         return (
           <Modal open={modal === 'win'} onClose={() => { setModal(null); setWinStep(1); }} maxWidth={760} style={{ padding: 0, background: 'rgb(var(--bg-surface))' }}>
-            <div dir="rtl" className="w-full overflow-hidden flex flex-col">
+            <div dir="rtl" className="w-full overflow-hidden flex flex-col" style={{ maxHeight: 'calc(100dvh - 2rem)' }}>
 
               {/* Header */}
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '16px 20px', borderBottom: '1px solid rgba(255,255,255,0.08)', flexShrink: 0 }}>
@@ -2187,6 +2190,7 @@ export default function Dashboard() {
               </div>
 
               {/* Body */}
+              <div style={{ flex: 1, minHeight: 0, overflowY: 'auto' }}>
               <div style={{ display: 'flex', minHeight: 320 }}>
                 {/* Left panel */}
                 <div style={{ flexShrink: 0, width: 180, padding: '24px 16px', borderLeft: '1px solid rgba(255,255,255,0.07)', background: 'rgba(255,255,255,0.015)', display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -2255,6 +2259,7 @@ export default function Dashboard() {
                     </>
                   )}
                 </div>
+              </div>
               </div>
 
               {/* Footer */}
@@ -2488,7 +2493,7 @@ export default function Dashboard() {
 
         return (
           <Modal open={modal === 'monthly'} onClose={() => setModal(null)} maxWidth={760} style={{ padding: 0, background: 'rgb(var(--bg-surface))' }}>
-            <div dir="rtl" style={{ width: '100%', maxHeight: 'calc(100vh - 2rem)', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+            <div dir="rtl" style={{ width: '100%', maxHeight: 'calc(100dvh - 2rem)', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
 
               {/* Header */}
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between',
