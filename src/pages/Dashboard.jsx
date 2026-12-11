@@ -1779,7 +1779,7 @@ export default function Dashboard() {
             const rangeTotal = chartData.reduce((s, d) => s + (d.revenue || 0), 0);
             const rangeLabel = chartRange === 'all' ? 'כל הזמן' : chartRange === '1M' ? 'חודש אחרון' : chartRange === '3M' ? '3 חודשים' : '6 חודשים';
             return (
-              <div className="flex items-start justify-between mb-5">
+              <div className="flex flex-wrap items-start justify-between gap-3 mb-5">
                 <div>
                   <div className="eyebrow">סה״כ הכנסות · {rangeLabel}</div>
                   <div className="mt-2 flex items-baseline gap-3 flex-wrap">
