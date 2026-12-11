@@ -2,53 +2,22 @@
 @tailwind components;
 @tailwind utilities;
 
-/* ── Design System Fonts ── */
-
+/* ── Design System Font (10.12, Nave): Discovery Fs בלבד ── */
 /*
-  גישה: שם אחד (SiteFont) עם שני מקורות.
-  unicode-range על Narkiss → מופעל רק לאנגלית/סמלים.
-  FbAlfi בלי unicode-range → מופעל לכל השאר (עברית).
+  פונט אחד לכל האפליקציה: Discovery (עברית + אנגלית + ₪ באותו פונט).
+  Regular 400 לטקסט, Demi-bold 600 לכותרות ולבולד.
+  טווחי משקל: 700/800/900 נופלים על Demi-bold, בלי בולד מזויף.
 */
-
-/* אנגלית, מספרים, סמלים → Narkiss Block */
 @font-face {
   font-family: 'SiteFont';
-  src: url('/NarkissBlock-Regular.otf') format('opentype');
-  font-weight: 400 500;
-  font-style: normal;
-  font-display: swap;
-  unicode-range:
-    U+0020-U+007E,   /* Basic Latin (a-z, A-Z, 0-9, פיסוק) */
-    U+00A0-U+00FF,   /* Latin-1 Supplement */
-    U+2000-U+206F,   /* General Punctuation */
-    U+20A0-U+20CF,   /* Currency */
-    U+2100-U+214F;   /* Letterlike Symbols */
-}
-@font-face {
-  font-family: 'SiteFont';
-  src: url('/NarkissBlock-Semibold.otf') format('opentype');
-  font-weight: 600 900;
-  font-style: normal;
-  font-display: swap;
-  unicode-range:
-    U+0020-U+007E,
-    U+00A0-U+00FF,
-    U+2000-U+206F,
-    U+20A0-U+20CF,
-    U+2100-U+214F;
-}
-
-/* עברית + כל השאר → FB Alfi */
-@font-face {
-  font-family: 'SiteFont';
-  src: url('/FbAlfi-Regular.otf') format('opentype');
-  font-weight: 400 500;
+  src: url('/fonts/Discovery_Fs-Regular.woff2') format('woff2');
+  font-weight: 100 500;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
   font-family: 'SiteFont';
-  src: url('/FbAlfi-Bold.otf') format('opentype');
+  src: url('/fonts/Discovery_Fs-Demibold.woff2') format('woff2');
   font-weight: 600 900;
   font-style: normal;
   font-display: swap;
@@ -692,7 +661,7 @@ button:not(:disabled):active {
   padding: 8px 12px;
   outline: none;
   transition: border-color 0.15s var(--ease), box-shadow 0.15s var(--ease);
-  font-family: 'FB Alfi', 'Assistant', 'Arial Hebrew', sans-serif;
+  font-family: 'SiteFont', 'Arial Hebrew', sans-serif;
 }
 .field:focus {
   border-color: rgba(253,211,36,0.5) !important;
