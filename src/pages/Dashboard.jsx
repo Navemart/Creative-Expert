@@ -2697,13 +2697,7 @@ export default function Dashboard() {
       })()}
 
       <Modal open={modal === 'edit'} onClose={() => { setModal(null); setEditSelectedId(''); }}>
-          <div className="m-head flex items-center">
-            <h2 className="text-lg font-bold text-white mb-1">עריכת הגשות</h2>
-            <button onClick={() => { setModal(null); setEditSelectedId(''); }} aria-label="סגירה"
-              className="m-close hidden rounded-md hover:bg-white/10" style={{ color: 'rgba(255,255,255,0.5)' }}>
-              <X size={18} />
-            </button>
-          </div>
+          <h2 className="text-lg font-bold text-white mb-1">עריכת הגשות</h2>
           <p className="text-sm text-white/45 mb-5">בחר חודש לעריכת הנתונים שלך.</p>
 
           {monthlyData.length === 0 ? (
