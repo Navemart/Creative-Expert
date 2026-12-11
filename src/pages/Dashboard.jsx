@@ -960,6 +960,7 @@ export default function Dashboard() {
 
   const [modal, setModal]               = useState(null);
   const dealVV = useModalViewport(modal === 'deal');
+  const editVV = useModalViewport(modal === 'edit');
   const formVV = useModalViewport(modal === 'win' || modal === 'monthly');
   const [winStep, setWinStep]           = useState(1);
   const [winSubmitting, setWinSubmitting] = useState(false);
@@ -2696,8 +2697,18 @@ export default function Dashboard() {
         }
       })()}
 
-      <Modal open={modal === 'edit'} onClose={() => { setModal(null); setEditSelectedId(''); }}>
-          <h2 className="text-lg font-bold text-white mb-1">עריכת הגשות</h2>
+      <ModalPortal>
+      <Modal open={modal === 'edit'} onClose={() => { setModal(null); setEditSelectedId(''); }}
+        overlayStyle={editVV ? { top: editVV.top, height: editVV.h, bottom: 'auto' } : undefined}
+        style={editVV ? { maxHeight: editVV.h - 24, overflowY: 'auto' } : undefined}>
+          <div className="flex items-start max-sm:gap-2">
+            <button onClick={() => { setModal(null); setEditSelectedId(''); }} aria-label="סגירה"
+              className="hidden max-sm:inline-flex items-center justify-center w-11 h-11 -my-2.5 -ms-2.5 flex-none rounded-md hover:bg-white/10"
+              style={{ color: 'rgba(255,255,255,0.5)' }}>
+              <X size={18} />
+            </button>
+            <h2 className="text-lg font-bold text-white mb-1">עריכת הגשות</h2>
+          </div>
           <p className="text-sm text-white/45 mb-5">בחר חודש לעריכת הנתונים שלך.</p>
 
           {monthlyData.length === 0 ? (
@@ -2747,6 +2758,7 @@ export default function Dashboard() {
             </>
           )}
       </Modal>
+      </ModalPortal>
 
       {/* ── Confetti + Rank-up celebration ── */}
       <Confetti active={confetti} onDone={() => setConfetti(false)} />
