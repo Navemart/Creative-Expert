@@ -56,7 +56,7 @@ const SELF_AUDIT_ITEMS = {
 };
 
 const TOOLS_ITEMS = [
-  { to: '/nave-ai',        label: 'NaveAI',         icon: Sparkles, beta: true },
+  // TEMPORARY (2026-12): NaveAI hidden until the beta release.
   { to: '/tasks',          label: 'מארגן משימות',  icon: ListTodo, soon: true },
   { to: '/agents',         label: 'AI ScaleKit',   icon: Bot },
   { to: '/skills',         label: 'סקילים',         icon: BookOpen },
