@@ -96,6 +96,9 @@ app.use('/api/events',        eventsRouter);
 app.use('/api/submit',        submitRouter);
 app.use('/api/pipeline',       pipelineRouter);
 app.use('/api/traffic-lights', trafficLightsRouter);
+// TEMPORARY (2026-12): the old NaveAI chat is closed until the beta release, which removes this block.
+// No model call for anyone. Threads and history stay readable; nothing else is affected.
+app.post('/api/nave-ai/chat', (req, res) => res.status(503).json({ error: 'disabled', message: 'NaveAI לא זמין כרגע. אפשר לפנות לנווה ישירות 🙏' }));
 app.use('/api/nave-ai',       naveAiRouter);
 app.use('/api/news',          newsRouter);
 app.use('/api/skills',        skillsRouter);
