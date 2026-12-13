@@ -18,6 +18,7 @@
     { "path": "/api/cron/db-backup",          "schedule": "0 4 * * *" },
     { "path": "/api/cron/instagram-refresh",  "schedule": "0 6 * * *" },
     { "path": "/api/cron/slack-retry",        "schedule": "0 9 * * *" },
-    { "path": "/api/cron/zoom-upcoming-sync", "schedule": "0 7 * * *" }
+    { "path": "/api/cron/zoom-upcoming-sync", "schedule": "0 7 * * *" },
+    { "path": "/api/cron/knowledge-sweep",    "schedule": "0 5 * * *" }
   ]
 }

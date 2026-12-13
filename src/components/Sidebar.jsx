@@ -56,7 +56,7 @@ const SELF_AUDIT_ITEMS = {
 };
 
 const TOOLS_ITEMS = [
-  // TEMPORARY (2026-12): NaveAI hidden until the beta release.
+  { to: '/nave-ai',        label: 'NaveAI',         icon: Sparkles, beta: true },
   { to: '/tasks',          label: 'מארגן משימות',  icon: ListTodo, soon: true },
   { to: '/agents',         label: 'AI ScaleKit',   icon: Bot },
   { to: '/skills',         label: 'סקילים',         icon: BookOpen },
@@ -71,6 +71,7 @@ const ADMIN_ITEMS = [
   { to: '/admin/sales-pipeline',  label: 'צינור מכירות',   icon: Kanban },
   { to: '/admin/traffic-lights',  label: 'רמזור תנועה',    icon: TrafficCone },
   { to: '/admin/news',            label: 'חדשות ועדכונים', icon: Newspaper },
+  { to: '/admin/nave-ai',         label: 'NaveAI — ניהול',  icon: Bot },
 ];
 
 /* ─── shared style values ─── */

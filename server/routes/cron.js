@@ -16,6 +16,22 @@ function authorized(req) {
   return req.headers['authorization'] === `Bearer ${secret}`;
 }
 
+// ── NaveAI knowledge library sweep (05:00) ───────────────────
+// The realtime listener and its 15-minute sweep only run where the server listens (local), never on
+// Vercel. 2 lessons per run (longest extraction ~105 s) to stay inside maxDuration 300 s; the first
+// fill after launch is triggered by hand until "stale" is 0 (see docs/PRODUCTION_ROLLOUT_PLAN_NAVE_AI.md §5).
+router.get('/knowledge-sweep', async (req, res) => {
+  if (!authorized(req)) return res.status(401).json({ error: 'Unauthorized' });
+  try {
+    const { runReconciliationSweep } = await import('../services/knowledgeRealtime.js');
+    const result = await runReconciliationSweep({ reason: 'cron', limit: 2 });
+    res.json(result); // { checked, stale, processed, ok (count), skipped, errors } — HTTP 200 = the sweep ran
+  } catch (e) {
+    console.error('[cron] knowledge sweep error:', e.message);
+    res.status(500).json({ error: e.message });
+  }
+});
+
 // ── Instagram daily refresh (06:00) ───────────────────────────
 router.get('/instagram-refresh', async (req, res) => {
   if (!authorized(req)) return res.status(401).json({ error: 'Unauthorized' });

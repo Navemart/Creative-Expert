@@ -7,6 +7,7 @@ import {
   Copy, Check, StopCircle, ArrowDown, Banknote, Target, Megaphone, PanelLeftClose, PanelLeftOpen,
 } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
+import { Link } from 'react-router-dom';
 import remarkGfm from 'remark-gfm';
 import remarkBreaks from 'remark-breaks';
 
@@ -113,9 +114,15 @@ function parseLessonTags(content) {
   const lessons = [];
   let match;
   while ((match = lessonRegex.exec(content)) !== null) {
-    lessons.push({ title: match[1].trim(), url: match[2]?.trim() || null });
+    const url = match[2]?.trim() || null;
+    // Only tags the server resolved to a real lesson route become chips (server/lib/lessonRefs.js);
+    // anything else (an ID, a placeholder, an unresolved title) is hidden, never shown as a broken button.
+    if (url?.startsWith('/training/')) lessons.push({ title: match[1].trim(), url });
   }
-  const cleanContent = content.replace(/\[lesson:[^\]]+\]/g, '').trim();
+  const cleanContent = content
+    .replace(/\[lesson:[^\]]*\]/g, '')
+    .replace(/\[lesson:[^\]]*$/, '') // a tag still streaming in
+    .trim();
   return { cleanContent, lessons };
 }
 
@@ -157,15 +164,14 @@ function ChatMessage({ msg, onCopy, onRetry }) {
           {lessons.length > 0 && (
             <div className="flex flex-wrap gap-2 mt-1 mb-1" dir="rtl">
               {lessons.map((lesson, i) => (
-                <a
+                <Link
                   key={i}
-                  href={lesson.url || undefined}
-                  onClick={!lesson.url ? (e) => e.preventDefault() : undefined}
+                  to={lesson.url}
                   className="flex items-center gap-1.5 px-3 py-1.5 text-sm transition-colors hover:bg-white/15"
-                  style={{ borderRadius: 'var(--radius)', background: 'rgba(255,255,255,0.08)', color: 'rgba(255,255,255,0.75)', border: '1px solid rgba(255,255,255,0.12)', textDecoration: 'none', cursor: lesson.url ? 'pointer' : 'default' }}
+                  style={{ borderRadius: 'var(--radius)', background: 'rgba(255,255,255,0.08)', color: 'rgba(255,255,255,0.75)', border: '1px solid rgba(255,255,255,0.12)', textDecoration: 'none', cursor: 'pointer' }}
                 >
                   📚 {lesson.title}
-                </a>
+                </Link>
               ))}
             </div>
           )}
@@ -203,6 +209,18 @@ export default function NaveAI() {
   const { user } = useUser();
   const { getToken } = useAuth();
   const firstName = user?.firstName || '';
+
+  // Transparency notice before first use (Nave, 2026-12-12). Acknowledgement is kept on the Clerk user
+  // (unsafeMetadata — no new table) and in localStorage as a fallback.
+  const NOTICE_KEY = 'nave_ai_notice_ack';
+  const [noticeAck, setNoticeAck] = useState(() => { try { return !!localStorage.getItem(NOTICE_KEY); } catch { return false; } });
+  const noticeAccepted = noticeAck || !!user?.unsafeMetadata?.naveAiNoticeAt;
+  async function acceptNotice() {
+    const at = new Date().toISOString();
+    setNoticeAck(true);
+    try { localStorage.setItem(NOTICE_KEY, at); } catch {}
+    try { await user?.update({ unsafeMetadata: { ...(user.unsafeMetadata || {}), naveAiNoticeAt: at } }); } catch {}
+  }
 
   // State
   const [sessions, setSessions]               = useState([]);
@@ -300,23 +318,34 @@ export default function NaveAI() {
     await api.renameThread(id, name.trim()).catch(() => {});
   }
 
-  async function drainSSE(reader, onChunk) {
+  // onFinal: the server's normalized text (lesson references resolved) replaces the streamed text.
+  async function drainSSE(reader, onChunk, onFinal) {
     const decoder = new TextDecoder();
+    let buf = ''; // an SSE line can be split across reads
     while (true) {
       const { done, value } = await reader.read();
       if (done) break;
-      for (const line of decoder.decode(value, { stream: true }).split('\n')) {
+      buf += decoder.decode(value, { stream: true });
+      const lines = buf.split('\n');
+      buf = lines.pop();
+      for (const line of lines) {
         if (!line.startsWith('data: ')) continue;
         const raw = line.slice(6).trim();
         if (raw === '[DONE]') return;
-        try { const p = JSON.parse(raw); if (p.text) onChunk(p.text); } catch {}
+        try {
+          const p = JSON.parse(raw);
+          if (p.text) onChunk(p.text);
+          if (typeof p.final === 'string' && onFinal) onFinal(p.final);
+          // Server error mid-answer: say so instead of leaving an empty or cut bubble.
+          if (p.error) onChunk('\n\n_משהו השתבש באמצע התשובה. נסה שוב בעוד רגע._');
+        } catch {}
       }
     }
   }
 
   // Send
   async function sendMessage(text, imageAttachments = []) {
-    if (loading) return;
+    if (loading || !noticeAccepted) return;
     const displayContent = text || imageAttachments.map(a => `[תמונה: ${a.name}]`).join(' ');
     if (!displayContent) return;
 
@@ -350,6 +379,10 @@ export default function NaveAI() {
 
     let accumulated = '';
     let fetchOk = false;
+    const applyFinal = (text) => {
+      accumulated = text;
+      setMessages(prev => { const u = [...prev]; u[u.length - 1] = { role: 'assistant', content: accumulated }; return u; });
+    };
     try {
       const token = await getToken();
       const res = await fetch('/api/nave-ai/chat', {
@@ -364,6 +397,7 @@ export default function NaveAI() {
           imageAttachments,
           lastUserText: text,
           agentId: NAVE_AI_ID,
+          threadId,
         }),
       });
 
@@ -375,7 +409,7 @@ export default function NaveAI() {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${freshToken}` },
             signal: ctrl.signal,
-            body: JSON.stringify({ messages: nextMessages, imageAttachments, lastUserText: text, agentId: NAVE_AI_ID }),
+            body: JSON.stringify({ messages: nextMessages, imageAttachments, lastUserText: text, agentId: NAVE_AI_ID, threadId }),
           }).catch(() => null);
           if (retry && retry.ok) {
             fetchOk = true;
@@ -385,13 +419,23 @@ export default function NaveAI() {
             await drainSSE(retry.body.getReader(), chunk => {
               accumulated += chunk;
               setMessages(prev => { const u = [...prev]; u[u.length - 1] = { role: 'assistant', content: accumulated }; return u; });
-            });
+            }, applyFinal);
             return;
           }
         }
         try { localStorage.setItem('nave_ai_pending_msg', text); } catch {}
         accumulated = 'הפגישה פגה — נכנס מחדש ותוכל להמשיך.';
         setMessages(prev => { const u = [...prev]; u[u.length - 1] = { role: 'assistant', content: accumulated }; return u; });
+        return;
+      }
+
+      // Blocked before the model (kill switch / usage cap) or another server error: show the server's message.
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        // A constant, not `accumulated`: React runs the updater later, and `accumulated` must stay ''
+        // (not a reply: nothing to save in finally).
+        const notice = body.message || 'משהו השתבש. נסה שוב בעוד רגע.';
+        setMessages(prev => { const u = [...prev]; u[u.length - 1] = { role: 'assistant', content: notice }; return u; });
         return;
       }
 
@@ -404,7 +448,7 @@ export default function NaveAI() {
       await drainSSE(res.body.getReader(), chunk => {
         accumulated += chunk;
         setMessages(prev => { const u = [...prev]; u[u.length - 1] = { role: 'assistant', content: accumulated }; return u; });
-      });
+      }, applyFinal);
     } catch (err) {
       if (err.name !== 'AbortError') {
         accumulated = '__NETWORK_ERROR__';
@@ -695,6 +739,9 @@ export default function NaveAI() {
               <p className="mb-6 text-center" style={{ color: 'rgba(255,255,255,0.65)', fontSize: 'clamp(14px, 1.4vw, 18px)', lineHeight: 1.65, maxWidth: 460 }}>
                 אני כאן כדי לעזור לך לחשוב, לקבל החלטות ולבנות עסק טוב יותר.
               </p>
+              <p className="mb-6 -mt-3 text-center" style={{ color: 'rgba(255,255,255,0.4)', fontSize: 12, maxWidth: 460 }}>
+                NaveAI הוא מנטור AI. נווה עשוי לעיין בשיחות לצורך תמיכה ושיפור המנטורינג.
+              </p>
 
               {/* Suggestions — 4 horizontal rows */}
               <div className="w-full" style={{ maxWidth: 580, borderTop: '1px solid rgba(255,255,255,0.08)' }}>
@@ -830,6 +877,30 @@ export default function NaveAI() {
             <div className="flex gap-3 justify-end">
               <button autoFocus onClick={() => setDeleteConfirmId(null)} className="px-4 py-2 text-sm transition-colors hover:bg-white/10" style={{ borderRadius: 'var(--radius)', color: 'rgba(255,255,255,0.6)' }}>ביטול</button>
               <button onClick={() => deleteSession(deleteConfirmId)} className="px-4 py-2 text-sm" style={{ borderRadius: 'var(--radius)', fontWeight: 500, background: 'rgba(255,80,80,0.15)', color: 'rgb(255,100,100)', border: '1px solid rgba(255,80,80,0.2)' }}>מחק</button>
+            </div>
+          </div>
+        </div>
+        </ModalPortal>
+      )}
+
+      {/* Transparency notice — before first use; not dismissible without acknowledging */}
+      {user && !noticeAccepted && (
+        <ModalPortal>
+        <div dir="rtl" className="fixed inset-0 z-50 flex items-center justify-center" style={{ background: 'rgba(0,0,0,0.6)' }}>
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="notice-dialog-title"
+            className="p-6 max-w-md w-full mx-4 shadow-2xl"
+            style={{ borderRadius: 'var(--radius)', background: 'rgb(var(--bg-surface))', border: '1px solid rgba(255,255,255,0.1)' }}
+          >
+            <h3 id="notice-dialog-title" className="mb-3" style={{ fontWeight: 700, color: 'white', fontSize: 16 }}>לפני שמתחילים 🙂</h3>
+            <div className="mb-5 text-sm space-y-2" style={{ color: 'rgba(255,255,255,0.7)', lineHeight: 1.65 }}>
+              <p>NaveAI הוא מנטור AI, לא נווה עצמו. התשובות נוצרות על ידי מודל בינה מלאכותית של ספק חיצוני, על בסיס השיטה של Creative Expert והנתונים שמילאת באפליקציה.</p>
+              <p>נווה עשוי לעיין בשיחות שלך עם NaveAI, כדי לתמוך בך ולשפר את המנטורינג. השיחות שלך לא מוצגות לתלמידים אחרים.</p>
+            </div>
+            <div className="flex justify-end">
+              <button autoFocus onClick={acceptNotice} className="px-4 py-2 text-sm" style={{ borderRadius: 'var(--radius)', fontWeight: 600, background: 'var(--yellow)', color: '#000' }}>הבנתי, אפשר להתחיל</button>
             </div>
           </div>
         </div>

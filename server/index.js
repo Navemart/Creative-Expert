@@ -37,6 +37,8 @@ import submitRouter          from './routes/submit.js';
 import pipelineRouter        from './routes/pipeline.js';
 import trafficLightsRouter   from './routes/trafficLights.js';
 import naveAiRouter          from './routes/nave-ai.js';
+import adminNaveAiRouter from './routes/adminNaveAi.js';
+import { startKnowledgeRealtimeListener } from './services/knowledgeRealtime.js';
 import newsRouter            from './routes/news.js';
 import skillsRouter          from './routes/skills.js';
 import posiRouter            from './routes/posi.js';
@@ -89,6 +91,7 @@ if (process.env.META_CONNECT_ENABLED === 'true') {
 }
 app.use('/api/zoom',          zoomRouter);
 app.use('/api/auth',          authRouter);
+app.use('/api/admin/nave-ai', adminNaveAiRouter);
 app.use('/api/admin',         adminRouter);
 app.use('/api/instagram-apify', instagramApifyRouter);
 app.use('/api/cron',          cronRouter);
@@ -96,9 +99,6 @@ app.use('/api/events',        eventsRouter);
 app.use('/api/submit',        submitRouter);
 app.use('/api/pipeline',       pipelineRouter);
 app.use('/api/traffic-lights', trafficLightsRouter);
-// TEMPORARY (2026-12): the old NaveAI chat is closed until the beta release, which removes this block.
-// No model call for anyone. Threads and history stay readable; nothing else is affected.
-app.post('/api/nave-ai/chat', (req, res) => res.status(503).json({ error: 'disabled', message: 'NaveAI לא זמין כרגע. אפשר לפנות לנווה ישירות 🙏' }));
 app.use('/api/nave-ai',       naveAiRouter);
 app.use('/api/news',          newsRouter);
 app.use('/api/skills',        skillsRouter);
@@ -126,6 +126,10 @@ if (process.env.SENTRY_DSN) {
 if (!process.env.VERCEL) {
   const server = app.listen(PORT, () => {
     console.log(`\n  API server listening on http://localhost:${PORT}\n`);
+    // Start Supabase Realtime listener for auto knowledge extraction
+    startKnowledgeRealtimeListener().catch(e =>
+      console.warn('[knowledge-realtime] Failed to start listener:', e.message)
+    );
   });
   server.on('error', (err) => {
     if (err.code === 'EADDRINUSE') {
