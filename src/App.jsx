@@ -29,6 +29,7 @@ const AdminCheckins = lazy(() => import('./pages/AdminCheckins.jsx'));
 const AdminSalesPipeline = lazy(() => import('./pages/AdminSalesPipeline.jsx'));
 const AdminTrafficLights = lazy(() => import('./pages/AdminTrafficLights.jsx'));
 const AdminNews = lazy(() => import('./pages/AdminNews.jsx'));
+const AdminNaveAI = lazy(() => import('./pages/AdminNaveAI.jsx'));
 const NaveAI = lazy(() => import('./pages/NaveAI.jsx'));
 const AgentSkills = lazy(() => import('./pages/AgentSkills.jsx'));
 const AgentSkillDetail = lazy(() => import('./pages/AgentSkillDetail.jsx'));
@@ -186,6 +187,14 @@ export default function App() {
               element={
                 <AdminRoute>
                   <AdminNews />
+                </AdminRoute>
+              }
+            />
+            <Route
+              path="admin/nave-ai"
+              element={
+                <AdminRoute>
+                  <AdminNaveAI />
                 </AdminRoute>
               }
             />
