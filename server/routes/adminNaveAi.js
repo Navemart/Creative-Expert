@@ -1,12 +1,13 @@
 /**
  * /api/admin/nave-ai — NaveAI admin (Phase 7, minimal for beta).
  * Read-only over existing data (ai_threads, ai_messages, student_profiles) via the server service role;
- * the only write is the kill switch and caps in the existing app_settings table.
+ * writes: the kill switch and caps in app_settings, and a document's source link (ai_documents.source_url/source_kind).
  * No AI calls. Every route: Clerk JWT of ADMIN_USER_ID, otherwise 403.
  */
 import express from 'express';
 import { sbService } from '../lib/supabase.js';
 import { extractAdminId } from '../lib/clerkAuth.js';
+import { isSafeSourceUrl, DOC_KINDS } from '../lib/lessonRefs.js';
 import { SETTING_KEYS, DEFAULTS, getNaveAiSettings, invalidateSettingsCache, ledgerSpend, periodStarts } from '../lib/naveAiLimits.js';
 
 const router = express.Router();
@@ -214,6 +215,32 @@ router.put('/settings', (req, res) => send(res, async () => {
   invalidateSettingsCache();
   console.log('[nave-ai][admin] settings updated', rows);
   res.json(await getNaveAiSettings({ fresh: true }));
+}));
+
+// GET /sources — every document in the knowledge library with its link (new documents appear automatically).
+router.get('/sources', (req, res) => send(res, async () => {
+  const { data, error } = await supabase.from('ai_documents')
+    .select('id, title, is_active, source_url, source_kind, sort_order').order('sort_order').order('title');
+  if (error) throw new Error(error.message);
+  res.json({ sources: data, kinds: DOC_KINDS });
+}));
+
+// PUT /sources/:id { source_url: string|null, source_kind } — https:// or an in-app path; empty clears the link.
+router.put('/sources/:id', (req, res) => send(res, async () => {
+  const url = typeof req.body?.source_url === 'string' ? req.body.source_url.trim() : null;
+  const kind = req.body?.source_kind;
+  if (url && !isSafeSourceUrl(url)) return res.status(400).json({ error: 'הקישור חייב להתחיל ב-https:// או בנתיב פנימי שמתחיל ב-/' });
+  if (!DOC_KINDS[kind]) return res.status(400).json({ error: 'סוג לא תקין' });
+  const { data, error } = await supabase.from('ai_documents')
+    .update({ source_url: url || null, source_kind: kind }).eq('id', req.params.id)
+    .select('id, title, is_active, source_url, source_kind, sort_order').maybeSingle();
+  if (error) throw new Error(error.message);
+  if (!data) return res.status(404).json({ error: 'not found' });
+  // The mentor's library (and its link index) rebuilds on the next request, on every server instance.
+  const { data: v } = await supabase.from('app_settings').select('value').eq('key', 'knowledge_version').maybeSingle();
+  await supabase.from('app_settings').upsert({ key: 'knowledge_version', value: String((parseInt(v?.value || '0', 10) || 0) + 1) }, { onConflict: 'key' });
+  console.log('[nave-ai][admin] source link updated', { id: data.id, kind, linked: !!url });
+  res.json(data);
 }));
 
 export default router;

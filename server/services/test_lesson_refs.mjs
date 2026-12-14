@@ -87,6 +87,32 @@ if (doc) {
   check('text without tags is untouched', !r.changed && r.text === 'בלי הפניות בכלל.');
 }
 
+// ── Source links for documents (playbooks, workshops) and personal lesson access ──
+{
+  const docsX = [
+    { id: '11111111-1111-4111-8111-111111111111', title: 'פלייבוק בדיקה', source_kind: 'playbook', source_url: 'https://www.notion.so/x' },
+    { id: '22222222-2222-4222-8222-222222222222', title: 'סדנת בדיקה', source_kind: 'workshop', source_url: '/recordings' },
+    { id: '33333333-3333-4333-8333-333333333333', title: 'מסמך בלי קישור', source_kind: 'playbook', source_url: null },
+    { id: '44444444-4444-4444-8444-444444444444', title: 'קישור לא בטוח', source_kind: 'playbook', source_url: 'javascript:alert(1)' },
+  ];
+  const ix = buildLessonIndex(live, docsX);
+  const r = normalizeLessonTags(`תשובה.\n\n[source:${a.title}]\n[source:פלייבוק בדיקה]\n[source:סדנת בדיקה]\n[source:פלייבוק בדיקה]`, ix);
+  check('lesson + playbook + workshop → three buttons in cited order, no duplicate',
+    r.sources.map(x => x.kind).join(',') === 'lesson,playbook,workshop'
+    && r.text.endsWith(`[lesson:${a.title.replace(/[\]|]/g, ' ')}|${route(a)}]\n[source:playbook|פלייבוק בדיקה|https://www.notion.so/x]\n[source:workshop|סדנת בדיקה|/recordings]`), r.text);
+  const r2 = normalizeLessonTags('תשובה.\n\n[source:מסמך בלי קישור]\n[doc:44444444-4444-4444-8444-444444444444]', ix);
+  check('document without a link (or with an unsafe one) → plain title, no button', !r2.sources.length && r2.text === 'תשובה.\n\nמסמך בלי קישור\nקישור לא בטוח', r2.text);
+  const r3 = normalizeLessonTags('תשובה.\n\n[doc:11111111-1111-4111-8111-111111111111]', ix);
+  check('[doc:<id>] resolves to the document button', r3.sources[0]?.url === 'https://www.notion.so/x', r3.text);
+  const r4 = normalizeLessonTags(`תשובה.\n\n[source:${a.title}]\n[source:פלייבוק בדיקה]`, ix, { canOpen: (l) => l.module_key !== a.module_key });
+  check('lesson in a module the student cannot open → plain title; playbook button kept',
+    r4.sources.length === 1 && r4.sources[0].kind === 'playbook' && r4.text.includes(`\n${a.title}\n`), r4.text);
+  const r5 = normalizeLessonTags('אין מקור.', ix);
+  check('no source → no buttons', !r5.changed && !r5.sources.length);
+  const t2 = normalizeLessonTags(r.text, ix);
+  check('normalized source text is stable (saved message unchanged)', !t2.changed, t2.text);
+}
+
 // ── Every answer from the two Phase 6 final runs ──
 let tagged = 0, before = 0, after = 0;
 for (const f of ['phase6-final-sonnet-5-5-low', 'phase6-final-sonnet-5-5-low-v2']) {
@@ -106,6 +132,7 @@ check(`real answers: ${tagged} with tags, ${before} without a working chip befor
 // ── Frontend guard: the chip is rendered only for an internal route (static check of NaveAI.jsx) ──
 const jsx = readFileSync(new URL('../../src/pages/NaveAI.jsx', import.meta.url), 'utf8');
 check('static: NaveAI.jsx renders a chip only for /training/ routes', /url\?\.startsWith\('\/training\/'\)/.test(jsx));
+check('static: NaveAI.jsx opens external sources in a new tab without opener', /target="_blank" rel="noopener noreferrer"/.test(jsx));
 check('static: NaveAI.jsx applies the server `final` text', /\.final\b/.test(jsx));
 
 console.log(`\nסה"כ: PASS:${pass} FAIL:${fail}`);

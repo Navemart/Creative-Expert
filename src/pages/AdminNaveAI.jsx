@@ -49,6 +49,79 @@ function Stat({ label, value, warn }) {
   );
 }
 
+// Source links for documents in the knowledge library (playbooks, workshops). A document without a link
+// stays plain text in the mentor's answers; new documents appear here automatically.
+function SourcesTab({ call, setError }) {
+  const [rows, setRows] = useState(null);
+  const [kinds, setKinds] = useState({});
+  const [drafts, setDrafts] = useState({});
+  const [q, setQ] = useState('');
+  const [onlyMissing, setOnlyMissing] = useState(false);
+  const [saved, setSaved] = useState(null);
+
+  useEffect(() => {
+    call('/sources').then(r => r.json()).then(d => { setRows(d.sources || []); setKinds(d.kinds || {}); }).catch(e => setError(e.message));
+  }, [call, setError]);
+
+  const val = (r) => drafts[r.id] || { source_url: r.source_url || '', source_kind: r.source_kind || 'playbook' };
+  const dirty = (r) => { const v = val(r); return v.source_url.trim() !== (r.source_url || '') || v.source_kind !== (r.source_kind || 'playbook'); };
+  const edit = (r, patch) => setDrafts(d => ({ ...d, [r.id]: { ...val(r), ...patch } }));
+  async function save(r) {
+    setError('');
+    try {
+      const updated = await call(`/sources/${r.id}`, { method: 'PUT', body: JSON.stringify(val(r)) }).then(x => x.json());
+      setRows(rs => rs.map(x => (x.id === r.id ? updated : x)));
+      setDrafts(d => { const n = { ...d }; delete n[r.id]; return n; });
+      setSaved(r.id); setTimeout(() => setSaved(s => (s === r.id ? null : s)), 2000);
+    } catch (e) { setError(e.message); }
+  }
+
+  if (!rows) return null;
+  const shown = rows.filter(r => (!q || r.title.includes(q)) && (!onlyMissing || !r.source_url));
+  return (
+    <>
+      <p className="mb-3" style={{ fontSize: '0.8125rem', color: 'rgba(255,255,255,0.55)', maxWidth: 760 }}>
+        קישור מקור לכל מסמך בספריית הידע. כש-NaveAI מפנה למסמך עם קישור, התלמיד מקבל כפתור עם שם המקור וסוגו; מסמך בלי קישור מוצג כטקסט.
+        הזינו רק קישור שכל תלמיד יכול לפתוח: <span dir="ltr">https://…</span> או נתיב פנימי באפליקציה (למשל <span dir="ltr">/recordings</span>).
+      </p>
+      <div className="flex flex-wrap items-center gap-3 mb-4">
+        <input value={q} onChange={e => setQ(e.target.value)} placeholder="חיפוש לפי שם" style={{ ...input, width: 220 }} aria-label="חיפוש לפי שם" />
+        <label className="flex items-center gap-2" style={{ fontSize: '0.75rem', color: 'rgba(255,255,255,0.6)' }}>
+          <input type="checkbox" checked={onlyMissing} onChange={e => setOnlyMissing(e.target.checked)} /> רק בלי קישור
+        </label>
+        <span style={{ fontSize: '0.75rem', color: 'rgba(255,255,255,0.4)' }}>{rows.filter(r => r.source_url).length} מתוך {rows.length} עם קישור</span>
+      </div>
+      <div style={{ ...box, overflowX: 'auto' }}>
+        <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+          <thead><tr>{['מסמך', 'סוג', 'קישור', ''].map(h => <th key={h} style={th}>{h}</th>)}</tr></thead>
+          <tbody>
+            {shown.map(r => (
+              <tr key={r.id} style={{ opacity: r.is_active === false ? 0.45 : 1 }}>
+                <td style={{ ...cell, whiteSpace: 'normal', minWidth: 220 }}>{r.title}{r.is_active === false && ' (לא פעיל)'}</td>
+                <td style={cell}>
+                  <select value={val(r).source_kind} onChange={e => edit(r, { source_kind: e.target.value })} style={{ ...input, width: 110 }} aria-label={`סוג: ${r.title}`}>
+                    {Object.entries(kinds).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+                  </select>
+                </td>
+                <td style={{ ...cell, width: '45%' }}>
+                  <input dir="ltr" value={val(r).source_url} onChange={e => edit(r, { source_url: e.target.value })} placeholder="https://…" style={{ ...input, width: '100%' }} aria-label={`קישור: ${r.title}`} />
+                </td>
+                <td style={cell}>
+                  {saved === r.id ? <span style={{ color: 'var(--st-good)' }}>נשמר</span> : (
+                    <button onClick={() => save(r)} disabled={!dirty(r)}
+                      style={{ padding: '6px 14px', borderRadius: 8, background: dirty(r) ? 'var(--yellow)' : 'rgba(255,255,255,0.06)', color: dirty(r) ? 'var(--navy)' : 'rgba(255,255,255,0.3)', fontWeight: 700, fontSize: '0.75rem', border: 'none', cursor: dirty(r) ? 'pointer' : 'default' }}>שמירה</button>
+                  )}
+                </td>
+              </tr>
+            ))}
+            {!shown.length && <tr><td colSpan={4} style={{ ...cell, textAlign: 'center', color: 'rgba(255,255,255,0.35)' }}>אין מסמכים</td></tr>}
+          </tbody>
+        </table>
+      </div>
+    </>
+  );
+}
+
 export default function AdminNaveAI() {
   const { user } = useUser();
   const { getToken } = useAuth();
@@ -145,7 +218,7 @@ export default function AdminNaveAI() {
           </p>
         </div>
         <div className="flex items-center gap-2">
-          {[['usage', 'שימוש ועלויות'], ['threads', 'שיחות וכשלים'], ['settings', 'השבתה ותקציב']].map(([k, l]) => (
+          {[['usage', 'שימוש ועלויות'], ['threads', 'שיחות וכשלים'], ['sources', 'מקורות וקישורים'], ['settings', 'השבתה ותקציב']].map(([k, l]) => (
             <button key={k} onClick={() => setTab(k)} style={btn(tab === k)}>{l}</button>
           ))}
           <button onClick={load} aria-label="רענון" style={{ ...btn(false), padding: '6px 10px', display: 'flex', alignItems: 'center' }}>
@@ -156,7 +229,9 @@ export default function AdminNaveAI() {
 
       {error && <div className="mb-4 flex items-center gap-2" style={{ color: 'var(--st-bad)', fontSize: '0.875rem' }}><AlertTriangle size={14} /> {error}</div>}
 
-      {tab !== 'settings' && (
+      {tab === 'sources' && <SourcesTab call={call} setError={setError} />}
+
+      {tab !== 'settings' && tab !== 'sources' && (
         <div className="flex flex-wrap items-center gap-2 mb-4">
           <input type="date" value={filters.from} onChange={e => setFilters(f => ({ ...f, from: e.target.value }))} style={{ ...input, width: 150 }} aria-label="מתאריך" />
           <input type="date" value={filters.to} onChange={e => setFilters(f => ({ ...f, to: e.target.value }))} style={{ ...input, width: 150 }} aria-label="עד תאריך" />

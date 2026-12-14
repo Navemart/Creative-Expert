@@ -5,6 +5,7 @@ import {
   Send, Plus, Bot, MessageSquare, Paperclip, X as XIcon,
   Search, MoreHorizontal, Pencil, Trash2, ChevronLeft, ChevronRight,
   Copy, Check, StopCircle, ArrowDown, Banknote, Target, Megaphone, PanelLeftClose, PanelLeftOpen,
+  BookOpen, FileText, Video,
 } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import { Link } from 'react-router-dom';
@@ -108,22 +109,53 @@ const md = {
   },
 };
 
-// ─── Parse lesson tags from AI response ──────────────────────
+// ─── Parse source tags from AI response ──────────────────────
+// The server (server/lib/lessonRefs.js) writes [lesson:<title>|/training/…] for a lesson and
+// [source:<playbook|workshop>|<title>|<link>] for a document with a stored link. Only those become buttons;
+// anything else (an ID, a placeholder, an unresolved title) is hidden, never shown as a broken button.
+const SOURCE_KINDS = {
+  lesson:   { label: 'שיעור',   Icon: BookOpen },
+  playbook: { label: 'פלייבוק', Icon: FileText },
+  workshop: { label: 'סדנה',    Icon: Video },
+};
+const SOURCE_TAG = /\[(lesson|source|doc):([^\]]*)\]/g;
+const isInternal = (u) => /^\/(?!\/)/.test(u);
+const isSourceUrl = (u) => !!u && (/^https:\/\/\S+$/.test(u) || isInternal(u));
+
 function parseLessonTags(content) {
-  const lessonRegex = /\[lesson:([^\]|]+)(?:\|([^\]]+))?\]/g;
-  const lessons = [];
-  let match;
-  while ((match = lessonRegex.exec(content)) !== null) {
-    const url = match[2]?.trim() || null;
-    // Only tags the server resolved to a real lesson route become chips (server/lib/lessonRefs.js);
-    // anything else (an ID, a placeholder, an unresolved title) is hidden, never shown as a broken button.
-    if (url?.startsWith('/training/')) lessons.push({ title: match[1].trim(), url });
+  const sources = [];
+  const seen = new Set();
+  for (const m of content.matchAll(SOURCE_TAG)) {
+    const parts = m[2].split('|').map(x => x.trim());
+    const src = m[1] === 'lesson'
+      ? { kind: 'lesson', title: parts[0], url: parts[1] }
+      : m[1] === 'source' ? { kind: parts[0], title: parts[1], url: parts[2] } : null;
+    if (!src?.title || !SOURCE_KINDS[src.kind] || seen.has(src.url)) continue;
+    if (src.kind === 'lesson' ? !src.url?.startsWith('/training/') : !isSourceUrl(src.url)) continue;
+    seen.add(src.url);
+    sources.push(src);
   }
   const cleanContent = content
-    .replace(/\[lesson:[^\]]*\]/g, '')
-    .replace(/\[lesson:[^\]]*$/, '') // a tag still streaming in
+    .replace(SOURCE_TAG, '')
+    .replace(/\[(lesson|source|doc):[^\]]*$/, '') // a tag still streaming in
     .trim();
-  return { cleanContent, lessons };
+  return { cleanContent, lessons: sources };
+}
+
+function SourceChip({ src }) {
+  const { label, Icon } = SOURCE_KINDS[src.kind];
+  const style = { borderRadius: 'var(--radius)', background: 'rgba(255,255,255,0.08)', color: 'rgba(255,255,255,0.75)', border: '1px solid rgba(255,255,255,0.12)', textDecoration: 'none', cursor: 'pointer' };
+  const body = (
+    <>
+      <Icon size={14} style={{ flexShrink: 0, opacity: 0.7 }} />
+      <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.45)' }}>{label}:</span>
+      <span>{src.title}</span>
+    </>
+  );
+  const cls = 'flex items-center gap-1.5 px-3 py-1.5 text-sm transition-colors hover:bg-white/15';
+  return isInternal(src.url)
+    ? <Link to={src.url} className={cls} style={style}>{body}</Link>
+    : <a href={src.url} target="_blank" rel="noopener noreferrer" className={cls} style={style}>{body}</a>;
 }
 
 // ─── ChatMessage ──────────────────────────────────────────────
@@ -163,16 +195,7 @@ function ChatMessage({ msg, onCopy, onRetry }) {
           )}
           {lessons.length > 0 && (
             <div className="flex flex-wrap gap-2 mt-1 mb-1" dir="rtl">
-              {lessons.map((lesson, i) => (
-                <Link
-                  key={i}
-                  to={lesson.url}
-                  className="flex items-center gap-1.5 px-3 py-1.5 text-sm transition-colors hover:bg-white/15"
-                  style={{ borderRadius: 'var(--radius)', background: 'rgba(255,255,255,0.08)', color: 'rgba(255,255,255,0.75)', border: '1px solid rgba(255,255,255,0.12)', textDecoration: 'none', cursor: 'pointer' }}
-                >
-                  📚 {lesson.title}
-                </Link>
-              ))}
+              {lessons.map((src) => <SourceChip key={src.url} src={src} />)}
             </div>
           )}
           {msg.content && !isNetworkError && (
