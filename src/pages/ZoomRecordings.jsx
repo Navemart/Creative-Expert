@@ -458,7 +458,8 @@ export default function ZoomRecordings() {
   const [error,       setError]       = useState(null);
   const [activeTab,   setActiveTab]   = useState('recordings');
   const [upcoming,    setUpcoming]    = useState(null);
-  const [search,      setSearch]      = useState('');
+  // ?q=… opens the page already filtered (a workshop link from NaveAI points to its recording this way).
+  const [search,      setSearch]      = useState(() => new URLSearchParams(window.location.search).get('q') || '');
   const [catFilter,   setCatFilter]   = useState('all');
   const [onlyStarred, setOnlyStarred] = useState(false);
   const [sortOrder,   setSortOrder]   = useState('desc'); // 'desc' | 'asc'
