@@ -192,6 +192,15 @@ export default function AdminNaveAI() {
     a.click(); URL.revokeObjectURL(a.href);
   }
 
+  async function toggleLibrary(open) {
+    if (!window.confirm(open ? 'לפתוח את ספריית התכנים לכל התלמידים? כל תלמיד יראה רק את השלבים שפתוחים לו.' : 'לנעול את ספריית התכנים לכל התלמידים?')) return;
+    setError('');
+    try {
+      const r = await call('/library', { method: 'PUT', body: JSON.stringify({ open }) }).then(x => x.json());
+      setSettings(prev => ({ ...prev, libraryOpen: r.libraryOpen }));
+    } catch (e) { setError(e.message); }
+  }
+
   async function saveSettings(patch) {
     setError('');
     try {
@@ -350,6 +359,20 @@ export default function AdminNaveAI() {
 
       {tab === 'settings' && settings && draft && (
         <div style={{ maxWidth: 560 }} className="space-y-4">
+          <div style={{ ...box, padding: 16 }}>
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <div style={{ fontWeight: 700, color: 'white' }}>ספריית התכנים — {settings.libraryOpen
+                  ? <span style={{ color: 'var(--st-good)' }}>פתוחה לתלמידים</span>
+                  : <span style={{ color: 'var(--st-bad)' }}>נעולה לתלמידים</span>}</div>
+                <div style={{ fontSize: '0.75rem', color: 'rgba(255,255,255,0.45)', marginTop: 2 }}>נפרד מ-NaveAI. פתוחה: כל תלמיד נכנס ורואה רק את השלבים שפתוחים לו. לך תמיד יש גישה מלאה. לא משנה הרשאות או התקדמות.</div>
+              </div>
+              <button onClick={() => toggleLibrary(!settings.libraryOpen)}
+                style={{ padding: '6px 14px', borderRadius: 8, background: settings.libraryOpen ? 'transparent' : 'var(--yellow)', color: settings.libraryOpen ? 'var(--st-bad)' : 'var(--navy)', border: settings.libraryOpen ? '1px solid var(--st-bad)' : 'none', fontWeight: 700, fontSize: '0.75rem', cursor: 'pointer', whiteSpace: 'nowrap' }}>
+                {settings.libraryOpen ? 'נעל ספרייה לכולם' : 'פתח ספרייה לכולם'}
+              </button>
+            </div>
+          </div>
           <div style={{ ...box, padding: 16 }}>
             <div className="flex items-center justify-between gap-3">
               <div>

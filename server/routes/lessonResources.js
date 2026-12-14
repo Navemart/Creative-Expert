@@ -1,15 +1,14 @@
 import { Router } from 'express';
 import multer from 'multer';
 import { sbService } from '../lib/supabase.js';
+// Admin = the verified Clerk token (the browser already sends it); a header the browser sets is not proof.
+import { requireAdmin } from '../middleware/requireAdmin.js';
+import { requireLibraryAccess } from '../lib/contentLibrary.js';
 
 const router = Router();
-const ADMIN_ID = process.env.VITE_ADMIN_USER_ID;
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 50 * 1024 * 1024 } });
-
-function requireAdmin(req, res, next) {
-  if (req.headers['x-admin-id'] !== ADMIN_ID) return res.status(403).json({ error: 'forbidden' });
-  next();
-}
+const moduleOfLesson = async (req) =>
+  (await sbService().from('training_lessons').select('module_key').eq('id', req.params.lessonId).maybeSingle()).data?.module_key;
 
 // GET /api/lesson-resources/yt-duration?url=... — שליפת משך סרטון YouTube
 router.get('/yt-duration', requireAdmin, async (req, res) => {
@@ -60,7 +59,7 @@ router.post('/upload', requireAdmin, upload.single('file'), async (req, res) => 
 });
 
 // GET /api/lesson-resources/:lessonId
-router.get('/:lessonId', async (req, res) => {
+router.get('/:lessonId', requireLibraryAccess(moduleOfLesson), async (req, res) => {
   const { data, error } = await sbService()
     .from('lesson_resources')
     .select('*')

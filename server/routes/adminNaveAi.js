@@ -8,6 +8,7 @@ import express from 'express';
 import { sbService } from '../lib/supabase.js';
 import { extractAdminId } from '../lib/clerkAuth.js';
 import { isSafeSourceUrl, DOC_KINDS } from '../lib/lessonRefs.js';
+import { isLibraryOpen, setLibraryOpen } from '../lib/contentLibrary.js';
 import { SETTING_KEYS, DEFAULTS, getNaveAiSettings, invalidateSettingsCache, ledgerSpend, periodStarts } from '../lib/naveAiLimits.js';
 
 const router = express.Router();
@@ -191,7 +192,7 @@ router.get('/settings', (req, res) => send(res, async () => {
   let thisMonth = null;
   try { thisMonth = await ledgerSpend(month); }
   catch (e) { console.error('[admin/nave-ai][settings] ledger', e.message); }
-  res.json({ ...s, defaults: DEFAULTS, envDisabled: process.env.NAVE_AI_ENABLED === 'false', spend: { month: thisMonth } });
+  res.json({ ...s, defaults: DEFAULTS, envDisabled: process.env.NAVE_AI_ENABLED === 'false', spend: { month: thisMonth }, libraryOpen: await isLibraryOpen() });
 }));
 
 // PUT /settings { enabled?, monthlyBudget? }
@@ -215,6 +216,14 @@ router.put('/settings', (req, res) => send(res, async () => {
   invalidateSettingsCache();
   console.log('[nave-ai][admin] settings updated', rows);
   res.json(await getNaveAiSettings({ fresh: true }));
+}));
+
+// PUT /library { open } — the content library switch (independent of the NaveAI switch; no deployment needed).
+router.put('/library', (req, res) => send(res, async () => {
+  if (typeof req.body?.open !== 'boolean') return res.status(400).json({ error: 'open must be boolean' });
+  await setLibraryOpen(req.body.open);
+  console.log('[library][admin] switch', { open: req.body.open });
+  res.json({ libraryOpen: await isLibraryOpen() });
 }));
 
 // GET /sources — every document in the knowledge library with its link (new documents appear automatically).
