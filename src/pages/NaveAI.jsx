@@ -144,12 +144,14 @@ function parseLessonTags(content) {
 
 function SourceChip({ src }) {
   const { label, Icon } = SOURCE_KINDS[src.kind];
+  // A title that already starts with its type ("פלייבוק: …", "פלייבוק | …") is shown once, after the label.
+  const title = src.title.replace(new RegExp(`^${label}\\s*[:|\\-–—]\\s*`), '') || src.title;
   const style = { borderRadius: 'var(--radius)', background: 'rgba(255,255,255,0.08)', color: 'rgba(255,255,255,0.75)', border: '1px solid rgba(255,255,255,0.12)', textDecoration: 'none', cursor: 'pointer' };
   const body = (
     <>
       <Icon size={14} style={{ flexShrink: 0, opacity: 0.7 }} />
       <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.45)' }}>{label}:</span>
-      <span>{src.title}</span>
+      <span>{title}</span>
     </>
   );
   const cls = 'flex items-center gap-1.5 px-3 py-1.5 text-sm transition-colors hover:bg-white/15';
