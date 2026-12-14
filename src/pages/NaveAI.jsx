@@ -203,8 +203,6 @@ function ChatMessage({ msg, onCopy, onRetry }) {
 }
 
 // ─── Main Component ───────────────────────────────────────────
-const IS_PRODUCTION = ['creative-expert.app', 'www.creative-expert.app'].includes(window.location.hostname);
-
 export default function NaveAI() {
   const { user } = useUser();
   const { getToken } = useAuth();
@@ -528,15 +526,6 @@ export default function NaveAI() {
   const hasHistory = sessions.length > 0;
 
   const inChat = !!currentId || messages.length > 0;
-
-  if (IS_PRODUCTION) {
-    return (
-      <div className="flex flex-col items-center justify-center h-full gap-4" style={{ color: 'rgba(255,255,255,0.5)', fontSize: 15 }}>
-        <Bot size={36} style={{ color: 'var(--yellow)', opacity: 0.5 }} />
-        <p>Nave AI בקרוב — עדיין בבנייה</p>
-      </div>
-    );
-  }
 
   // ── Render ──────────────────────────────────────────────────
   return (
