@@ -391,14 +391,14 @@ function ResourcesPanel({ lesson, resources, isAdmin, lessonId, onResourcesChang
               <>
                 {isAdmin && r.id !== '_legacy' && !isEditing && (
                   <button onClick={e => { e.stopPropagation(); setEditingId(r.id); setEditLabel(r.label); }}
-                    className="opacity-0 group-hover:opacity-100 transition-opacity"
+                    className="opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity"
                     style={{ color: 'rgba(255,255,255,0.3)' }}>
                     <Pencil size={13} />
                   </button>
                 )}
                 {isAdmin && r.id !== '_legacy' && !isEditing && (
                   <button onClick={e => { e.stopPropagation(); deleteItem(r.id); }}
-                    className="opacity-0 group-hover:opacity-100 transition-opacity text-red-400 hover:text-red-300">
+                    className="opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity text-red-400 hover:text-red-300">
                     <X size={14} />
                   </button>
                 )}
@@ -740,10 +740,10 @@ export default function TrainingLesson() {
   const currentIdx  = allLessons.findIndex(l => l.id === lessonId);
 
   return (
-    <div className="w-full px-4 sm:px-8 lg:px-[74px] pt-9 pb-16" dir="rtl">
+    <div className="w-full px-4 sm:px-8 lg:px-[74px] pt-5 sm:pt-9 pb-16" dir="rtl">
 
-      {/* ── Header ── */}
-      <div className="flex items-start justify-between gap-4 mb-4">
+      {/* ── Header ── (mobile: title on top, buttons in their own row below) */}
+      <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 sm:gap-4 mb-4">
         <div className="flex-1 min-w-0">
 
           {/* Title with optional inline edit */}
@@ -755,18 +755,19 @@ export default function TrainingLesson() {
               onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); saveLessonTitle(); } if (e.key === 'Escape') setTitleEditing(false); }}
               onBlur={saveLessonTitle}
               dir="rtl"
-              className="w-full text-[22px] leading-snug bg-transparent outline-none mb-1"
+              className="w-full text-[19px] sm:text-[22px] leading-snug bg-transparent outline-none mb-1"
               style={{ fontWeight: 700, color: 'white', borderBottom: '1px solid var(--yellow)', paddingBottom: 1 }}
             />
           ) : (
-            <div className="flex items-center gap-2 group mb-1">
-              <h1 className="text-[22px] leading-snug" style={{ fontWeight: 700, color: 'white' }}>
+            <div className="flex items-start gap-2 group mb-1">
+              <h1 className="text-[19px] sm:text-[22px] leading-snug min-w-0 break-words" style={{ fontWeight: 700, color: 'white' }}>
                 {stripNum(lesson.title)}
               </h1>
               {isAdmin && (
                 <button
                   onClick={() => { setTitleDraft(lesson.title); setTitleEditing(true); }}
-                  className="opacity-0 group-hover:opacity-100 transition-opacity flex-none"
+                  aria-label="ערוך כותרת"
+                  className="mt-1.5 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity flex-none"
                   style={{ color: 'rgba(255,255,255,0.3)' }}>
                   <Pencil size={14} />
                 </button>
@@ -788,17 +789,17 @@ export default function TrainingLesson() {
           </div>
         </div>
 
-        <div className="flex items-center gap-2 flex-none">
+        <div className="flex items-center gap-2 w-full sm:w-auto sm:flex-none">
           {isAdmin && (
             <button onClick={() => { setResDraft({ loom_url: lesson.loom_url || '', resource_url: '', resource_label: '', duration_text: lesson.duration_text || '' }); setResEditing(v => !v); }}
-              className="flex items-center gap-1.5 px-3 py-2.5 text-sm transition-all hover:opacity-80"
+              className="flex items-center justify-center gap-1.5 px-3 py-2.5 text-sm whitespace-nowrap flex-none transition-all hover:opacity-80"
               style={{ borderRadius: 'var(--radius)', background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.1)', color: 'rgba(255,255,255,0.45)' }}>
-              <Pencil size={13} /> ערוך סרטון
+              <Pencil size={13} /> <span className="hidden sm:inline">ערוך סרטון</span><span className="sm:hidden">סרטון</span>
             </button>
           )}
-          {/* Complete button */}
+          {/* Complete button — fills the row on mobile */}
           <button onClick={toggleComplete} disabled={toggling}
-            className="flex items-center gap-2 px-4 py-2.5 text-sm transition-all disabled:opacity-50"
+            className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-2.5 text-sm whitespace-nowrap transition-all disabled:opacity-50"
             style={{ borderRadius: 'var(--radius)', fontWeight: 600, ...(completed
               ? { background: 'rgba(22,163,74,0.18)', border: '1px solid rgba(99,204,89,0.45)', color: 'var(--st-good)' }
               : { background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.15)', color: 'rgba(255,255,255,0.75)' }) }}>
@@ -807,7 +808,7 @@ export default function TrainingLesson() {
           </button>
           {/* Back */}
           <button onClick={() => navigate(`/training/${moduleKey}`)}
-            className="flex items-center gap-2 px-4 py-2.5 text-sm transition-all hover:opacity-80"
+            className="flex items-center justify-center gap-2 px-3 sm:px-4 py-2.5 text-sm whitespace-nowrap flex-none transition-all hover:opacity-80"
             style={{ borderRadius: 'var(--radius)', fontWeight: 500, background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.1)', color: 'rgba(255,255,255,0.65)' }}>
             <ChevronRight size={15} className="rotate-180 flex-none" />
             חזרה
@@ -897,14 +898,13 @@ export default function TrainingLesson() {
                   </span>
                   <button onClick={() => setContentEditing(true)}
                     className="flex items-center gap-1.5 text-xs px-2 py-1 transition-opacity hover:opacity-70"
-                    style={{ borderRadius: 'var(--radius)' }}
-                    style={{ color: 'rgba(255,255,255,0.3)' }}>
+                    style={{ borderRadius: 'var(--radius)', color: 'rgba(255,255,255,0.3)' }}>
                     <Pencil size={11} /> ערוך תוכן
                   </button>
                 </div>
               )
             )}
-            <div className="p-5">
+            <div className="p-4 sm:p-5">
               {contentEditing ? (
                 <div ref={editorRef} contentEditable suppressContentEditableWarning dir="rtl"
                   className="outline-none min-h-24 text-sm leading-relaxed"
