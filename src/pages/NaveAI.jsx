@@ -267,6 +267,7 @@ export default function NaveAI() {
   const inputRef        = useRef(null);
   const fileInputRef    = useRef(null);
   const scrollAreaRef   = useRef(null);
+  const lastScrollTopRef = useRef(0);
   const renameInputRef  = useRef(null);
 
   const userId = user?.id ?? null;
@@ -287,16 +288,36 @@ export default function NaveAI() {
     } catch {}
   }, [userId]);
 
-  // Scroll
+  // Scroll — follow new content only while the reader is at the bottom.
+  // Scrolls the message list itself (scrollIntoView also moves the page around it on
+  // phones) and jumps instantly: a smooth animation re-started on every streamed token
+  // kept pulling a finger swipe back down, so the chat could not be scrolled on mobile.
   useEffect(() => {
-    if (atBottom) messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    const el = scrollAreaRef.current;
+    if (!atBottom || !el) return;
+    el.scrollTop = el.scrollHeight;
+    lastScrollTopRef.current = el.scrollTop;
   }, [messages, atBottom]);
+
+  function scrollToBottom() {
+    const el = scrollAreaRef.current;
+    if (el) el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' });
+    setAtBottom(true);
+  }
 
   function handleScroll() {
     const el = scrollAreaRef.current;
     if (!el) return;
-    setAtBottom(el.scrollHeight - el.scrollTop - el.clientHeight < 60);
+    const top = el.scrollTop;
+    const movedUp = top < lastScrollTopRef.current - 2;
+    lastScrollTopRef.current = top;
+    // Any upward move by the reader stops auto-follow (a touch swipe moves a few px
+    // at a time, so a distance-only check never let it go); reaching the bottom resumes it.
+    if (movedUp) setAtBottom(false);
+    else if (el.scrollHeight - top - el.clientHeight < 60) setAtBottom(true);
   }
+
+  const isMobileView = () => !window.matchMedia('(min-width: 768px)').matches;
 
   // History helpers
   async function createThread(title) {
@@ -308,21 +329,28 @@ export default function NaveAI() {
   }
 
   async function openSession(s) {
+    // On mobile the history is a drawer over the chat: close it so the chat can be read and scrolled.
+    const mobile = isMobileView();
+    if (mobile) setHistoryOpen(false);
     setCurrentId(s.id);
     setMessages([]);
     setAtBottom(true);
+    lastScrollTopRef.current = 0;
     const tok = await getToken().catch(() => null);
     const msgs = await api.messages(s.id, tok).catch(() => []);
     setMessages(Array.isArray(msgs) ? msgs : []);
-    setTimeout(() => inputRef.current?.focus(), 50);
+    // Don't focus on mobile: it opens the keyboard over half of the conversation.
+    if (!mobile) setTimeout(() => inputRef.current?.focus(), 50);
   }
 
   function startFresh() {
+    const mobile = isMobileView();
+    if (mobile) setHistoryOpen(false);
     setCurrentId(null);
     setMessages([]);
     setInput('');
     setAttachments([]);
-    setTimeout(() => inputRef.current?.focus(), 50);
+    if (!mobile) setTimeout(() => inputRef.current?.focus(), 50);
   }
 
   async function deleteSession(id) {
@@ -807,7 +835,7 @@ export default function NaveAI() {
               ref={scrollAreaRef}
               onScroll={handleScroll}
               className="flex-1 min-h-0 overflow-y-auto px-5 py-6"
-              style={{ scrollbarWidth: 'thin', scrollbarColor: 'rgba(255,255,255,0.08) transparent' }}
+              style={{ scrollbarWidth: 'thin', scrollbarColor: 'rgba(255,255,255,0.08) transparent', overscrollBehavior: 'contain', WebkitOverflowScrolling: 'touch' }}
             >
               <div className="max-w-[800px] mx-auto w-full">
                 {messages.map((m, i) => (
@@ -828,7 +856,7 @@ export default function NaveAI() {
 
             {!atBottom && (
               <button
-                onClick={() => { messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' }); setAtBottom(true); }}
+                onClick={scrollToBottom}
                 className="absolute bottom-36 left-1/2 -translate-x-1/2 flex items-center gap-1.5 px-3 py-1.5 shadow-lg transition-all hover:scale-105"
                 style={{ borderRadius: 'var(--radius)', background: 'rgb(var(--bg-elevated))', color: 'rgba(255,255,255,0.6)', border: '1px solid rgba(255,255,255,0.1)', fontSize: 12 }}
               >
