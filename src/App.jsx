@@ -4,6 +4,7 @@ import { SignedIn, SignedOut, RedirectToSignIn, useUser, useAuth } from '@clerk/
 const LandingPage = lazy(() => import('./pages/LandingPage.jsx'));
 const PublicCalculator = lazy(() => import('./pages/PublicCalculator.jsx'));
 import Layout from './components/Layout.jsx';
+import LibraryGate from './components/LibraryGate.jsx';
 
 const Dashboard = lazy(() => import('./pages/Dashboard.jsx'));
 const Members = lazy(() => import('./pages/Members.jsx'));
@@ -107,11 +108,11 @@ export default function App() {
             <Route path="clients"         element={<Clients />} />
             <Route path="recordings"      element={<ZoomRecordings />} />
             <Route path="roadmap"         element={<Roadmap />} />
-            <Route path="content-library" element={<ContentLibrary />} />
-            <Route path="training/:moduleKey" element={<TrainingModule />} />
-            <Route path="training/:moduleKey/posi" element={<POSIQuestionnaire />} />
-            <Route path="training/:moduleKey/posi-editor" element={<POSIAdminEditor />} />
-            <Route path="training/:moduleKey/:lessonId" element={<TrainingLesson />} />
+            <Route path="content-library" element={<LibraryGate><ContentLibrary /></LibraryGate>} />
+            <Route path="training/:moduleKey" element={<LibraryGate><TrainingModule /></LibraryGate>} />
+            <Route path="training/:moduleKey/posi" element={<LibraryGate><POSIQuestionnaire /></LibraryGate>} />
+            <Route path="training/:moduleKey/posi-editor" element={<LibraryGate><POSIAdminEditor /></LibraryGate>} />
+            <Route path="training/:moduleKey/:lessonId" element={<LibraryGate><TrainingLesson /></LibraryGate>} />
             <Route path="agents"          element={<Agents />} />
             <Route path="nave-ai"         element={<NaveAI />} />
             <Route path="calculator"      element={<PricingCalculator />} />

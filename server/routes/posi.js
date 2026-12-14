@@ -13,6 +13,10 @@
 import express from 'express';
 import { sbService } from '../lib/supabase.js';
 import { extractAdminId, extractUserId } from '../lib/clerkAuth.js';
+import { requireLibraryAccess } from '../lib/contentLibrary.js';
+
+// The questionnaire is part of the content library: closed library / locked module → 403 (admin always passes).
+const libraryModule = requireLibraryAccess((req) => req.params.moduleKey);
 
 const router = express.Router();
 
@@ -86,7 +90,7 @@ router.get('/my/access', async (req, res) => {
 
 // GET /api/posi/questionnaire/:moduleKey
 // Returns published questionnaire + questions for student view.
-router.get('/questionnaire/:moduleKey', async (req, res) => {
+router.get('/questionnaire/:moduleKey', libraryModule, async (req, res) => {
   const uid = await userId(req);
   if (!uid) return res.status(400).json({ error: 'x-user-id header required' });
 
@@ -117,7 +121,7 @@ router.get('/questionnaire/:moduleKey', async (req, res) => {
 
 // GET /api/posi/my/submission/:moduleKey
 // Returns the latest submission (any status) for this student+module.
-router.get('/my/submission/:moduleKey', async (req, res) => {
+router.get('/my/submission/:moduleKey', libraryModule, async (req, res) => {
   const uid = await userId(req);
   if (!uid) return res.status(400).json({ error: 'x-user-id header required' });
 
@@ -139,7 +143,7 @@ router.get('/my/submission/:moduleKey', async (req, res) => {
 
 // PUT /api/posi/my/submission/:moduleKey
 // Save/update draft answers. Creates if not exists.
-router.put('/my/submission/:moduleKey', async (req, res) => {
+router.put('/my/submission/:moduleKey', libraryModule, async (req, res) => {
   const uid = await userId(req);
   if (!uid) return res.status(400).json({ error: 'x-user-id header required' });
 
@@ -182,7 +186,7 @@ router.put('/my/submission/:moduleKey', async (req, res) => {
 
 // POST /api/posi/my/submission/:moduleKey/submit
 // Submit for review.
-router.post('/my/submission/:moduleKey/submit', async (req, res) => {
+router.post('/my/submission/:moduleKey/submit', libraryModule, async (req, res) => {
   const uid = await userId(req);
   if (!uid) return res.status(400).json({ error: 'x-user-id header required' });
 

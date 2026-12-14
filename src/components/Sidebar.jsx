@@ -29,6 +29,7 @@ import {
   BookOpen,
   ChevronDown,
 } from 'lucide-react';
+import { useLibraryAccess } from './LibraryGate.jsx';
 
 const ADMIN_ID = import.meta.env.VITE_ADMIN_USER_ID;
 
@@ -42,7 +43,7 @@ const NAV_ITEMS = [
 
 const ENGINE_ITEMS = [
   { to: '/roadmap',         label: 'מפת דרכים',    icon: MapIcon },
-  { to: '/content-library', label: 'ספריית תכנים', icon: Library, soon: true },
+  { to: '/content-library', label: 'ספריית תכנים', icon: Library, library: true },
 ];
 
 const SELF_AUDIT_ITEMS = {
@@ -171,8 +172,15 @@ function Badge({ children, accent }) {
   );
 }
 
-function NavItem({ to, label, icon: Icon, end, collapsed, onCloseMobile, soon, beta }) {
-  if (soon && !import.meta.env.DEV) {
+// The content library follows its switch (the admin always gets the link).
+function LibraryNavItem(props) {
+  const open = useLibraryAccess(null);
+  return <NavItem {...props} library={false} soon={open !== true} soonAlways />;
+}
+
+function NavItem({ to, label, icon: Icon, end, collapsed, onCloseMobile, soon, beta, library, soonAlways }) {
+  if (library) return <LibraryNavItem {...{ to, label, icon: Icon, end, collapsed, onCloseMobile, beta }} />;
+  if (soon && (soonAlways || !import.meta.env.DEV)) {
     return (
       <li>
         <div className={[S.item, collapsed ? 'md:justify-center' : ''].join(' ')}

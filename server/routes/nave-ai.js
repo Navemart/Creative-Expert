@@ -3,7 +3,7 @@ import rateLimit from 'express-rate-limit';
 import Anthropic from '@anthropic-ai/sdk';
 import { sbService } from '../lib/supabase.js';
 import { PRICES, entryCost } from '../lib/pricing.js';
-import { buildLessonIndex, normalizeLessonTags } from '../lib/lessonRefs.js';
+import { buildLessonIndex, normalizeLessonTags, DOC_KINDS } from '../lib/lessonRefs.js';
 import { reserveUsage, finalizeUsage } from '../lib/naveAiLimits.js';
 import { randomUUID } from 'crypto';
 import { readFileSync } from 'fs';
@@ -441,6 +441,16 @@ async function getStudentContextCached(userId) {
   return result;
 }
 
+// A student with module_access rows opens only those modules; no rows = full access (same rule as posi.js).
+// On a lookup error no lesson button is shown (the title stays as text), never a link the student may not open.
+async function lessonAccess(userId) {
+  const { data, error } = await supabase.from('module_access').select('module_key').eq('user_id', userId);
+  if (error) { console.error('[nave-ai][sources] module_access', error.message); return () => false; }
+  if (!data?.length) return () => true;
+  const open = new Set(data.map(r => r.module_key));
+  return (lesson) => open.has(lesson.module_key);
+}
+
 // ── IP Library builder ────────────────────────────────────────
 // Loads training modules + lessons (takeaways) + ai_documents.
 // Returns a markdown string to insert into the system prompt before member data.
@@ -479,12 +489,16 @@ async function buildIPLibrary() {
   const [modulesRes, lessonsRes, docsRes] = await Promise.all([
     supabase.from('training_modules').select('key, title, sort_order').order('sort_order'),
     supabase.from('training_lessons').select('id, module_key, title, sort_order, knowledge_map_md, takeaways_md, ai_include').order('sort_order'),
-    supabase.from('ai_documents').select('id, title, knowledge_map_md, content, sort_order').eq('is_active', true).order('sort_order'),
+    supabase.from('ai_documents').select('id, title, knowledge_map_md, content, sort_order, source_url, source_kind').eq('is_active', true).order('sort_order'),
   ]);
 
   const modules = modulesRes.data  || [];
   const lessons = (lessonsRes.data || []).filter(l => l.ai_include !== false);
-  const docs    = docsRes.data     || [];
+  let docs      = docsRes.data     || [];
+  if (docsRes.error) { // source_url/source_kind not migrated yet: keep the library, without document links
+    console.error('[nave-ai][library] ai_documents', docsRes.error.message);
+    docs = (await supabase.from('ai_documents').select('id, title, knowledge_map_md, content, sort_order').eq('is_active', true).order('sort_order')).data || [];
+  }
   _lessonIndex = buildLessonIndex(lessons, docs);
 
   if (!modules.length && !lessons.length && !docs.length) return '';
@@ -510,7 +524,7 @@ async function buildIPLibrary() {
     lib += `## מסמכים ופלייבוקים\n\n`;
     for (const doc of docs) {
       if (!doc.content) continue; // nothing to retrieve
-      lib += `### ${doc.title} [doc:${doc.id}]\n`;
+      lib += `### ${doc.title} [doc:${doc.id}]${DOC_KINDS[doc.source_kind] ? ` (${DOC_KINDS[doc.source_kind]})` : ''}\n`;
       // Documents: only "what it covers" + "when to use" — the full entry and content come via get_document
       if (doc.knowledge_map_md) lib += `${compactMapEntry(doc.knowledge_map_md, DOC_MAP_LABELS)}\n`;
       lib += '\n';
@@ -1052,7 +1066,7 @@ router.post('/chat', chatRateLimit, async (req, res) => {
     // Lesson references: resolve to the real lesson (title + route) and drop what cannot be resolved.
     // The client replaces the streamed text with `final`; the saved message is the normalized text.
     if (assistantText) {
-      const norm = normalizeLessonTags(assistantText, _lessonIndex);
+      const norm = normalizeLessonTags(assistantText, _lessonIndex, { canOpen: await lessonAccess(userId) });
       if (norm.changed) {
         assistantText = norm.text;
         if (!res.writableEnded) res.write(`data: ${JSON.stringify({ final: norm.text })}\n\n`);
