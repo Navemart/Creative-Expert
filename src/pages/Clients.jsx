@@ -6,10 +6,17 @@ import { useLocation } from 'react-router-dom';
 import { supabase } from '../lib/supabase.js';
 import { useDialog } from '../components/Dialog.jsx';
 import {
+  instAmt, computePaid, projectPaid, projectBalance, projectBizState, inBizFilter,
+  clientBalance, activeWorkCount, checkPartialPayment, checkReceivedCorrection,
+  BIZ_ACTIVE, BIZ_AWAITING, BIZ_CLOSED, BIZ_INACTIVE,
+} from '../lib/projectStatus.js';
+import { resolveEditConflict, takeSavedFinancials, FIN_FIELDS } from '../lib/editConflict.js';
+import { logProjectEvent, describePatch, checkExternalChanges } from '../lib/projectWriteLog.js';
+import {
   Plus, Edit2, Trash2, X, Phone, Mail,
   TrendingUp, CheckCircle, AlertCircle, Briefcase,
   Calendar, ChevronDown, Check, FolderOpen, Clock, Archive, Eye, GripVertical,
-  ExternalLink, LayoutTemplate, ChevronRight,
+  ExternalLink, LayoutTemplate, ChevronRight, Loader2,
 } from 'lucide-react';
 
 // ── Client status ─────────────────────────────────────────────
@@ -25,31 +32,43 @@ function normStatus(s) {
 }
 
 // ── Project types ─────────────────────────────────────────────
+// Type tags are labels, not status: neutral DS chips (no colour per type)
 const PROJECT_TYPES = {
-  website:  { label: 'אתר',     color: '#60a5fa' },
-  branding: { label: 'מיתוג',  color: '#f472b6' },
-  logo:     { label: 'לוגו',   color: '#a78bfa' },
-  ui:       { label: 'UI/UX',  color: 'var(--st-good)' },
-  social:   { label: 'סושיאל', color: '#fb923c' },
-  other:    { label: 'אחר',    color: '#94a3b8' },
+  website:  { label: 'אתר'    },
+  branding: { label: 'מיתוג'  },
+  logo:     { label: 'לוגו'   },
+  ui:       { label: 'UI/UX'  },
+  social:   { label: 'סושיאל' },
+  other:    { label: 'אחר'    },
 };
 
 // ── Project status ────────────────────────────────────────────
+// Work status. DS status colours only: gray = not started / stopped,
+// yellow (--st-mid) = in progress, orange = waiting on the client, green = done, red = frozen.
 const PROJECT_STATUS = {
-  not_started: { label: 'לא התחיל',   color: '#94a3b8', bg: 'rgba(148,163,184,0.1)', border: 'rgba(148,163,184,0.25)' },
-  in_progress: { label: 'בעבודה',     color: '#60a5fa', bg: 'rgba(96,165,250,0.1)',  border: 'rgba(96,165,250,0.25)'  },
-  review:      { label: 'פידבק לקוח', color: '#fb923c', bg: 'rgba(251,146,60,0.1)',  border: 'rgba(251,146,60,0.25)'  },
-  revisions:   { label: 'תיקונים',    color: '#fbbf24', bg: 'rgba(251,191,36,0.1)',  border: 'rgba(251,191,36,0.25)'  },
-  completed:   { label: 'הושלם',      color: 'var(--st-good)', bg: 'rgba(99,204,89,0.1)',   border: 'rgba(99,204,89,0.25)'   },
-  on_hold:     { label: 'מוקפא',      color: 'var(--st-bad)', bg: 'rgba(239,79,64,0.1)',   border: 'rgba(239,79,64,0.25)'   },
-  cancelled:   { label: 'בוטל',       color: '#64748b', bg: 'rgba(100,116,139,0.1)', border: 'rgba(100,116,139,0.25)' },
+  not_started: { label: 'לא התחיל',   color: 'var(--gray)',    bg: 'rgba(180,181,198,0.10)', border: 'rgba(180,181,198,0.25)' },
+  in_progress: { label: 'בעבודה',     color: 'var(--st-mid)',  bg: 'rgba(253,211,36,0.10)',  border: 'rgba(253,211,36,0.30)'  },
+  review:      { label: 'פידבק לקוח', color: 'var(--st-warn)', bg: 'rgba(255,146,39,0.10)',  border: 'rgba(255,146,39,0.30)'  },
+  revisions:   { label: 'תיקונים',    color: 'var(--st-mid)',  bg: 'rgba(253,211,36,0.10)',  border: 'rgba(253,211,36,0.30)'  },
+  completed:   { label: 'הושלם',      color: 'var(--st-good)', bg: 'rgba(99,204,89,0.10)',   border: 'rgba(99,204,89,0.30)'   },
+  on_hold:     { label: 'מוקפא',      color: 'var(--st-bad)',  bg: 'rgba(239,79,64,0.10)',   border: 'rgba(239,79,64,0.30)'   },
+  cancelled:   { label: 'בוטל',       color: 'var(--gray)',    bg: 'rgba(180,181,198,0.06)', border: 'rgba(180,181,198,0.18)' },
 };
+// Shown instead of "הושלם" while the work is done but a balance is open
+const AWAITING_PAYMENT_STATUS = { label: 'ממתין לתשלום', color: 'var(--st-warn)', bg: 'rgba(255,146,39,0.10)', border: 'rgba(255,146,39,0.30)' };
 
+// Projects-tab filters: a business view, derived (see lib/projectStatus.js)
+const BIZ_FILTERS = [
+  { key: BIZ_ACTIVE,   label: 'פעילים' },
+  { key: BIZ_AWAITING, label: 'ממתינים לתשלום' },
+  { key: BIZ_CLOSED,   label: 'הושלמו' },
+  { key: BIZ_INACTIVE, label: 'לא פעילים' },
+];
 
 const PRIORITY_GROUPS = [
-  { key: 'now',   label: 'עכשיו',  color: 'var(--st-good)', desc: 'בטיפול פעיל' },
-  { key: 'soon',  label: 'בקרוב',  color: '#f59e0b', desc: 'בתור הבא'    },
-  { key: 'later', label: 'אחר כך', color: '#64748b', desc: 'מתוכנן להמשך' },
+  { key: 'now',   label: 'עכשיו',  color: 'var(--st-good)', tint: 'rgba(99,204,89,0.06)',   desc: 'בטיפול פעיל' },
+  { key: 'soon',  label: 'בקרוב',  color: 'var(--st-warn)', tint: 'rgba(255,146,39,0.06)',  desc: 'בתור הבא'    },
+  { key: 'later', label: 'אחר כך', color: 'var(--gray)',    tint: 'rgba(180,181,198,0.06)', desc: 'מתוכנן להמשך' },
 ];
 
 // ── Forms ─────────────────────────────────────────────────────
@@ -57,6 +76,36 @@ const PRIORITY_GROUPS = [
 const EMPTY_FORM = {
   name: '', phone: '', email: '', status: 'green', notes: '',
 };
+// The edit-window form for a saved project (also used to compare drafts after a save conflict)
+function formFromProject(project) {
+  return {
+    name:             project.name       || '',
+    client_id:        project.client_id  || '',
+    type:             Array.isArray(project.type) ? project.type : (project.type ? [project.type] : []),
+    status:           project.status     || 'not_started',
+    total_amount:     project.total_amount     != null ? String(project.total_amount)     : '',
+    received_amount:  project.received_amount  != null ? String(project.received_amount)  : '',
+    estimated_hours:  project.estimated_hours  != null ? String(project.estimated_hours)  : '',
+    installment_plan: (project.installment_plan || []).map((inst, i) => ({
+      id: i, label: inst.label || '',
+      percentage: String(parseFloat(inst.percentage) || ''),
+      amount:     String(parseFloat(inst.amount) || ''),
+      paid: inst.paid || false, date: inst.date || '',
+    })),
+    stages:     (project.stages || []).map((s, i) => ({ id: s.id ?? i, label: s.label, done: s.done || false })),
+    start_date: project.start_date || '',
+    deadline:   project.deadline   || '',
+    notes:      project.notes      || '',
+  };
+}
+
+// Names of the edit-window fields, as the window shows them
+const PROJECT_FIELD_LABELS = {
+  name: 'שם הפרויקט', client_id: 'לקוח', type: 'סוג פרויקט', status: 'סטטוס',
+  total_amount: 'תקציב כולל', received_amount: 'התקבל עד כה', installment_plan: 'חלוקת תשלומים',
+  estimated_hours: 'שעות מוערכות', stages: 'שלבים', start_date: 'תאריך התחלה', deadline: 'דדליין', notes: 'הערות',
+};
+
 const EMPTY_PROJECT = {
   name: '', client_id: '', type: [], status: 'not_started',
   total_amount: '', received_amount: '', estimated_hours: '',
@@ -74,20 +123,33 @@ function fmtDate(d) {
   if (!d) return null;
   return new Date(d).toLocaleDateString('he-IL', { day: 'numeric', month: 'short', year: 'numeric' });
 }
-// Uses direct amount if stored, otherwise computes from percentage
-function instAmt(inst, total) {
-  if (!total) return 0;
-  return (inst.amount != null && Number(inst.amount) !== 0)
-    ? Number(inst.amount)
-    : Math.round((parseFloat(inst.percentage) || 0) / 100 * total);
+// The toast this page already used (after saving a project), as one helper
+function showToast(message) {
+  const t = document.createElement('div');
+  t.textContent = message;
+  t.setAttribute('role', 'status');
+  t.setAttribute('dir', 'rtl');
+  Object.assign(t.style, { position:'fixed', bottom:'24px', left:'50%', transform:'translateX(-50%)', background:'var(--navy-light)', color:'var(--white)', border:'1px solid var(--line-strong)', fontWeight:600, fontSize:'15px', padding:'12px 22px', borderRadius:'var(--radius)', zIndex:9999, boxShadow:'0 24px 48px -28px rgba(0,0,0,0.55)', transition:'opacity 0.3s', maxWidth:'calc(100vw - 32px)', textAlign:'center' });
+  document.body.appendChild(t);
+  setTimeout(() => { t.style.opacity = '0'; setTimeout(() => t.remove(), 300); }, 3000);
 }
-function computePaid(plan, deal) {
-  return plan.filter(i => i.paid).reduce((s, i) => s + instAmt(i, deal), 0);
+const PROJECT_CLOSED_TOAST = 'הפרויקט הושלם בהצלחה והועבר לפרויקטים שהושלמו.';
+
+// Shared look for the projects-tab controls (DS tokens, one radius)
+const FOCUS_RING = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent';
+function chipStyle(active) {
+  return active
+    ? { background: 'rgba(253,211,36,0.14)', color: 'var(--yellow)', border: '1px solid rgba(253,211,36,0.3)', borderRadius: 'var(--radius)' }
+    : { background: 'rgba(255,255,255,0.04)', color: 'var(--gray)', border: '1px solid var(--line)', borderRadius: 'var(--radius)' };
 }
-function projectPaid(proj) {
-  const hasPlan = proj.installment_plan?.length > 0;
-  return hasPlan ? computePaid(proj.installment_plan, proj.total_amount) : (proj.received_amount || 0);
-}
+const DROPDOWN_STYLE = {
+  position: 'fixed', zIndex: 9999,
+  background: 'var(--navy-light)',
+  border: '1px solid var(--line-strong)',
+  boxShadow: '0 24px 48px -28px rgba(0,0,0,0.55)',
+  borderRadius: 'var(--radius)', overflow: 'hidden', padding: '4px 0',
+  minWidth: 180,
+};
 
 // ── StatusDot ─────────────────────────────────────────────────
 function StatusDot({ status, onChange }) {
@@ -155,18 +217,24 @@ function StatusDot({ status, onChange }) {
 }
 
 // ── ProjectStatusBadge ────────────────────────────────────────
-function ProjectStatusBadge({ status, onChange }) {
+function ProjectStatusBadge({ status, awaitingPayment, onChange }) {
   const [open, setOpen] = useState(false);
   const [pos,  setPos]  = useState({ top: 0, left: 0 });
   const triggerRef = useRef(null);
   const dropRef    = useRef(null);
-  const st = PROJECT_STATUS[status] || PROJECT_STATUS.not_started;
+  // The menu changes the WORK status; the chip shows "ממתין לתשלום" while a balance is open
+  const st = awaitingPayment ? AWAITING_PAYMENT_STATUS : (PROJECT_STATUS[status] || PROJECT_STATUS.not_started);
 
   function handleOpen(e) {
     e.stopPropagation();
     if (triggerRef.current) {
       const r = triggerRef.current.getBoundingClientRect();
-      setPos({ top: r.bottom + 4, left: r.left });
+      // RTL: the menu's right edge lines up with the chip, kept inside the screen
+      const right = Math.max(8, window.innerWidth - r.right);
+      // Open upward when the menu would run past the bottom of the screen
+      const menuH = Object.keys(PROJECT_STATUS).length * 36 + 8;
+      const top   = r.bottom + 4 + menuH > window.innerHeight ? Math.max(8, r.top - 4 - menuH) : r.bottom + 4;
+      setPos({ top, right: Math.min(right, window.innerWidth - 188) });
     }
     setOpen(o => !o);
   }
@@ -179,47 +247,54 @@ function ProjectStatusBadge({ status, onChange }) {
         triggerRef.current && !triggerRef.current.contains(e.target)
       ) setOpen(false);
     };
+    const k = e => { if (e.key === 'Escape') { setOpen(false); triggerRef.current?.focus(); } };
+    const close = () => setOpen(false);
     document.addEventListener('mousedown', h);
-    return () => document.removeEventListener('mousedown', h);
+    document.addEventListener('keydown', k);
+    window.addEventListener('scroll', close, true);
+    return () => {
+      document.removeEventListener('mousedown', h);
+      document.removeEventListener('keydown', k);
+      window.removeEventListener('scroll', close, true);
+    };
   }, [open]);
 
   return (
     <div className="relative flex-none">
-      <button ref={triggerRef} onClick={handleOpen}
-        className="flex items-center gap-1.5 px-2.5 py-1.5 transition-all"
-        style={{ background: st.bg, border: `1px solid ${st.border}` }}>
+      <button ref={triggerRef} onClick={handleOpen} type="button"
+        aria-haspopup="listbox" aria-expanded={open}
+        className={`flex items-center gap-1.5 h-9 px-3 transition-colors hover:brightness-125 ${FOCUS_RING}`}
+        style={{ background: st.bg, border: `1px solid ${st.border}`, borderRadius: 'var(--radius)' }}>
         <span className="h-2 w-2 rounded-full flex-none" style={{ background: st.color }} />
-        <span className="text-xs font-semibold" style={{ color: st.color }}>{st.label}</span>
-        <ChevronDown size={10} style={{ color: st.color, opacity: 0.7 }} />
+        <span className="text-xs font-semibold whitespace-nowrap" style={{ color: st.color }}>{st.label}</span>
+        <ChevronDown size={14} className="flex-none transition-transform"
+          style={{ color: st.color, opacity: 0.8, transform: open ? 'rotate(180deg)' : 'none' }} />
       </button>
       {open && (
-        <div ref={dropRef}
-          style={{
-            position: 'fixed', top: pos.top, left: pos.left,
-            zIndex: 9999,
-            background: 'rgb(var(--bg-elevated))',
-            border: '1px solid rgba(255,255,255,0.12)',
-            boxShadow: '0 10px 30px rgba(0,0,0,0.5)',
-            borderRadius: 'var(--radius)', overflow: 'hidden', padding: '4px 0',
-            minWidth: 160,
-          }}>
-          {Object.entries(PROJECT_STATUS).map(([k, s]) => (
-            <button key={k} onClick={e => { e.stopPropagation(); onChange(k); setOpen(false); }}
-              className="w-full flex items-center gap-2.5 px-3 py-2 text-xs transition hover:bg-white/5"
-              style={{ color: 'rgba(255,255,255,0.75)' }}>
-              <span className="h-2 w-2 rounded-full flex-none" style={{ background: s.color }} />
-              <span className="flex-1 text-right">{s.label}</span>
-              {k === status && <Check size={11} style={{ color: s.color }} />}
-            </button>
-          ))}
+        <ModalPortal>
+        <div ref={dropRef} role="listbox" dir="rtl" style={{ ...DROPDOWN_STYLE, top: pos.top, right: pos.right }}>
+          {Object.entries(PROJECT_STATUS).map(([k, s]) => {
+            const selected = k === status;
+            return (
+              <button key={k} type="button" role="option" aria-selected={selected}
+                onClick={e => { e.stopPropagation(); setOpen(false); onChange(k); }}
+                className="w-full flex items-center gap-2.5 h-9 px-3 text-xs transition-colors hover:bg-white/5 focus-visible:bg-white/5 focus-visible:outline-none"
+                style={{ color: selected ? 'var(--white)' : 'var(--gray)', background: selected ? 'rgba(255,255,255,0.04)' : undefined }}>
+                <span className="h-2 w-2 rounded-full flex-none" style={{ background: s.color }} />
+                <span className="flex-1 text-right">{s.label}</span>
+                {selected && <Check size={14} className="flex-none" style={{ color: 'var(--yellow)' }} />}
+              </button>
+            );
+          })}
         </div>
+        </ModalPortal>
       )}
     </div>
   );
 }
 
 // ── InstallmentBuilder ────────────────────────────────────────
-function InstallmentBuilder({ plan, dealAmount, onChange }) {
+function InstallmentBuilder({ plan, dealAmount, onChange, paidLocked = false }) {
   const deal    = parseFloat(dealAmount) || 0;
   const usedPct = plan.reduce((s, i) => s + (parseFloat(i.percentage) || 0), 0);
   const usedAmt = plan.reduce((s, i) => s + (parseFloat(i.amount)     || 0), 0);
@@ -282,11 +357,19 @@ function InstallmentBuilder({ plan, dealAmount, onChange }) {
       )}
       {plan.map((inst, idx) => (
         <div key={inst.id} className="flex items-center gap-1.5">
+          {paidLocked ? (
+            <span className="h-5 w-5 rounded-full border-2 flex items-center justify-center flex-none"
+              title={inst.paid ? 'שולם' : 'טרם שולם'} aria-label={inst.paid ? 'שולם' : 'טרם שולם'}
+              style={{ borderColor: inst.paid ? 'var(--st-good)' : 'rgba(255,255,255,0.2)', background: inst.paid ? 'var(--st-good)' : 'transparent' }}>
+              {inst.paid && <Check size={10} strokeWidth={3} color="#fff" />}
+            </span>
+          ) : (
           <button type="button" onClick={() => onChange(plan.map(i => i.id === inst.id ? { ...i, paid: !i.paid } : i))}
             className="h-5 w-5 rounded-full border-2 flex items-center justify-center flex-none transition"
             style={{ borderColor: inst.paid ? 'var(--st-good)' : 'rgba(255,255,255,0.2)', background: inst.paid ? 'var(--st-good)' : 'transparent' }}>
             {inst.paid && <Check size={10} strokeWidth={3} color="#fff" />}
           </button>
+          )}
           <input placeholder={idx === 0 ? 'מקדמה' : 'תיאור'} value={inst.label}
             onChange={e => onChange(plan.map(i => i.id === inst.id ? { ...i, label: e.target.value } : i))}
             className="flex-1 min-w-0 px-2 py-2 text-base outline-none"
@@ -532,14 +615,192 @@ function WfPanel({ userId, onApplyTemplate }) {
   );
 }
 
+// ── Payments of one project: the installment rows, or the running total when there is no plan ──
+// One component for both entry points (client card and project card), so both use the same
+// calculations, validation, save path, double-click guards and conflict handling.
+// allowFix=false hides the correction of the total received: corrections stay under the client.
+function ProjectPaymentControls({ proj, onToggleProjectInstallment, onSetReceived, pendingInstallments, allowFix = true, source = 'client-card' }) {
+  const setReceived = (id, value, kind) => onSetReceived(id, value, kind, source);   // source → diagnostic log only
+  const plan     = proj.installment_plan || [];
+  const hasPlan  = plan.length > 0;
+  const balance  = projectBalance(proj);
+  const fullPaid = !hasPlan && proj.total_amount > 0 && balance === 0;
+  const allPaid  = hasPlan ? balance === 0 : fullPaid;
+  const nextIdx  = plan.findIndex(i => !i.paid);
+  const iAmt     = inst => instAmt(inst, proj.total_amount);
+  return (
+    <div className="space-y-1">
+
+      {/* No plan — running total of payments (partial / rest / fix) */}
+      {!hasPlan && proj.total_amount > 0 && (
+        <PaymentNoPlan proj={proj} fullPaid={fullPaid} onSetReceived={setReceived} allowFix={allowFix} />
+      )}
+
+      {/* Installment plan — all rows always visible */}
+      {hasPlan && plan.map((inst, idx) => {
+        const isPaid = inst.paid;
+        const isNext = idx === nextIdx;
+        const amt    = iAmt(inst);
+        const busy   = pendingInstallments?.has(`${proj.id}:${idx}`);
+        return (
+          <div key={idx} className="flex items-center gap-2.5  px-3 py-2"
+            style={{
+              background: isNext && !isPaid ? 'rgba(255,255,255,0.04)' : 'transparent',
+              border: `1px solid ${isNext && !isPaid ? 'rgba(255,255,255,0.08)' : 'transparent'}`,
+              borderRadius: 'var(--radius)',
+            }}>
+            <button onClick={() => onToggleProjectInstallment(proj.id, idx, source)}
+              disabled={busy} aria-busy={busy || undefined}
+              aria-label={busy ? 'שומר…' : isPaid ? 'ביטול סימון התשלום' : 'סימון התשלום כשולם'}
+              className="h-[18px] w-[18px] rounded-full border-2 flex items-center justify-center flex-none transition-all inst-check-btn disabled:cursor-wait disabled:opacity-60"
+              style={{
+                borderColor: isPaid ? 'var(--st-good)' : isNext ? 'rgba(255,255,255,0.35)' : 'rgba(255,255,255,0.15)',
+                background: isPaid ? 'var(--st-good)' : 'transparent',
+                flexShrink: 0,
+              }}>
+              {busy ? <Loader2 size={10} strokeWidth={3} className="animate-spin" color={isPaid ? '#fff' : 'rgba(255,255,255,0.7)'} />
+                : isPaid && <Check size={8} strokeWidth={3.5} color="#fff" />}
+            </button>
+            <span className="flex-1 text-xs truncate"
+              style={{
+                color: isPaid ? 'rgba(255,255,255,0.22)' : isNext ? 'rgba(255,255,255,0.9)' : 'rgba(255,255,255,0.45)',
+                textDecoration: isPaid ? 'line-through' : 'none',
+                fontWeight: isNext && !isPaid ? 600 : 400,
+              }}>
+              {inst.label || `תשלום ${idx + 1}`}
+            </span>
+            {inst.date && !isPaid && (
+              <span className="flex-none text-[11px]" style={{ color: 'rgba(255,255,255,0.28)' }}>
+                {fmtDate(inst.date)}
+              </span>
+            )}
+            {amt > 0 && (
+              <span className="flex-none text-xs font-bold tabular-nums"
+                style={{ color: isPaid ? 'rgba(255,255,255,0.15)' : isNext ? '#fcd34d' : 'rgba(255,255,255,0.35)' }}>
+                {fmt(amt)}
+              </span>
+            )}
+          </div>
+        );
+      })}
+
+      {/* All paid banner */}
+      {hasPlan && allPaid && (
+        <div className="flex items-center gap-2  px-3 py-1.5 mt-1"
+          style={{ background: 'rgba(99,204,89,0.07)', border: '1px solid rgba(99,204,89,0.15)', borderRadius: 'var(--radius)' }}>
+          <Check size={12} strokeWidth={2.5} style={{ color: 'var(--st-good)' }} />
+          <span className="text-xs font-semibold" style={{ color: 'var(--st-good)' }}>כל התשלומים התקבלו</span>
+        </div>
+      )}
+    </div>
+  );
+}
+
 // ── ClientCard ────────────────────────────────────────────────
-function ClientCard({ client, linkedProjects, onEdit, onDelete, onStatusChange, onViewProjects, onToggleProjectInstallment, onToggleFullPayment }) {
+// ── Payments of a project with no installment plan ──
+// Same row as before (circle = pay the rest), plus: add a partial payment, or fix the total received.
+function PaymentNoPlan({ proj, fullPaid, onSetReceived, allowFix = true }) {
+  const [mode,   setMode]   = useState('add');   // 'add' a payment | 'fix' the total received
+  const [amount, setAmount] = useState('');
+  const [error,  setError]  = useState('');
+  const [busy,   setBusy]   = useState(false);
+  const total    = Number(proj.total_amount) || 0;
+  const received = Number(proj.received_amount) || 0;
+  const left     = projectBalance(proj);
+
+  async function run(newReceived, kind) {
+    if (busy) return;
+    setBusy(true); setError('');
+    const res = await onSetReceived(proj.id, newReceived, kind);
+    setBusy(false);
+    if (res?.ok) { setAmount(''); setMode('add'); }
+  }
+  function submit() {
+    const r = mode === 'fix' ? checkReceivedCorrection(proj, amount) : checkPartialPayment(proj, amount);
+    if (r.error) { setError(r.error); return; }
+    run(r.newReceived, mode);
+  }
+  const showForm = !fullPaid || mode === 'fix';
+
+  return (
+    <div className="px-3 py-2.5 space-y-2"
+      style={{
+        background: fullPaid ? 'rgba(99,204,89,0.07)' : 'rgba(255,255,255,0.03)',
+        border: `1px solid ${fullPaid ? 'rgba(99,204,89,0.2)' : 'rgba(255,255,255,0.08)'}`,
+        borderRadius: 'var(--radius)',
+      }}>
+      <div className="flex items-center gap-2.5">
+        {fullPaid ? (
+          <span className="h-[18px] w-[18px] rounded-full border-2 flex items-center justify-center flex-none inst-check-btn"
+            aria-label="שולם במלואו" style={{ borderColor: 'var(--st-good)', background: 'var(--st-good)' }}>
+            <Check size={8} strokeWidth={3.5} color="#fff" />
+          </span>
+        ) : (
+          <button type="button" disabled={busy} onClick={() => run(total, 'full')}
+            aria-label="סמן את היתרה כשולמה" title="סמן את היתרה כשולמה"
+            className="h-[18px] w-[18px] rounded-full border-2 flex items-center justify-center flex-none transition-all inst-check-btn disabled:opacity-40"
+            style={{ borderColor: 'rgba(255,255,255,0.3)', background: 'transparent' }} />
+        )}
+        <span className="flex-1 text-xs font-semibold"
+          style={{ color: fullPaid ? 'var(--st-good)' : 'rgba(255,255,255,0.8)' }}>
+          {fullPaid ? 'שולם במלואו ✓'
+            : received > 0 ? <>התקבל {fmt(received)} · יתרה <span style={{ color: '#fcd34d' }}>{fmt(left)}</span></>
+            : 'סמן כשולם'}
+        </span>
+        <span className="text-base font-bold flex-none"
+          style={{ color: fullPaid ? 'var(--st-good)' : '#fcd34d' }}>
+          {fmt(total)}
+        </span>
+      </div>
+
+      {showForm && (
+        <form noValidate className="flex items-center gap-2" onSubmit={e => { e.preventDefault(); submit(); }}>
+          <input type="number" inputMode="decimal" min="0" step="0.01" value={amount}
+            onChange={e => { setAmount(e.target.value); setError(''); }}
+            onKeyDown={e => { if (e.key === '-' || e.key === 'e' || e.key === 'E' || e.key === '+') e.preventDefault(); }}
+            onWheel={e => e.currentTarget.blur()}
+            placeholder={mode === 'fix' ? 'סה״כ שהתקבל בפועל (₪)' : 'סכום שהתקבל עכשיו (₪)'}
+            aria-label={mode === 'fix' ? 'סה״כ שהתקבל בפועל' : 'סכום שהתקבל עכשיו'}
+            aria-invalid={!!error}
+            className="flex-1 min-w-0 h-11 md:h-9 px-3 text-xs outline-none" style={inputStyle} />
+          <button type="submit" disabled={busy || !amount}
+            className="btn-secondary h-9 text-xs flex-none" style={{ padding: '0 12px' }}>
+            {busy ? 'שומר…' : mode === 'fix' ? 'עדכון' : 'הוספת תשלום'}
+          </button>
+        </form>
+      )}
+
+      {(showForm || (allowFix && received > 0)) && (
+        <div className="flex items-center gap-3 text-xs">
+          {!fullPaid && mode === 'add' && received > 0 && (
+            <button type="button" disabled={busy} onClick={() => run(total, 'full')}
+              className="transition hover:text-white disabled:opacity-40" style={{ color: 'var(--gray)' }}>
+              סמן יתרה כשולמה
+            </button>
+          )}
+          {allowFix && received > 0 && (
+            <button type="button" disabled={busy}
+              onClick={() => { setMode(m => m === 'fix' ? 'add' : 'fix'); setAmount(''); setError(''); }}
+              className="transition hover:text-white disabled:opacity-40" style={{ color: 'var(--gray)' }}>
+              {mode === 'fix' ? 'ביטול תיקון' : 'תיקון סכום שהתקבל'}
+            </button>
+          )}
+        </div>
+      )}
+
+      {error && <p role="alert" className="text-xs" style={{ color: 'var(--st-bad)' }}>{error}</p>}
+    </div>
+  );
+}
+
+function ClientCard({ client, linkedProjects, onEdit, onDelete, onStatusChange, onViewProjects, onToggleProjectInstallment, onSetReceived, pendingInstallments }) {
   const key = normStatus(client.status);
   const st  = STATUS[key];
 
   const totalValue     = linkedProjects.reduce((s, p) => s + (p.total_amount || 0), 0);
   const ltv            = linkedProjects.reduce((s, p) => s + projectPaid(p), 0);
-  const totalRemaining = totalValue - ltv;
+  const totalRemaining = clientBalance(linkedProjects);   // sum of each project's own balance
+  const activeWork     = activeWorkCount(linkedProjects);   // projects that still need work
 
   // top-level card open/close
   const [isOpen,             setIsOpen]             = useState(false);
@@ -618,10 +879,10 @@ function ClientCard({ client, linkedProjects, onEdit, onDelete, onStatusChange, 
                 style={{ color: isInactive ? 'rgba(255,255,255,0.5)' : 'white' }}>
                 {client.name}
               </span>
-              {linkedProjects.length > 0 && (
+              {activeWork > 0 && (
                 <span className="text-[11px] font-semibold px-1.5 py-0.5 flex-none"
                   style={{ background: 'rgba(167,139,250,0.12)', color: '#a78bfa' }}>
-                  {linkedProjects.length} פרויקטים פעילים
+                  {activeWork} פרויקטים פעילים
                 </span>
               )}
               {isInactive && (
@@ -809,14 +1070,12 @@ function ClientCard({ client, linkedProjects, onEdit, onDelete, onStatusChange, 
               {linkedProjects.map(proj => {
                 const plan      = proj.installment_plan || [];
                 const hasPlan   = plan.length > 0;
-                const fullPaid  = !hasPlan && (proj.received_amount || 0) >= (proj.total_amount || 1) && proj.total_amount > 0;
-                const paidCount = plan.filter(i => i.paid).length;
-                const allPaid   = hasPlan ? paidCount === plan.length : fullPaid;
-                const nextIdx   = plan.findIndex(i => !i.paid);
+                const balance   = projectBalance(proj);                       // same rule as the projects tab
+                const fullPaid  = !hasPlan && proj.total_amount > 0 && balance === 0;
+                const allPaid   = hasPlan ? balance === 0 : fullPaid;
                 const pst       = PROJECT_STATUS[proj.status] || PROJECT_STATUS.not_started;
                 const paidAmt   = projectPaid(proj);
                 const paidPct   = proj.total_amount > 0 ? Math.min(Math.round(paidAmt / proj.total_amount * 100), 100) : 0;
-                const iAmt      = inst => instAmt(inst, proj.total_amount);
 
                 return (
                   <div key={proj.id} className=" overflow-hidden"
@@ -854,86 +1113,11 @@ function ClientCard({ client, linkedProjects, onEdit, onDelete, onStatusChange, 
                       </div>
                     )}
 
-                    {/* ── Installments — always visible ── */}
+                    {/* ── Payments — always visible (shared with the project card) ── */}
                     {(hasPlan || proj.total_amount > 0) && (
-                      <div className="px-3 pt-2 pb-3 space-y-1">
-
-                        {/* No plan — single full payment */}
-                        {!hasPlan && proj.total_amount > 0 && (
-                          <div className="flex items-center gap-2.5  px-3 py-2.5"
-                            style={{
-                              background: fullPaid ? 'rgba(99,204,89,0.07)' : 'rgba(255,255,255,0.03)',
-                              border: `1px solid ${fullPaid ? 'rgba(99,204,89,0.2)' : 'rgba(255,255,255,0.08)'}`,
-                              borderRadius: 'var(--radius)',
-                            }}>
-                            <button onClick={() => onToggleFullPayment(proj.id)}
-                              className="h-[18px] w-[18px] rounded-full border-2 flex items-center justify-center flex-none transition-all inst-check-btn"
-                              style={{ borderColor: fullPaid ? 'var(--st-good)' : 'rgba(255,255,255,0.3)', background: fullPaid ? 'var(--st-good)' : 'transparent' }}>
-                              {fullPaid && <Check size={8} strokeWidth={3.5} color="#fff" />}
-                            </button>
-                            <span className="flex-1 text-xs font-semibold"
-                              style={{ color: fullPaid ? 'var(--st-good)' : 'rgba(255,255,255,0.8)' }}>
-                              {fullPaid ? 'שולם במלואו ✓' : 'סמן כשולם'}
-                            </span>
-                            <span className="text-base font-bold flex-none"
-                              style={{ color: fullPaid ? 'var(--st-good)' : '#fcd34d' }}>
-                              {fmt(proj.total_amount)}
-                            </span>
-                          </div>
-                        )}
-
-                        {/* Installment plan — all rows always visible */}
-                        {hasPlan && plan.map((inst, idx) => {
-                          const isPaid = inst.paid;
-                          const isNext = idx === nextIdx;
-                          const amt    = iAmt(inst);
-                          return (
-                            <div key={idx} className="flex items-center gap-2.5  px-3 py-2"
-                              style={{
-                                background: isNext && !isPaid ? 'rgba(255,255,255,0.04)' : 'transparent',
-                                border: `1px solid ${isNext && !isPaid ? 'rgba(255,255,255,0.08)' : 'transparent'}`,
-                                borderRadius: 'var(--radius)',
-                              }}>
-                              <button onClick={() => onToggleProjectInstallment(proj.id, idx)}
-                                className="h-[18px] w-[18px] rounded-full border-2 flex items-center justify-center flex-none transition-all inst-check-btn"
-                                style={{
-                                  borderColor: isPaid ? 'var(--st-good)' : isNext ? 'rgba(255,255,255,0.35)' : 'rgba(255,255,255,0.15)',
-                                  background: isPaid ? 'var(--st-good)' : 'transparent',
-                                  flexShrink: 0,
-                                }}>
-                                {isPaid && <Check size={8} strokeWidth={3.5} color="#fff" />}
-                              </button>
-                              <span className="flex-1 text-xs truncate"
-                                style={{
-                                  color: isPaid ? 'rgba(255,255,255,0.22)' : isNext ? 'rgba(255,255,255,0.9)' : 'rgba(255,255,255,0.45)',
-                                  textDecoration: isPaid ? 'line-through' : 'none',
-                                  fontWeight: isNext && !isPaid ? 600 : 400,
-                                }}>
-                                {inst.label || `תשלום ${idx + 1}`}
-                              </span>
-                              {inst.date && !isPaid && (
-                                <span className="flex-none text-[11px]" style={{ color: 'rgba(255,255,255,0.28)' }}>
-                                  {fmtDate(inst.date)}
-                                </span>
-                              )}
-                              {amt > 0 && (
-                                <span className="flex-none text-xs font-bold tabular-nums"
-                                  style={{ color: isPaid ? 'rgba(255,255,255,0.15)' : isNext ? '#fcd34d' : 'rgba(255,255,255,0.35)' }}>
-                                  {fmt(amt)}
-                                </span>
-                              )}
-                            </div>
-                          );
-                        })}
-
-                        {/* All paid banner */}
-                        {hasPlan && allPaid && (
-                          <div className="flex items-center gap-2  px-3 py-1.5 mt-1"
-                            style={{ background: 'rgba(99,204,89,0.07)', border: '1px solid rgba(99,204,89,0.15)', borderRadius: 'var(--radius)' }}>
-                            <Check size={12} strokeWidth={2.5} style={{ color: 'var(--st-good)' }} />
-                            <span className="text-xs font-semibold" style={{ color: 'var(--st-good)' }}>כל התשלומים התקבלו</span>
-                          </div>
-                        )}
+                      <div className="px-3 pt-2 pb-3">
+                        <ProjectPaymentControls proj={proj} onToggleProjectInstallment={onToggleProjectInstallment}
+                          onSetReceived={onSetReceived} pendingInstallments={pendingInstallments} />
                       </div>
                     )}
                   </div>
@@ -1050,14 +1234,22 @@ function ClientCard({ client, linkedProjects, onEdit, onDelete, onStatusChange, 
 }
 
 // ── ProjectCard ───────────────────────────────────────────────
-function ProjectCard({ project, client, onEdit, onDelete, onStatusChange, onToggleStage }) {
+function ProjectCard({ project, client, onEdit, onDelete, onStatusChange, onToggleStage,
+  paymentOpen, onTogglePayment, onToggleProjectInstallment, onSetReceived, pendingInstallments }) {
   const [isOpen, setIsOpen] = useState(false);
+  const expanded   = isOpen || paymentOpen;   // opening the payments also opens the card
+  const paymentRef = useRef(null);
+  useEffect(() => {
+    if (paymentOpen) paymentRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }, [paymentOpen]);
 
   const types     = (Array.isArray(project.type) ? project.type : (project.type ? [project.type] : []))
                       .filter(k => PROJECT_TYPES[k])
                       .map(k => ({ key: k, ...PROJECT_TYPES[k] }));
-  const type      = types[0] || { color: 'rgba(255,255,255,0.15)' }; // primary color for border
-  const pst       = PROJECT_STATUS[project.status] || PROJECT_STATUS.not_started;
+  const awaiting  = projectBizState(project) === BIZ_AWAITING;
+  const balance   = projectBalance(project);
+  // Card stripe = the status colour (same pattern as the client cards)
+  const pst       = awaiting ? AWAITING_PAYMENT_STATUS : (PROJECT_STATUS[project.status] || PROJECT_STATUS.not_started);
   const paidAmt   = projectPaid(project);
   const pct       = project.total_amount > 0 ? Math.min(Math.round(paidAmt / project.total_amount * 100), 100) : 0;
   const stages    = project.stages || [];
@@ -1075,25 +1267,33 @@ function ProjectCard({ project, client, onEdit, onDelete, onStatusChange, onTogg
 
   return (
     <div className=" overflow-hidden group"
-      style={{ background: 'rgb(var(--bg-surface))', border: '1px solid rgba(255,255,255,0.07)', borderRight: `3px solid ${type.color}`, boxShadow: '0 2px 16px rgba(0,0,0,0.2)', borderRadius: 'var(--radius)' }}>
+      style={{ background: 'rgb(var(--bg-surface))', border: '1px solid var(--line)', borderRight: `3px solid ${pst.color}`, borderRadius: 'var(--radius)' }}>
 
       {/* ── Collapsed bar — table row layout ── */}
       <div className="transition-colors hover:bg-white/[0.03]">
-        <div className="flex items-stretch">
+        {/* Mobile: the actions sit on their own row under the name, so the name keeps the full width */}
+        <div className="flex flex-wrap sm:flex-nowrap items-stretch">
 
           {/* Main clickable area */}
-          <button onClick={() => setIsOpen(o => !o)}
-            className="flex-1 flex items-stretch min-w-0 text-right">
+          <button onClick={() => { if (expanded) { setIsOpen(false); if (paymentOpen) onTogglePayment(project.id, false); } else setIsOpen(true); }}
+            aria-expanded={expanded}
+            className={`basis-full sm:basis-auto flex-1 flex items-stretch min-w-0 text-right ${FOCUS_RING}`}
+            style={{ borderRadius: 'var(--radius)' }}>
 
             {/* Col A: name + client */}
             <div className="flex items-center gap-2 flex-1 min-w-0 px-4 py-3">
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
                   <span className="text-[15px] font-semibold truncate text-white leading-tight">{project.name}</span>
-                  {isOverdue && <span className="text-xs flex-none" style={{ color: 'var(--st-bad)' }}>⏰</span>}
+                  {isOverdue && <Clock size={14} className="flex-none" style={{ color: 'var(--st-bad)' }} aria-label="באיחור" />}
                 </div>
                 {client && (
-                  <div className="text-xs mt-0.5 leading-tight" style={{ color: 'rgba(255,255,255,0.38)' }}>{client.name}</div>
+                  <div className="text-xs mt-0.5 leading-tight" style={{ color: 'var(--gray)' }}>{client.name}</div>
+                )}
+                {awaiting && (
+                  <div className="text-xs mt-1 leading-tight font-semibold tabular-nums" style={{ color: 'var(--st-warn)' }}>
+                    יתרה לתשלום <span dir="ltr">{fmt(balance)}</span>
+                  </div>
                 )}
               </div>
             </div>
@@ -1101,14 +1301,10 @@ function ProjectCard({ project, client, onEdit, onDelete, onStatusChange, onTogg
             {/* Col B: type badges */}
             {types.length > 0 && (
               <div className="hidden sm:flex items-center flex-none px-4 py-3"
-                style={{ borderRight: '1px solid rgba(255,255,255,0.05)' }}>
+                style={{ borderRight: '1px solid var(--line)' }}>
                 <div className="flex flex-wrap gap-1.5">
                   {types.map(t => (
-                    <span key={t.key}
-                      className="inline-flex items-center text-[11px] font-bold px-2.5 py-1 leading-none whitespace-nowrap"
-                      style={{ background: t.color + '22', color: t.color, border: `1px solid ${t.color}40` }}>
-                      {t.label}
-                    </span>
+                    <span key={t.key} className="badge badge-default">{t.label}</span>
                   ))}
                 </div>
               </div>
@@ -1117,11 +1313,11 @@ function ProjectCard({ project, client, onEdit, onDelete, onStatusChange, onTogg
             {/* Col C: paid / total */}
             {project.total_amount > 0 && (
               <div className="hidden sm:flex flex-col justify-center items-end flex-none px-4 py-3"
-                style={{ borderRight: '1px solid rgba(255,255,255,0.05)' }}>
-                <span className="text-[11px] leading-none mb-1" style={{ color: 'rgba(255,255,255,0.3)' }}>שולם / סה״כ</span>
+                style={{ borderRight: '1px solid var(--line)' }}>
+                <span className="text-xs leading-none mb-1" style={{ color: 'var(--gray)' }}>שולם / סה״כ</span>
                 <span className="text-[13px] font-semibold tabular-nums leading-none">
-                  <span style={{ color: pct >= 100 ? 'var(--st-good)' : '#fcd34d' }}>{fmt(paidAmt)}</span>
-                  <span style={{ color: 'rgba(255,255,255,0.25)', fontWeight: 400 }}> / {fmt(project.total_amount)}</span>
+                  <span style={{ color: balance > 0 ? 'var(--yellow)' : 'var(--st-good)' }}>{fmt(paidAmt)}</span>
+                  <span style={{ color: 'var(--gray)', fontWeight: 400 }}> / {fmt(project.total_amount)}</span>
                 </span>
               </div>
             )}
@@ -1129,10 +1325,10 @@ function ProjectCard({ project, client, onEdit, onDelete, onStatusChange, onTogg
             {/* Col C: estimated hours — sm+ */}
             {project.estimated_hours > 0 && (
               <div className="hidden sm:flex flex-col justify-center items-center w-16 flex-none px-3 py-3"
-                style={{ borderRight: '1px solid rgba(255,255,255,0.05)' }}>
-                <span className="text-[11px] leading-none mb-1" style={{ color: 'rgba(255,255,255,0.28)' }}>שעות</span>
-                <span className="flex items-center gap-0.5 text-base font-bold leading-none" style={{ color: '#c4b5fd' }}>
-                  <Clock size={10} className="flex-none" />{project.estimated_hours}
+                style={{ borderRight: '1px solid var(--line)' }}>
+                <span className="text-xs leading-none mb-1" style={{ color: 'var(--gray)' }}>שעות</span>
+                <span className="flex items-center gap-1 text-base font-bold leading-none text-white">
+                  <Clock size={14} className="flex-none" style={{ color: 'var(--gray)' }} />{project.estimated_hours}
                 </span>
               </div>
             )}
@@ -1140,10 +1336,10 @@ function ProjectCard({ project, client, onEdit, onDelete, onStatusChange, onTogg
             {/* Col D: stage completion % — sm+ */}
             {stages.length > 0 && (
               <div className="hidden sm:flex flex-col justify-center items-center w-14 flex-none px-2 py-3"
-                style={{ borderRight: '1px solid rgba(255,255,255,0.05)' }}>
-                <span className="text-[11px] leading-none mb-1" style={{ color: 'rgba(255,255,255,0.28)' }}>הושלם</span>
+                style={{ borderRight: '1px solid var(--line)' }}>
+                <span className="text-xs leading-none mb-1" style={{ color: 'var(--gray)' }}>שלבים</span>
                 <span className="text-base font-bold tabular-nums leading-none"
-                  style={{ color: stagePct === 100 ? 'var(--st-good)' : 'var(--st-good)' }}>
+                  style={{ color: stagePct === 100 ? 'var(--st-good)' : 'var(--white)' }}>
                   {stagePct === 100 ? '✓' : `${stagePct}%`}
                 </span>
               </div>
@@ -1151,59 +1347,68 @@ function ProjectCard({ project, client, onEdit, onDelete, onStatusChange, onTogg
 
             {/* Chevron */}
             <div className="flex items-center px-2 flex-none">
-              <ChevronDown size={14} className="flex-none transition-transform duration-200"
-                style={{ color: 'rgba(255,255,255,0.25)', transform: isOpen ? 'rotate(180deg)' : 'rotate(0deg)' }} />
+              <ChevronDown size={16} className="flex-none transition-transform duration-200"
+                style={{ color: 'var(--gray)', transform: expanded ? 'rotate(180deg)' : 'rotate(0deg)' }} />
             </div>
           </button>
 
           {/* Status badge + edit/delete */}
-          <div className="flex items-center gap-1 px-2 flex-none"
-            style={{ borderRight: '1px solid rgba(255,255,255,0.05)' }}>
-            <ProjectStatusBadge status={project.status} onChange={s => onStatusChange(project.id, s)} />
-            <div className="flex items-center gap-2 mr-2">
-              <button onClick={e => { e.stopPropagation(); onEdit(project); }}
-                className="ibtn ibtn-sm" style={{ color: 'rgba(255,255,255,0.5)' }}>
-                <Edit2 size={13} />
-              </button>
-              <button onClick={e => { e.stopPropagation(); onDelete(project.id); }}
-                className="ibtn ibtn-sm btn-danger">
-                <Trash2 size={13} />
-              </button>
-            </div>
+          <div className="w-full sm:w-auto flex items-center justify-end sm:justify-start gap-2 px-3 py-2 sm:py-0 flex-none border-t sm:border-t-0 sm:border-r border-[color:var(--line)]">
+            <ProjectStatusBadge status={project.status} awaitingPayment={awaiting}
+              onChange={s => onStatusChange(project.id, s)} />
+            <button onClick={e => { e.stopPropagation(); onEdit(project); }} type="button"
+              aria-label="עריכת פרויקט" title="עריכה"
+              className={`ibtn ibtn-sm ${FOCUS_RING}`} style={{ color: 'var(--white)' }}>
+              <Edit2 size={16} />
+            </button>
+            <button onClick={e => { e.stopPropagation(); onDelete(project.id); }} type="button"
+              aria-label="מחיקת פרויקט" title="מחיקה"
+              className={`ibtn ibtn-sm btn-danger ${FOCUS_RING}`} style={{ padding: 0 }}>
+              <Trash2 size={16} />
+            </button>
           </div>
         </div>
 
         {/* Full-width stage progress bar */}
         {stages.length > 0 && (
-          <div className="h-1.5 w-full" style={{ background: 'rgba(255,255,255,0.06)' }}>
+          <div className="h-1 w-full" style={{ background: 'rgba(255,255,255,0.06)' }}>
             <div className="h-full transition-all duration-700"
-              style={{
-                width: `${stagePct}%`,
-                background: stagePct === 100
-                  ? 'var(--st-good)'
-                  : `linear-gradient(to left, #34d399, #10b981)`,
-                boxShadow: stagePct > 0 ? '0 0 6px rgba(52,211,153,0.5)' : 'none',
-              }} />
+              style={{ width: `${stagePct}%`, background: 'var(--st-good)' }} />
           </div>
         )}
       </div>
 
       {/* ── Expanded body ── */}
-      {isOpen && (
-        <div style={{ borderTop: '1px solid rgba(255,255,255,0.06)' }}>
+      {expanded && (
+        <div style={{ borderTop: '1px solid var(--line)' }}>
 
           {/* Payment line */}
           {project.total_amount > 0 && (
-            <div className="px-4 pt-3 pb-2 flex items-center gap-1.5">
-              <span className="text-xs font-bold" style={{ color: pct >= 100 ? 'var(--st-good)' : '#fcd34d' }}>
+            <div className="px-4 pt-3 pb-2 flex items-center gap-1.5 flex-wrap">
+              <span className="text-xs font-bold" dir="ltr" style={{ color: balance > 0 ? 'var(--yellow)' : 'var(--st-good)' }}>
                 {fmt(paidAmt)}
               </span>
-              <span className="text-xs" style={{ color: 'rgba(255,255,255,0.25)' }}>שולם מתוך</span>
-              <span className="text-xs font-semibold text-white">{fmt(project.total_amount)}</span>
-              {pct >= 100
-                ? <span className="text-xs font-semibold" style={{ color: 'var(--st-good)' }}>✓</span>
-                : <span className="text-xs" style={{ color: 'rgba(255,255,255,0.2)' }}>({pct}%)</span>
+              <span className="text-xs" style={{ color: 'var(--gray)' }}>שולם מתוך</span>
+              <span className="text-xs font-semibold text-white" dir="ltr">{fmt(project.total_amount)}</span>
+              {balance > 0
+                ? <span className="text-xs" style={{ color: 'var(--gray)' }}>({pct}%) · נותרו <span dir="ltr">{fmt(balance)}</span></span>
+                : <Check size={14} style={{ color: 'var(--st-good)' }} />
               }
+              <button type="button" onClick={() => onTogglePayment(project.id, !paymentOpen)}
+                aria-expanded={!!paymentOpen}
+                className={`ms-auto text-xs font-semibold transition hover:text-white ${FOCUS_RING}`}
+                style={{ color: paymentOpen ? 'var(--gray)' : 'var(--yellow)' }}>
+                {paymentOpen ? 'הסתרת התשלומים' : 'תיעוד תשלום'}
+              </button>
+            </div>
+          )}
+
+          {/* Payments — the same controls as in the client card (corrections stay under the client) */}
+          {paymentOpen && project.total_amount > 0 && (
+            <div ref={paymentRef} className="px-4 pb-3">
+              <ProjectPaymentControls proj={project} allowFix={false} source="project-card"
+                onToggleProjectInstallment={onToggleProjectInstallment}
+                onSetReceived={onSetReceived} pendingInstallments={pendingInstallments} />
             </div>
           )}
 
@@ -1233,15 +1438,15 @@ function ProjectCard({ project, client, onEdit, onDelete, onStatusChange, onTogg
               {/* Next stage */}
               {nextStage && (
                 <div className="flex items-center gap-2.5  px-3 py-2.5 mb-1.5"
-                  style={{ background: 'rgba(52,211,153,0.06)', border: '1px solid rgba(52,211,153,0.2)', borderRadius: 'var(--radius)' }}>
+                  style={{ background: 'rgba(99,204,89,0.06)', border: '1px solid rgba(99,204,89,0.2)', borderRadius: 'var(--radius)' }}>
                   <button onClick={() => onToggleStage(project.id, nextIdx)}
                     className="h-[18px] w-[18px] rounded-full border-2 flex-none"
-                    style={{ borderColor: 'rgba(52,211,153,0.7)', background: 'transparent', flexShrink: 0 }}
-                    title="סמן כהושלם" />
+                    style={{ borderColor: 'rgba(99,204,89,0.7)', background: 'transparent', flexShrink: 0 }}
+                    title="סמן שלב כהושלם" aria-label="סמן שלב כהושלם" />
                   <span className="text-xs font-semibold flex-1 truncate" style={{ color: 'rgba(255,255,255,0.9)' }}>
                     {nextStage.label}
                   </span>
-                  <span className="text-xs flex-none" style={{ color: 'rgba(52,211,153,0.45)' }}>
+                  <span className="text-xs flex-none" style={{ color: 'var(--gray)' }}>
                     שלב {nextIdx + 1}
                   </span>
                 </div>
@@ -1317,11 +1522,12 @@ export default function Clients() {
   const [projects,         setProjects]         = useState([]);
   const [projModal,        setProjModal]        = useState(null);
   const [projectForm,      setProjectForm]      = useState(EMPTY_PROJECT);
-  const [filterProjStatus, setFilterProjStatus] = useState('all');
+  const [filterProjStatus, setFilterProjStatus] = useState(BIZ_ACTIVE); // 'active' | 'awaiting_payment' | 'closed'
   const [filterClientId,   setFilterClientId]   = useState('all');
   const [projSaving,       setProjSaving]       = useState(false);
 
   const [noClientWarn,     setNoClientWarn]     = useState(false); // shown when trying to add project with no clients
+  const [balanceDialog,    setBalanceDialog]    = useState(null);  // { balance, resolve } — work done, payment still open
   const [pendingProjForm,  setPendingProjForm]  = useState(null);  // project form saved while user creates a new client
 
   // Priority groups + drag state
@@ -1330,6 +1536,56 @@ export default function Clients() {
   const [draggingGroup, setDraggingGroup] = useState(null);
   const [dragOverId,    setDragOverId]    = useState(null);
   const [dragOverGroup, setDragOverGroup] = useState(null);
+
+  // ── Safe project writes ───────────────────────────────────
+  // 1. Writes to the same project run one after another, so they reach the DB in the order they were made.
+  // 2. Every update must change exactly that one row (by id); otherwise it throws.
+  // 3. expect (optional): { column: value } this screen last saw. The check is part of the same UPDATE
+  //    (… WHERE id = X AND status = … AND received_amount = …), so it is atomic in the DB — not a read first.
+  //    If someone/something changed those values meanwhile, 0 rows change, nothing is overwritten,
+  //    no success is shown, and the screen reloads.
+  const writeChains = useRef({});
+  // Latest projects, readable between two clicks that come before React re-renders
+  // (a handler's own `projects` can be one click behind → lost update).
+  const projectsRef = useRef(projects);
+  projectsRef.current = projects;
+  const latestProject = id => projectsRef.current.find(p => p.id === id);
+  function patchLocal(id, patch) {
+    projectsRef.current = projectsRef.current.map(p => p.id === id ? { ...p, ...patch } : p);
+    setProjects(prev => prev.map(p => p.id === id ? { ...p, ...patch } : p));
+  }
+  function writeProject(id, patch, expect = {}, action = 'update') {
+    const run = async () => {
+      const entry = { kind: 'write', action, id, ...describePatch(patch), guarded: Object.keys(expect) };
+      let q = supabase.from('projects').update(patch).eq('id', id);
+      for (const [col, val] of Object.entries(expect)) {
+        if (val == null) q = q.is(col, null);
+        else q = q.eq(col, typeof val === 'object' ? JSON.stringify(val) : val);
+      }
+      const { data, error } = await q.select('id');
+      if (error) { logProjectEvent({ ...entry, outcome: 'error' }); throw error; }
+      if (!data || data.length !== 1 || data[0].id !== id) {
+        logProjectEvent({ ...entry, outcome: 'stale' });
+        const e = new Error('stale'); e.stale = true; throw e;
+      }
+      logProjectEvent({ ...entry, outcome: 'ok' });
+    };
+    const next = (writeChains.current[id] || Promise.resolve()).catch(() => {}).then(run);
+    writeChains.current[id] = next;
+    return next;
+  }
+  const paymentGuard = (proj, extra = {}) => ({
+    ...extra,
+    received_amount:  proj.received_amount  ?? null,
+    installment_plan: proj.installment_plan ?? null,
+  });
+  async function handleWriteError(err, label) {
+    console.error(`[${label}]`, err);
+    await loadProjects();   // show what is really saved
+    await dialog.alert(err?.stale
+      ? 'הפרויקט השתנה בינתיים ממקום אחר, ולכן השינוי לא נשמר. הנתונים נטענו מחדש. אפשר לנסות שוב.'
+      : 'שגיאה בשמירה: ' + (err?.message || err));
+  }
 
   useEffect(() => { if (userId) { loadClients(); loadProjects(); } }, [userId]);
 
@@ -1373,6 +1629,7 @@ export default function Clients() {
   async function loadProjects() {
     const { data, error } = await supabase.from('projects').select('*').order('created_at', { ascending: false });
     if (error) console.error('[loadProjects] error:', error);
+    else checkExternalChanges(data || []);   // diagnostic log only (P3)
     setProjects(data || []);
   }
 
@@ -1454,38 +1711,31 @@ export default function Clients() {
     }
   }
   function openEditProject(project) {
-    setProjectForm({
-      name:             project.name       || '',
-      client_id:        project.client_id  || '',
-      type:             Array.isArray(project.type) ? project.type : (project.type ? [project.type] : []),
-      status:           project.status     || 'not_started',
-      total_amount:     project.total_amount     != null ? String(project.total_amount)     : '',
-      received_amount:  project.received_amount  != null ? String(project.received_amount)  : '',
-      estimated_hours:  project.estimated_hours  != null ? String(project.estimated_hours)  : '',
-      installment_plan: (project.installment_plan || []).map((inst, i) => ({
-        id: i, label: inst.label || '',
-        percentage: String(parseFloat(inst.percentage) || ''),
-        amount:     String(parseFloat(inst.amount) || ''),
-        paid: inst.paid || false, date: inst.date || '',
-      })),
-      stages:     (project.stages || []).map((s, i) => ({ id: s.id ?? i, label: s.label, done: s.done || false })),
-      start_date: project.start_date || '',
-      deadline:   project.deadline   || '',
-      notes:      project.notes      || '',
-    });
+    setProjectForm(formFromProject(project));
     setProjModal({ mode: 'edit', project });
   }
   async function saveProject() {
     if (!projectForm.name.trim()) return;
+    if (projModal.conflict?.finConflict) {
+      await dialog.alert('הסכומים או התשלומים השתנו במקום אחר וגם כאן. כדי לא לדרוס נתונים כספיים, יש לטעון קודם את הנתונים הכספיים השמורים (בראש החלון), לבדוק אותם ורק אז לשמור.');
+      return;
+    }
+    const draftAtSave = projectForm;
     setProjSaving(true);
     try {
       const planToSave = projectForm.installment_plan.map(({ id, ...r }) => ({
         label: r.label, percentage: parseFloat(r.percentage) || 0,
         amount: parseFloat(r.amount) || 0, paid: r.paid, date: r.date || null,
       }));
+      const prevProject = projModal.mode === 'edit' ? projModal.project : null;
+      // Payments are managed in the client card. Editing a project keeps what was received as it is.
       const computedReceived = planToSave.length > 0
         ? computePaid(planToSave, parseFloat(projectForm.total_amount) || 0)
-        : parseFloat(projectForm.received_amount) || 0;
+        : prevProject ? (Number(prevProject.received_amount) || 0) : parseFloat(projectForm.received_amount) || 0;
+      if (prevProject && Math.round(computedReceived) !== Math.round(projectPaid(prevProject))) {
+        await dialog.alert('השינוי הזה משנה את סכום התשלומים שכבר התקבלו. עדכון תשלומים מתבצע בכרטיס הלקוח, בטאב לקוחות.');
+        return;
+      }
 
       const payload = {
         user_id:         userId,
@@ -1502,67 +1752,176 @@ export default function Clients() {
         deadline:        projectForm.deadline   || null,
         notes:           projectForm.notes.trim(),
       };
+      // Marking the work as done while a balance is open → ask first (cancel = nothing is saved)
+      const nextProject = { ...(prevProject || {}), ...payload };
+      const turnsCompleted = payload.status === 'completed' && prevProject?.status !== 'completed';
+      if (turnsCompleted && projectBalance(nextProject) > 0) {
+        if (!await askAwaitingPayment(projectBalance(nextProject))) return;
+      }
+      const wasClosed = prevProject ? projectBizState(prevProject) === BIZ_CLOSED : false;
+      const nowClosed = projectBizState(nextProject) === BIZ_CLOSED;
       if (projModal.mode === 'add') {
         const { data, error } = await supabase.from('projects').insert(payload).select().single();
+        logProjectEvent({ kind: 'write', action: 'addProject', id: data?.id ?? null, ...describePatch(payload), outcome: error ? 'error' : 'ok' });
         if (error) throw error;
         if (data) setProjects(prev => [data, ...prev]);
       } else {
-        const { error } = await supabase.from('projects').update(payload).eq('id', projModal.project.id);
-        if (error) throw error;
-        setProjects(prev => prev.map(p => p.id === projModal.project.id ? { ...p, ...payload } : p));
+        const editId = prevProject.id;
+        await writeProject(editId, payload, paymentGuard(prevProject, { status: prevProject.status ?? null }), 'saveProject');
+        setProjects(prev => prev.map(p => p.id === editId ? { ...p, ...payload } : p));
       }
       setProjModal(null);
-      // Brief success toast
-      const t = document.createElement('div');
-      t.textContent = projModal.mode === 'add' ? '✅ פרויקט נוסף בהצלחה' : '✅ הפרויקט עודכן';
-      Object.assign(t.style, { position:'fixed', bottom:'24px', left:'50%', transform:'translateX(-50%)', background:'var(--st-good)', color:'#fff', fontWeight:700, fontSize:'14px', padding:'10px 24px', borderRadius:'12px', zIndex:9999, boxShadow:'0 4px 20px rgba(0,0,0,0.3)', transition:'opacity 0.3s' });
-      document.body.appendChild(t);
-      setTimeout(() => { t.style.opacity = '0'; setTimeout(() => t.remove(), 300); }, 2500);
+      showToast(nowClosed && !wasClosed
+        ? PROJECT_CLOSED_TOAST
+        : projModal.mode === 'add' ? '✅ פרויקט נוסף בהצלחה' : '✅ הפרויקט עודכן');
     } catch (err) {
-      console.error('[saveProject]', err);
-      await dialog.alert('שגיאה בשמירה: ' + err.message);
+      if (err?.stale && projModal.mode === 'edit') await keepDraftAfterConflict(projModal.project, draftAtSave);
+      else await handleWriteError(err, 'saveProject');
     }
     finally { setProjSaving(false); }
+  }
+  // Save refused because the project changed elsewhere: nothing was written. The window stays open,
+  // what the user typed is kept, and the window shows what changed so the user can check and save again.
+  async function keepDraftAfterConflict(base, draft) {
+    const { data: fresh, error } = await supabase.from('projects').select('*').eq('id', base.id).maybeSingle();
+    loadProjects();   // the page behind the window shows what is saved
+    if (error) {
+      await dialog.alert('הפרויקט השתנה בינתיים ממקום אחר, ולכן השינוי לא נשמר. לא ניתן היה לטעון את הנתונים העדכניים: ' + error.message + '. מה שהזנת נשאר בחלון.');
+      return;
+    }
+    if (!fresh) {
+      setProjModal(null);
+      await dialog.alert('הפרויקט נמחק ממקום אחר, ולכן השינוי לא נשמר.');
+      return;
+    }
+    const freshForm = formFromProject(fresh);
+    const r = resolveEditConflict(formFromProject(base), draft, freshForm);
+    logProjectEvent({ kind: 'conflict', action: 'saveProject', id: base.id, fields: r.changedElsewhere, finConflict: r.finConflict });
+    setProjectForm(r.form);
+    setProjModal({ mode: 'edit', project: fresh, conflict: { ...r, freshForm } });
+  }
+  function loadSavedFinancials() {
+    const c = projModal?.conflict;
+    if (!c) return;
+    setProjectForm(f => takeSavedFinancials(f, c.freshForm));
+    setProjModal(m => ({ ...m, conflict: { ...m.conflict, finConflict: false, finLoaded: true } }));
   }
   async function removeProject(id) {
     if (!await dialog.confirm('הפרויקט ימחק לצמיתות.', { title: 'מחיקת פרויקט', confirmText: 'מחיקה' })) return;
     setProjects(prev => prev.filter(p => p.id !== id));
-    await supabase.from('projects').delete().eq('id', id);
+    const { error } = await supabase.from('projects').delete().eq('id', id);
+    logProjectEvent({ kind: 'write', action: 'removeProject', id, fields: ['deleted'], outcome: error ? 'error' : 'ok' });
   }
+  // Resolves true when the user picks "סמן כממתין לתשלום", false on cancel,
+  // and 'pay' for "תיעוד תשלום" (only offered where the payments can be opened: the project card)
+  function askAwaitingPayment(balance, { allowPay = false } = {}) {
+    return new Promise(resolve => setBalanceDialog({ balance, resolve, allowPay }));
+  }
+  // The project card's payment area (one open at a time)
+  const [paymentOpenFor, setPaymentOpenFor] = useState(null);
+  function toggleProjectPayment(id, open) {
+    setPaymentOpenFor(cur => (open ? id : cur === id ? null : cur));
+  }
+  function closeBalanceDialog(result) {
+    balanceDialog?.resolve(result);
+    setBalanceDialog(null);
+  }
+
+  // Work status only. The business state (active / awaiting payment / closed) follows from it + payments.
   async function quickProjStatusChange(projId, s) {
-    setProjects(prev => prev.map(p => p.id === projId ? { ...p, status: s } : p));
-    await supabase.from('projects').update({ status: s }).eq('id', projId);
+    let proj = latestProject(projId);
+    if (!proj || proj.status === s) return;
+    if (s === 'completed') {
+      const balance = projectBalance(proj);
+      if (balance > 0) {
+        const choice = await askAwaitingPayment(balance, { allowPay: true });
+        if (choice === 'pay') { toggleProjectPayment(projId, true); return; }   // nothing marked, nothing saved
+        if (!choice) return;                                                    // cancel → no change
+      }
+      proj = latestProject(projId);
+      if (!proj || proj.status === s) return;
+    }
+    const wasClosed = projectBizState(proj) === BIZ_CLOSED;
+    const nowClosed = projectBizState({ ...proj, status: s }) === BIZ_CLOSED;
+    patchLocal(projId, { status: s });
+    try {
+      await writeProject(projId, { status: s }, { status: proj.status ?? null }, 'quickProjStatusChange');
+    } catch (err) {
+      await handleWriteError(err, 'quickProjStatusChange');
+      return;
+    }
+    if (nowClosed && !wasClosed) showToast(PROJECT_CLOSED_TOAST);
   }
   async function toggleStage(projId, idx) {
-    const proj = projects.find(p => p.id === projId);
+    const proj = latestProject(projId);
     if (!proj) return;
     const newStages = (proj.stages || []).map((s, i) => i === idx ? { ...s, done: !s.done } : s);
-    setProjects(prev => prev.map(p => p.id === projId ? { ...p, stages: newStages } : p));
-    await supabase.from('projects').update({ stages: newStages }).eq('id', projId);
+    patchLocal(projId, { stages: newStages });
+    try { await writeProject(projId, { stages: newStages }, {}, 'toggleStage'); }
+    catch (err) { await handleWriteError(err, 'toggleStage'); }
   }
-  async function toggleProjectInstallment(projId, idx) {
-    const proj = projects.find(p => p.id === projId);
+  // While one installment is being saved, more clicks on it are ignored and it shows as loading,
+  // so a double click can't mark it and then unmark it. Once saved, it can be unmarked on purpose.
+  const instPending = useRef(new Set());
+  const [pendingInstallments, setPendingInstallments] = useState(() => new Set());
+  function setInstallmentBusy(key, on) {
+    if (on) instPending.current.add(key); else instPending.current.delete(key);
+    setPendingInstallments(new Set(instPending.current));
+  }
+  async function toggleProjectInstallment(projId, idx, source = '') {
+    const key = `${projId}:${idx}`;
+    if (instPending.current.has(key)) return;
+    const proj = latestProject(projId);
     if (!proj) return;
     const newPlan     = (proj.installment_plan || []).map((inst, i) => i === idx ? { ...inst, paid: !inst.paid } : inst);
     const newReceived = computePaid(newPlan, proj.total_amount || 0);
-    setProjects(prev => prev.map(p => p.id === projId ? { ...p, installment_plan: newPlan, received_amount: newReceived } : p));
-    await supabase.from('projects').update({ installment_plan: newPlan, received_amount: newReceived }).eq('id', projId);
+    setInstallmentBusy(key, true);
+    patchLocal(projId, { installment_plan: newPlan, received_amount: newReceived });
+    try {
+      await writeProject(projId, { installment_plan: newPlan, received_amount: newReceived }, paymentGuard(proj), 'toggleProjectInstallment' + (source ? '@' + source : ''));
+    } catch (err) {
+      setInstallmentBusy(key, false);
+      await handleWriteError(err, 'toggleProjectInstallment');
+      return;
+    }
+    setInstallmentBusy(key, false);
+    notifyIfClosed(proj, { ...proj, installment_plan: newPlan, received_amount: newReceived });
   }
-  // Toggle full payment for projects with no installment plan
-  async function toggleProjectFullPayment(projId) {
-    const proj = projects.find(p => p.id === projId);
-    if (!proj) return;
-    const alreadyPaid = (proj.received_amount || 0) >= (proj.total_amount || 0) && proj.total_amount > 0;
-    const newReceived = alreadyPaid ? 0 : (proj.total_amount || 0);
-    setProjects(prev => prev.map(p => p.id === projId ? { ...p, received_amount: newReceived } : p));
-    await supabase.from('projects').update({ received_amount: newReceived }).eq('id', projId);
+  // Paying the balance of a project whose work is done closes it (scenario C)
+  function notifyIfClosed(before, after) {
+    if (projectBizState(before) !== BIZ_CLOSED && projectBizState(after) === BIZ_CLOSED) showToast(PROJECT_CLOSED_TOAST);
+  }
+  // Payments of a project WITHOUT a plan (client card): add a partial payment, pay the rest, or fix a mistake.
+  // All three set the running total in received_amount (the existing field).
+  // A second click while one is being saved is ignored (no double payment).
+  const payPending = useRef(new Set());
+  async function setProjectReceived(projId, newReceived, kind, source = '') {
+    if (payPending.current.has(projId)) return { ok: false, busy: true };
+    const proj = latestProject(projId);
+    if (!proj) return { ok: false };
+    payPending.current.add(projId);
+    try {
+      patchLocal(projId, { received_amount: newReceived });
+      await writeProject(projId, { received_amount: newReceived }, paymentGuard(proj), 'setProjectReceived:' + kind + (source ? '@' + source : ''));
+    } catch (err) {
+      await handleWriteError(err, 'setProjectReceived');
+      return { ok: false };
+    } finally {
+      payPending.current.delete(projId);
+    }
+    const after = { ...proj, received_amount: newReceived };
+    if (projectBizState(proj) !== BIZ_CLOSED && projectBizState(after) === BIZ_CLOSED) showToast(PROJECT_CLOSED_TOAST);
+    else showToast(kind === 'fix' ? '✅ הסכום שהתקבל עודכן' : '✅ התשלום נרשם');
+    return { ok: true };
   }
 
   // ── Stats ─────────────────────────────────────────────────
   const totalProjValue    = projects.reduce((s, p) => s + (p.total_amount || 0), 0);
   const totalProjReceived = projects.reduce((s, p) => s + projectPaid(p), 0);
+  const totalOpenBalance  = clientBalance(projects);   // same per-project rule as the client cards
   const inProgressCount   = projects.filter(p => p.status === 'in_progress').length;
-  const overdueCount      = projects.filter(p => p.deadline && new Date(p.deadline) < new Date() && p.status !== 'completed').length;
+  const activeProjCount   = projects.filter(p => inBizFilter(p, BIZ_ACTIVE)).length;
+  const overdueCount      = projects.filter(p => p.deadline && new Date(p.deadline) < new Date() && projectBizState(p) === BIZ_ACTIVE).length;
   const redCount          = clients.filter(c => normStatus(c.status) === 'red').length;
 
   // ממוצע LTV: לכל לקוח מחשבים כמה שילם → ממוצעים את כולם
@@ -1582,10 +1941,7 @@ export default function Clients() {
 
   // לקוחות שמאחרים בתשלום: לקוחות פעילים עם יתרה שלא שולמה
   const clientsWithUnpaid = activeClients.filter(c => {
-    const cp    = projects.filter(p => p.client_id === c.id);
-    const total = cp.reduce((s, p) => s + (p.total_amount || 0), 0);
-    const paid  = cp.reduce((s, p) => s + projectPaid(p), 0);
-    return total > 0 && paid < total;
+    return clientBalance(projects.filter(p => p.client_id === c.id)) > 0;
   }).length;
 
   const filteredClients = (() => {
@@ -1595,11 +1951,10 @@ export default function Clients() {
     return base.filter(c => normStatus(c.status) === filterStatus);
   })();
 
-  const filteredProjects = projects.filter(p => {
-    if (filterProjStatus !== 'all' && p.status !== filterProjStatus) return false;
-    if (filterClientId   !== 'all' && p.client_id !== filterClientId)  return false;
-    return true;
-  });
+  // Client filter first, so the counts next to each filter match what is shown
+  const clientScopedProjects = projects.filter(p => filterClientId === 'all' || p.client_id === filterClientId);
+  const bizCounts = Object.fromEntries(BIZ_FILTERS.map(f => [f.key, clientScopedProjects.filter(p => inBizFilter(p, f.key)).length]));
+  const filteredProjects = clientScopedProjects.filter(p => inBizFilter(p, filterProjStatus));
 
   // ── Priority group helpers ────────────────────────────────
   // Auto-assign a project to a group based on its deadline (used when no manual group is saved)
@@ -1685,6 +2040,11 @@ export default function Clients() {
     } else {
       eff[targetGroup].push(draggingId);
     }
+    // Keep the saved place of projects the current filters hide (other clients, closed projects)
+    Object.keys(eff).forEach(k => {
+      const hidden = (projGroups[k] || []).filter(id => id !== draggingId && !filteredProjects.some(p => p.id === id));
+      eff[k] = [...eff[k], ...hidden];
+    });
     setProjGroups(eff);
     localStorage.setItem(`proj_groups_${userId}`, JSON.stringify(eff));
     setDraggingId(null);
@@ -1699,6 +2059,11 @@ export default function Clients() {
   const projPaid    = projHasPlan
     ? computePaid(projectForm.installment_plan.map(i => ({ ...i, percentage: parseFloat(i.percentage) || 0 })), projDeal)
     : parseFloat(projectForm.received_amount) || 0;
+  // Same balance rule as the cards (rounding gaps ignored, real gaps kept)
+  const projLeft    = projectBalance({
+    total_amount: projDeal, received_amount: projPaid,
+    installment_plan: (projectForm.installment_plan || []).map(i => ({ ...i, amount: parseFloat(i.amount) || 0, percentage: parseFloat(i.percentage) || 0 })),
+  });
 
   if (loading) return (
     <div className="grid grid-cols-1 mid:grid-cols-2 wide:grid-cols-3 gap-4">
@@ -1724,7 +2089,7 @@ export default function Clients() {
         style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.07)', borderRadius: 'var(--radius)' }}>
         {[
           { key: 'clients',  label: `לקוחות (${activeClients.length})` },
-          { key: 'projects', label: `פרויקטים (${projects.length})` },
+          { key: 'projects', label: `פרויקטים (${activeProjCount})` },
         ].map(t => (
           <button key={t.key} onClick={() => { setTab(t.key); setNoClientWarn(false); }}
             className="px-4 py-1.5 text-base font-semibold transition"
@@ -1744,7 +2109,7 @@ export default function Clients() {
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               {[
                 { label: 'לקוחות פעילים',           value: String(activeClients.length),             icon: TrendingUp,  iconColor: '#a5b4fc' },
-                { label: 'נשאר לגביה',              value: fmt(totalProjValue - totalProjReceived),  icon: AlertCircle, iconColor: totalProjValue - totalProjReceived > 0 ? '#fcd34d' : 'var(--st-good)' },
+                { label: 'נשאר לגביה',              value: fmt(totalOpenBalance),                   icon: AlertCircle, iconColor: totalOpenBalance > 0 ? '#fcd34d' : 'var(--st-good)' },
                 { label: 'שווי לקוח ממוצע (LTV)',   value: avgLTV > 0 ? fmt(avgLTV) : '—',          icon: CheckCircle, iconColor: 'var(--st-good)' },
                 { label: 'מאחרים בתשלום',           value: String(clientsWithUnpaid),               icon: Briefcase,   iconColor: clientsWithUnpaid > 0 ? 'var(--st-bad)' : 'var(--st-good)' },
               ].map(s => (
@@ -1843,7 +2208,8 @@ export default function Clients() {
                   onStatusChange={quickStatusChange}
                   onViewProjects={id => { setFilterClientId(id); setTab('projects'); }}
                   onToggleProjectInstallment={toggleProjectInstallment}
-                  onToggleFullPayment={toggleProjectFullPayment}
+                  pendingInstallments={pendingInstallments}
+                  onSetReceived={setProjectReceived}
                 />
               ))}
             </div>
@@ -1857,24 +2223,22 @@ export default function Clients() {
           {projects.length > 0 && (
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               {[
-                { label: 'פרויקטים',   value: String(projects.length),               icon: FolderOpen,  iconColor: '#a78bfa' },
-                { label: 'שווי כולל',  value: fmt(totalProjValue),                   icon: Briefcase,   iconColor: '#67e8f9' },
-                { label: 'התקבל',      value: fmt(totalProjReceived),                icon: CheckCircle, iconColor: 'var(--st-good)' },
-                {
-                  label: overdueCount > 0 ? 'באיחור' : 'בעבודה',
-                  value: overdueCount > 0 ? String(overdueCount) : String(inProgressCount),
-                  icon: AlertCircle, iconColor: overdueCount > 0 ? 'var(--st-bad)' : '#60a5fa',
-                },
+                { label: 'פרויקטים פעילים', value: String(activeProjCount),  icon: FolderOpen,  color: 'var(--yellow)',  tint: 'rgba(253,211,36,0.10)' },
+                { label: 'שווי כולל',       value: fmt(totalProjValue),       icon: Briefcase,   color: 'var(--gray)',    tint: 'rgba(180,181,198,0.10)' },
+                { label: 'התקבל',           value: fmt(totalProjReceived),    icon: CheckCircle, color: 'var(--st-good)', tint: 'rgba(99,204,89,0.10)' },
+                overdueCount > 0
+                  ? { label: 'באיחור', value: String(overdueCount),    icon: AlertCircle, color: 'var(--st-bad)', tint: 'rgba(239,79,64,0.10)' }
+                  : { label: 'בעבודה', value: String(inProgressCount), icon: AlertCircle, color: 'var(--st-mid)', tint: 'rgba(253,211,36,0.10)' },
               ].map(s => (
-                <div key={s.label} className=" p-3 sm:p-5 flex items-center gap-2 sm:gap-4"
-                  style={{ background: 'rgb(var(--bg-surface))', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 'var(--radius)' }}>
-                  <div className="flex-none h-8 w-8 sm:h-10 sm:w-10  flex items-center justify-center flex-shrink-0"
-                    style={{ background: s.iconColor + '1a', color: s.iconColor, borderRadius: 'var(--radius)' }}>
-                    <s.icon size={16} />
+                <div key={s.label} className="p-3 sm:p-5 flex items-center gap-3 sm:gap-4"
+                  style={{ background: 'rgb(var(--bg-surface))', border: '1px solid var(--line)', borderRadius: 'var(--radius)' }}>
+                  <div className="flex-none h-9 w-9 sm:h-10 sm:w-10 flex items-center justify-center"
+                    style={{ background: s.tint, color: s.color, borderRadius: 'var(--radius)' }}>
+                    <s.icon size={20} strokeWidth={1.5} />
                   </div>
                   <div className="min-w-0">
-                    <div className="text-[11px] sm:text-xs mb-0.5 truncate" style={{ color: 'rgba(255,255,255,0.4)' }}>{s.label}</div>
-                    <div className="text-base sm:text-xl lg:text-2xl font-bold text-white leading-none truncate">{s.value}</div>
+                    <div className="text-xs mb-1 truncate" style={{ color: 'var(--gray)' }}>{s.label}</div>
+                    <div className="text-base sm:text-xl lg:text-2xl font-bold text-white leading-none truncate tabular-nums">{s.value}</div>
                   </div>
                 </div>
               ))}
@@ -1883,54 +2247,74 @@ export default function Clients() {
 
           {/* Filters */}
           <div className="flex gap-2 flex-wrap items-center justify-between">
-            <div className="flex gap-2 flex-wrap items-center">
-              {[
-                { key: 'all', label: 'הכל', count: projects.length },
-                ...Object.entries(PROJECT_STATUS).map(([k, s]) => ({
-                  key: k, label: s.label, color: s.color,
-                  count: projects.filter(p => p.status === k).length,
-                })),
-              ].filter(f => f.key === 'all' || f.count > 0).map(f => (
-                <button key={f.key} onClick={() => setFilterProjStatus(f.key)}
-                  className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold transition"
-                  style={filterProjStatus === f.key
-                    ? { background: 'rgba(253,211,36,0.15)', color: 'var(--yellow)', border: '1px solid rgba(253,211,36,0.35)' }
-                    : { background: 'rgba(255,255,255,0.05)', color: 'rgba(255,255,255,0.45)', border: '1px solid rgba(255,255,255,0.08)' }}>
-                  {f.color && <span className="h-2 w-2 rounded-full flex-none" style={{ background: f.color }} />}
-                  {f.label}
-                  <span className="rounded-full px-1.5 py-0.5 text-xs"
-                    style={{ background: 'rgba(255,255,255,0.08)', color: 'rgba(255,255,255,0.4)' }}>{f.count}</span>
-                </button>
-              ))}
+            <div className="flex gap-2 flex-wrap items-center" role="group" aria-label="סינון פרויקטים">
+              {BIZ_FILTERS.map(f => {
+                const active = filterProjStatus === f.key;
+                return (
+                  <button key={f.key} type="button" onClick={() => setFilterProjStatus(f.key)} aria-pressed={active}
+                    className={`flex items-center gap-2 h-9 px-3 text-xs font-semibold transition-colors hover:text-white ${FOCUS_RING}`}
+                    style={chipStyle(active)}>
+                    {f.label}
+                    <span className="inline-flex items-center justify-center h-5 min-w-[20px] px-1.5 text-xs tabular-nums"
+                      style={{ background: active ? 'rgba(253,211,36,0.16)' : 'rgba(255,255,255,0.08)', color: active ? 'var(--yellow)' : 'var(--gray)', borderRadius: 'var(--radius)' }}>
+                      {bizCounts[f.key]}
+                    </span>
+                  </button>
+                );
+              })}
               {clients.length > 0 && (
                 <select value={filterClientId} onChange={e => setFilterClientId(e.target.value)}
-                  className="px-3 py-1.5 text-xs outline-none"
-                  style={{
-                    background: filterClientId !== 'all' ? 'rgba(167,139,250,0.1)' : 'rgba(255,255,255,0.05)',
-                    color:      filterClientId !== 'all' ? '#c4b5fd'               : 'rgba(255,255,255,0.45)',
-                    border:     filterClientId !== 'all' ? '1px solid rgba(167,139,250,0.3)' : '1px solid rgba(255,255,255,0.08)',
-                  }}>
+                  aria-label="סינון לפי לקוח"
+                  className="h-9 text-xs" style={{ paddingTop: 0, paddingBottom: 0 }}>
                   <option value="all">כל הלקוחות</option>
                   {clients.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
                 </select>
               )}
             </div>
 
-            {/* Drag hint */}
-            <div className="flex items-center gap-1.5 text-xs flex-shrink-0" style={{ color: 'rgba(255,255,255,0.25)' }}>
-              <GripVertical size={11} />
-              <span className="hidden sm:inline">גרור בין קבוצות לשינוי עדיפות</span>
-            </div>
+            {/* Drag hint — priority groups exist only for projects that are still open */}
+            {filterProjStatus === BIZ_ACTIVE && (
+              <div className="flex items-center gap-1.5 text-xs flex-shrink-0" style={{ color: 'var(--gray)', opacity: 0.6 }}>
+                <GripVertical size={14} />
+                <span className="hidden sm:inline">גרור בין קבוצות לשינוי עדיפות</span>
+              </div>
+            )}
           </div>
 
           {filteredProjects.length === 0 ? (
-            <div className=" p-8 sm:p-16 flex flex-col items-center text-center"
-              style={{ background: 'rgb(var(--bg-surface))', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 'var(--radius)' }}>
-              <FolderOpen size={44} style={{ color: 'rgba(255,255,255,0.12)', marginBottom: 16 }} />
-              <p style={{ color: 'rgba(255,255,255,0.35)', fontSize: '1rem' }}>אין פרויקטים להצגה</p>
-              <button onClick={() => tryOpenAddProject()} className="mt-5 flex items-center gap-1.5 px-4 py-2 text-base font-semibold btn-primary">
-                <Plus size={14} /> הוסף פרויקט ראשון
-              </button>
+            <div className="p-8 sm:p-16 flex flex-col items-center text-center"
+              style={{ background: 'rgb(var(--bg-surface))', border: '1px solid var(--line)', borderRadius: 'var(--radius)' }}>
+              <FolderOpen size={44} strokeWidth={1.5} style={{ color: 'var(--gray)', opacity: 0.35, marginBottom: 16 }} />
+              <p style={{ color: 'var(--gray)', fontSize: '1rem' }}>
+                {filterProjStatus === BIZ_AWAITING ? 'אין פרויקטים שממתינים לתשלום'
+                  : filterProjStatus === BIZ_CLOSED ? 'עדיין אין פרויקטים שהושלמו'
+                  : filterProjStatus === BIZ_INACTIVE ? 'אין פרויקטים מוקפאים או מבוטלים'
+                  : 'אין פרויקטים פעילים'}
+              </p>
+              {filterProjStatus === BIZ_ACTIVE && (
+                <button onClick={() => tryOpenAddProject()} className="mt-5 flex items-center gap-1.5 px-4 py-2 text-base font-semibold btn-primary">
+                  <Plus size={16} /> {projects.length === 0 ? 'הוסף פרויקט ראשון' : 'הוסף פרויקט'}
+                </button>
+              )}
+            </div>
+          ) : filterProjStatus !== BIZ_ACTIVE ? (
+            <div className="space-y-1.5">
+              {filteredProjects.map(project => (
+                <ProjectCard
+                  key={project.id}
+                  project={project}
+                  client={clients.find(c => c.id === project.client_id)}
+                  onEdit={openEditProject}
+                  onDelete={removeProject}
+                  onStatusChange={quickProjStatusChange}
+                  onToggleStage={toggleStage}
+                  paymentOpen={paymentOpenFor === project.id}
+                  onTogglePayment={toggleProjectPayment}
+                  onToggleProjectInstallment={toggleProjectInstallment}
+                  onSetReceived={setProjectReceived}
+                  pendingInstallments={pendingInstallments}
+                />
+              ))}
             </div>
           ) : (
             <div className="space-y-6">
@@ -1944,14 +2328,13 @@ export default function Clients() {
                     <div
                       onDragOver={e => handleDragOverGroup(e, group.key)}
                       onDrop={e => { e.preventDefault(); commitDrop(null, group.key); }}
-                      className="flex items-center gap-2 mb-2 px-1 py-1.5 transition-colors"
-                      style={isGroupOver ? { background: `${group.color}12` } : {}}>
-                      <span className="h-2.5 w-2.5 rounded-full flex-none"
-                        style={{ background: group.color, boxShadow: `0 0 6px ${group.color}88` }} />
+                      className="flex items-center gap-2 mb-2 px-2 py-1.5 transition-colors"
+                      style={{ borderRadius: 'var(--radius)', background: isGroupOver ? group.tint : undefined }}>
+                      <span className="h-2 w-2 rounded-full flex-none" style={{ background: group.color }} />
                       <span className="text-base font-bold" style={{ color: group.color }}>{group.label}</span>
-                      <span className="text-xs" style={{ color: 'rgba(255,255,255,0.3)' }}>{group.desc}</span>
-                      <span className="text-xs font-semibold rounded-full px-2 py-0.5 ml-auto"
-                        style={{ background: 'rgba(255,255,255,0.07)', color: 'rgba(255,255,255,0.38)' }}>
+                      <span className="text-xs" style={{ color: 'var(--gray)' }}>{group.desc}</span>
+                      <span className="inline-flex items-center justify-center h-5 min-w-[20px] px-1.5 text-xs font-semibold tabular-nums ml-auto"
+                        style={{ background: 'rgba(255,255,255,0.08)', color: 'var(--gray)', borderRadius: 'var(--radius)' }}>
                         {groupProjects.length}
                       </span>
                     </div>
@@ -1961,14 +2344,14 @@ export default function Clients() {
                       <div
                         onDragOver={e => handleDragOverGroup(e, group.key)}
                         onDrop={e => { e.preventDefault(); commitDrop(null, group.key); }}
-                        className=" border-2 border-dashed py-6 text-center text-xs transition-all"
+                        className="py-6 text-center text-xs transition-colors"
                         style={{
-                          borderColor: isGroupOver ? group.color        : 'rgba(255,255,255,0.07)',
-                          color:       isGroupOver ? group.color        : 'rgba(255,255,255,0.2)',
-                          background:  isGroupOver ? `${group.color}08` : 'transparent',
+                          border:      `1px dashed ${isGroupOver ? 'rgba(253,211,36,0.5)' : 'var(--line-strong)'}`,
+                          color:       isGroupOver ? 'var(--yellow)' : 'rgba(180,181,198,0.6)',
+                          background:  isGroupOver ? 'rgba(253,211,36,0.05)' : 'transparent',
                           borderRadius: 'var(--radius)',
                         }}>
-                        {isGroupOver ? '↓ שחרר כאן' : 'גרור פרויקט לכאן'}
+                        {isGroupOver ? 'שחררו כאן' : 'גררו פרויקט לכאן'}
                       </div>
                     ) : (
                       <div className="space-y-1.5">
@@ -1984,7 +2367,7 @@ export default function Clients() {
                               onDragEnd={handleDragEnd}
                               style={{
                                 opacity:      draggingId === project.id ? 0.3 : 1,
-                                outline:      isOver ? `2px solid ${group.color}70` : '2px solid transparent',
+                                outline:      isOver ? '2px solid rgba(253,211,36,0.5)' : '2px solid transparent',
                                 outlineOffset: isOver ? '2px' : '0px',
                                 borderRadius: 'var(--radius)',
                                 transition:   'opacity 0.15s, outline 0.1s',
@@ -1997,6 +2380,11 @@ export default function Clients() {
                                 onDelete={removeProject}
                                 onStatusChange={quickProjStatusChange}
                                 onToggleStage={toggleStage}
+                                paymentOpen={paymentOpenFor === project.id}
+                                onTogglePayment={toggleProjectPayment}
+                                onToggleProjectInstallment={toggleProjectInstallment}
+                                onSetReceived={setProjectReceived}
+                                pendingInstallments={pendingInstallments}
                               />
                             </div>
                           );
@@ -2078,6 +2466,53 @@ export default function Clients() {
             </div>
           }>
           <div className="space-y-4">
+            {projModal.conflict && (() => {
+              const c = projModal.conflict;
+              const label = f => PROJECT_FIELD_LABELS[f] || f;
+              const shown = (f, v) => {
+                if (f === 'status') return PROJECT_STATUS[v]?.label || v || '—';
+                if (f === 'client_id') return clients.find(cl => cl.id === v)?.name || '—';
+                if (f === 'type') return (v || []).join(', ') || '—';
+                if (f === 'stages') return `${(v || []).filter(x => x.done).length}/${(v || []).length} הושלמו`;
+                if (f === 'start_date' || f === 'deadline') return v ? fmtDate(v) : '—';
+                const t = String(v ?? '').trim();
+                return t ? (t.length > 60 ? t.slice(0, 60) + '…' : t) : '—';
+              };
+              const finChanged = c.changedElsewhere.some(f => FIN_FIELDS.includes(f));
+              return (
+                <div role="alert" className="px-4 py-3 space-y-2 text-xs"
+                  style={{ background: 'rgba(255,146,39,0.08)', border: '1px solid rgba(255,146,39,0.30)', borderRadius: 'var(--radius)', color: 'rgba(255,255,255,0.8)' }}>
+                  <p className="flex items-start gap-1.5 font-bold" style={{ color: 'var(--st-warn)' }}>
+                    <AlertCircle size={14} className="flex-none mt-px" />
+                    הפרויקט השתנה ממקום אחר בזמן שערכת אותו. השינויים שלך לא נשמרו, והם נשארו כאן.
+                  </p>
+                  {c.changedElsewhere.length > 0 && (
+                    <p>השתנו במקום אחר: {c.changedElsewhere.map(label).join(', ')}.</p>
+                  )}
+                  {c.keptMine.map(f => (
+                    <p key={f}>{label(f)}: נשאר מה שהזנת. השמור כעת: {shown(f, c.freshForm[f])}</p>
+                  ))}
+                  <p style={{ color: 'rgba(255,255,255,0.55)' }}>
+                    שדות שלא שינית מציגים את הערכים השמורים. בדוק את הנתונים ולחץ שוב על שמירה.
+                  </p>
+                  {c.finConflict && (
+                    <div className="space-y-2 pt-1">
+                      <p style={{ color: 'var(--st-warn)' }}>
+                        הסכומים או התשלומים השתנו גם במקום אחר וגם כאן. כדי לא לדרוס נתונים כספיים, אי אפשר לשמור את השינויים הכספיים שלך כמו שהם.
+                      </p>
+                      <button type="button" onClick={loadSavedFinancials} className="btn-secondary h-9 text-xs">
+                        טען את הנתונים הכספיים השמורים
+                      </button>
+                    </div>
+                  )}
+                  {!c.finConflict && finChanged && (
+                    <p style={{ color: 'rgba(255,255,255,0.55)' }}>
+                      {c.finLoaded ? 'הנתונים הכספיים השמורים נטענו לחלון.' : 'הנתונים הכספיים בחלון הם הנתונים השמורים כעת.'}
+                    </p>
+                  )}
+                </div>
+              );
+            })()}
 
             {/* Client + Name */}
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -2120,11 +2555,10 @@ export default function Clients() {
                         const cur = Array.isArray(f.type) ? f.type : [];
                         return { ...f, type: cur.includes(key) ? cur.filter(t => t !== key) : [...cur, key] };
                       })}
-                      className="px-3 py-1.5 text-xs font-semibold transition flex items-center gap-1"
-                      style={selected
-                        ? { background: `${type.color}20`, color: type.color, border: `1px solid ${type.color}45` }
-                        : { background: 'rgba(255,255,255,0.04)', color: 'rgba(255,255,255,0.4)', border: '1px solid rgba(255,255,255,0.08)' }}>
-                      {selected && <Check size={10} />}
+                      aria-pressed={selected}
+                      className={`h-9 px-3 text-xs font-semibold transition-colors flex items-center gap-1.5 hover:text-white ${FOCUS_RING}`}
+                      style={chipStyle(selected)}>
+                      {selected && <Check size={14} />}
                       {type.label}
                     </button>
                   );
@@ -2137,10 +2571,12 @@ export default function Clients() {
               <div className="flex flex-wrap gap-1.5">
                 {Object.entries(PROJECT_STATUS).map(([key, st]) => (
                   <button key={key} type="button" onClick={() => setProjectForm(f => ({ ...f, status: key }))}
-                    className="px-3 py-1.5 text-xs font-semibold transition"
+                    aria-pressed={projectForm.status === key}
+                    className={`h-9 px-3 text-xs font-semibold transition-colors flex items-center gap-1.5 hover:text-white ${FOCUS_RING}`}
                     style={projectForm.status === key
-                      ? { background: st.bg, color: st.color, border: `1px solid ${st.border}` }
-                      : { background: 'rgba(255,255,255,0.04)', color: 'rgba(255,255,255,0.4)', border: '1px solid rgba(255,255,255,0.08)' }}>
+                      ? { background: st.bg, color: st.color, border: `1px solid ${st.border}`, borderRadius: 'var(--radius)' }
+                      : chipStyle(false)}>
+                    <span className="h-2 w-2 rounded-full flex-none" style={{ background: st.color }} />
                     {st.label}
                   </button>
                 ))}
@@ -2169,6 +2605,7 @@ export default function Clients() {
               <div className=" p-3 overflow-x-auto" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.07)', borderRadius: 'var(--radius)' }}>
                 <div className="min-w-[280px]">
                   <InstallmentBuilder
+                    paidLocked={projModal?.mode === 'edit'}
                     plan={projectForm.installment_plan}
                     dealAmount={projectForm.total_amount}
                     onChange={plan => setProjectForm(f => ({ ...f, installment_plan: plan }))} />
@@ -2176,7 +2613,7 @@ export default function Clients() {
               </div>
             </Field>
 
-            {!projHasPlan && (
+            {!projHasPlan && projModal?.mode !== 'edit' && (
               <Field label="התקבל עד כה (₪)">
                 <input type="number" min="0" value={projectForm.received_amount}
                   onChange={e => setProjectForm(f => ({ ...f, received_amount: e.target.value }))}
@@ -2190,8 +2627,14 @@ export default function Clients() {
               <div className=" px-4 py-3 flex items-center justify-between text-base"
                 style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.07)', borderRadius: 'var(--radius)' }}>
                 <span style={{ color: 'rgba(255,255,255,0.4)' }}>שולם <span className="font-bold" style={{ color: 'var(--st-good)' }}>{fmt(projPaid)}</span></span>
-                <span style={{ color: 'rgba(255,255,255,0.4)' }}>נשאר <span className="font-bold" style={{ color: projDeal - projPaid > 0 ? '#fcd34d' : 'var(--st-good)' }}>{fmt(projDeal - projPaid)}</span></span>
+                <span style={{ color: 'rgba(255,255,255,0.4)' }}>נשאר <span className="font-bold" style={{ color: projLeft > 0 ? '#fcd34d' : 'var(--st-good)' }}>{fmt(projLeft)}</span></span>
               </div>
+            )}
+            {projModal?.mode === 'edit' && projDeal > 0 && (
+              <p className="flex items-center gap-1.5 text-xs" style={{ color: 'var(--gray)' }}>
+                <AlertCircle size={14} className="flex-none" />
+                סימון תשלומים שהתקבלו מתבצע בכרטיס הלקוח, בטאב לקוחות.
+              </p>
             )}
 
             {/* Dates */}
@@ -2269,6 +2712,73 @@ export default function Clients() {
         </Modal>
       )}
 
+      {/* ═══ BALANCE DIALOG — the work is done, a payment is still open ═══ */}
+      {balanceDialog && (
+        <PaymentBalanceDialog balance={balanceDialog.balance} allowPay={balanceDialog.allowPay} onClose={closeBalanceDialog} />
+      )}
+
     </div>
+  );
+}
+
+// Same look and behaviour as the app's confirm dialog (components/Dialog.jsx),
+// with a warning icon instead of its trash icon. Local, so the shared dialog stays untouched.
+function PaymentBalanceDialog({ balance, allowPay, onClose }) {
+  const confirmRef = useRef(null);
+  const closeRef   = useRef(onClose);
+  closeRef.current = onClose;
+  useEffect(() => {
+    confirmRef.current?.focus();
+    const k = e => { if (e.key === 'Escape') closeRef.current(false); };
+    document.addEventListener('keydown', k);
+    return () => document.removeEventListener('keydown', k);
+  }, []);
+
+  return (
+    <ModalPortal>
+    <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4"
+      style={{ background: 'rgba(0,0,0,0.65)', backdropFilter: 'blur(4px)' }}>
+      <div role="alertdialog" aria-modal="true" aria-labelledby="balance-dialog-title" aria-describedby="balance-dialog-text"
+        className="relative w-full max-w-sm border border-white/10 p-6"
+        style={{ background: 'var(--navy-light)', borderRadius: 'var(--radius)', boxShadow: '0 24px 48px -28px rgba(0,0,0,0.55)' }}
+        dir="rtl" onClick={e => e.stopPropagation()}>
+        <button type="button" onClick={() => onClose(false)} aria-label="סגירה"
+          className="absolute top-4 left-4 text-white/30 hover:text-white/60 transition-colors">
+          <X size={16} />
+        </button>
+        <div style={{ width: 44, height: 44, borderRadius: 'var(--radius)', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 16, background: 'rgba(255,146,39,0.15)' }}>
+          <AlertCircle size={20} style={{ color: 'var(--st-warn)' }} />
+        </div>
+        <h3 id="balance-dialog-title" className="text-white font-semibold text-base mb-1">קיימת יתרת תשלום לפרויקט</h3>
+        <p id="balance-dialog-text" className="text-white/55 text-base leading-relaxed mb-6">
+          העבודה על הפרויקט הסתיימה, אך עדיין קיימת יתרת תשלום של <span dir="ltr" className="font-semibold text-white">{fmt(balance)}</span>. הפרויקט יישאר פתוח עד לקבלת מלוא התשלום.
+        </p>
+        {allowPay ? (
+          <div className="space-y-2">
+            <button ref={confirmRef} type="button" onClick={() => onClose(true)} className={`w-full btn-primary ${FOCUS_RING}`}>
+              סמן כממתין לתשלום
+            </button>
+            <div className="flex gap-2">
+              <button type="button" onClick={() => onClose('pay')} className={`flex-1 btn-secondary ${FOCUS_RING}`}>
+                תיעוד תשלום
+              </button>
+              <button type="button" onClick={() => onClose(false)} className={`flex-1 btn-ghost ${FOCUS_RING}`}>
+                ביטול
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div className="flex gap-2 flex-row-reverse">
+            <button ref={confirmRef} type="button" onClick={() => onClose(true)} className={`flex-1 btn-primary ${FOCUS_RING}`}>
+              סמן כממתין לתשלום
+            </button>
+            <button type="button" onClick={() => onClose(false)} className={`flex-1 btn-secondary ${FOCUS_RING}`}>
+              ביטול
+            </button>
+          </div>
+        )}
+      </div>
+    </div>
+    </ModalPortal>
   );
 }
