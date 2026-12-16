@@ -6,8 +6,41 @@ import {
   Search, Plus, Download, ExternalLink, Star, Trash2,
   Edit2, X, Check, ChevronDown, BookOpen, Tag,
 } from 'lucide-react';
+import { useDialog } from '../components/Dialog.jsx';
 
 const ADMIN_ID = import.meta.env.VITE_ADMIN_USER_ID;
+
+// The download route requires the signed-in user's token. A plain link cannot send it, so the file is
+// fetched (src/lib/apiAuth.js adds the token) and then saved under the name the server sent.
+async function saveSkillFile(id) {
+  const res = await fetch(`/api/skills/${id}/download`);
+  if (!res.ok) throw new Error(`skill download answered ${res.status}`);
+  const blob = await res.blob();
+  const name = res.headers.get('Content-Disposition')?.match(/filename\*=UTF-8''([^;]+)/)?.[1];
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name ? decodeURIComponent(name) : 'skill';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60_000); // Safari may still be reading it after click()
+}
+
+// ─── Download button ──────────────────────────────────────────────────────────
+function DownloadButton({ skill, onDownload, label, className, style }) {
+  const [busy, setBusy] = useState(false);
+
+  async function handleClick() {
+    setBusy(true);
+    try { await onDownload(skill.id); } finally { setBusy(false); }
+  }
+
+  return (
+    <button onClick={handleClick} disabled={busy} className={`${className} disabled:opacity-60`} style={style}>
+      <Download size={14} /> {busy ? 'מוריד...' : label}
+    </button>
+  );
+}
 
 // ─── Tag pill ─────────────────────────────────────────────────────────────────
 function TagPill({ label, active, onClick }) {
@@ -105,14 +138,13 @@ function FeaturedCard({ skill, isAdmin, onEdit, onDelete, onDownload, onPreview 
             </>
           )}
           {skill.file_url?.startsWith('http') && (
-            <a
-              href={`/api/skills/${skill.id}/download`}
-              onClick={() => onDownload(skill.id)}
+            <DownloadButton
+              skill={skill}
+              onDownload={onDownload}
+              label="הורדה"
               className="flex items-center gap-1.5 px-4 py-2 text-sm transition-opacity hover:opacity-80"
               style={{ borderRadius: 'var(--radius)', fontWeight: 500, background: 'rgba(255,255,255,0.1)', color: 'white', border: '1px solid rgba(255,255,255,0.15)' }}
-            >
-              <Download size={14} /> הורדה
-            </a>
+            />
           )}
           <button
             onClick={() => onPreview(skill)}
@@ -209,10 +241,6 @@ function SkillCard({ skill, isAdmin, onEdit, onDelete, onDownload, onClick }) {
 function SkillPreviewModal({ skill, isAdmin, onClose, onEdit, onDelete, onDownload }) {
   if (!skill) return null;
 
-  function handleDownloadClick() {
-    onDownload(skill.id);
-  }
-
   return createPortal(
     <div
       className="fixed inset-0 flex items-center justify-center p-6"
@@ -284,14 +312,13 @@ function SkillPreviewModal({ skill, isAdmin, onClose, onEdit, onDelete, onDownlo
         {/* Actions */}
         <div className="flex items-center gap-2 px-6 pb-4">
           {skill.file_url?.startsWith('http') && (
-            <a
-              href={`/api/skills/${skill.id}/download`}
-              onClick={handleDownloadClick}
+            <DownloadButton
+              skill={skill}
+              onDownload={onDownload}
+              label="הורד קובץ"
               className="flex items-center gap-2 px-4 py-2 text-sm btn-yellow"
               style={{ borderRadius: 'var(--radius)', fontWeight: 600, background: 'rgb(var(--accent))', color: 'rgb(var(--accent-foreground))' }}
-            >
-              <Download size={14} /> הורד קובץ
-            </a>
+            />
           )}
           {isAdmin && (
             <>
@@ -543,6 +570,7 @@ export default function AgentSkills() {
   const { user } = useUser();
   const { getToken } = useAuth();
   const navigate = useNavigate();
+  const { alert: showAlert } = useDialog();
   const isAdmin = user?.id === ADMIN_ID;
 
   const [skills, setSkills] = useState([]);
@@ -598,6 +626,13 @@ export default function AgentSkills() {
   }
 
   async function handleDownload(id) {
+    try {
+      await saveSkillFile(id);
+    } catch (err) {
+      console.error('[skills]', err);
+      await showAlert('ההורדה נכשלה. רעננו את העמוד ונסו שוב.');
+      return;
+    }
     await fetch(`/api/skills/${id}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
