@@ -25,7 +25,11 @@ const noSpeech    = () => new GetTranscribeError('לא נמצא דיבור בס�
 // The docs list the failure kinds but not the exact error_code values, so match on the words.
 function errorFromText(text) {
   if (/rate.?limit|too many requests/i.test(text)) return unavailable();
-  if (/insufficient|balance|quota|credits|limit (?:reached|exceeded)|exceed\w* .*limit|upgrade your plan/i.test(text)) return quota();
+  // Seen live: DownloadFailed lists every possible cause ("private, deleted, or temporarily
+  // unavailable"), so it must not be reported as private, and the backup may still get the video.
+  if (/DownloadFailed|unable to download/i.test(text))
+    return new GetTranscribeError('לא הצלחנו להוריד את הסרטון מאינסטגרם. בדקו שהחשבון ציבורי ושהסרטון קיים, ונסו שוב בעוד כמה דקות.', { useBackup: true });
+  if (/insufficient|balance|quota|credits|limit ?(?:reached|exceeded)|reached your .*limit|exceed\w* .*limit|upgrade your plan/i.test(text)) return quota();
   if (/private|login|restricted|not accessible/i.test(text))
     return new GetTranscribeError('הסרטון פרטי או מוגבל. אפשר לתמלל רק סרטונים מחשבון ציבורי.', { useBackup: false });
   if (/no (?:audio|speech)|without audio/i.test(text)) return noSpeech();
@@ -58,7 +62,7 @@ async function call(path, init = {}) {
   if (res.status === 429 || res.status >= 500 || res.ok) throw Object.assign(unavailable(), { transient: true });
   // 401 = wrong key: our configuration problem, not something the student can fix.
   if (res.status === 401) throw unavailable();
-  throw errorFromText(`${body?.code || ''} ${body?.message || ''}`) || unavailable();
+  throw errorFromText(`${body?.data?.name || ''} ${body?.message || ''}`) || unavailable();
 }
 
 const wait = ms => new Promise(r => setTimeout(r, ms));
