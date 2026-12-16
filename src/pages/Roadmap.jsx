@@ -119,18 +119,19 @@ function Modal({ title, onClose, children }) {
   return (
     <ModalPortal>
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 m-sheet"
       style={{ background: 'rgba(0,0,0,0.75)' }}
     >
       <div
-        className="w-full max-w-md p-6"
+        className="w-full max-w-md p-6 m-box"
         style={{ background: 'rgb(var(--bg-surface))', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 'var(--radius)' }}
       >
-        <div className="mb-5 flex items-center justify-between">
+        <div className="mb-5 flex items-center justify-between m-head">
           <h3 className="text-base font-semibold text-white">{title}</h3>
           <button
             onClick={onClose}
-            className="ibtn ibtn-sm"
+            aria-label="סגירה"
+            className="ibtn ibtn-sm m-close"
             style={{ color: 'rgba(255,255,255,0.5)' }}
           >
             <X size={18} />

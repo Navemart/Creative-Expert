@@ -18,6 +18,19 @@ if (import.meta.env.VITE_SENTRY_DSN) {
   });
 }
 
+// Visible viewport (shrinks when the iOS keyboard opens) — used by the mobile form-window CSS.
+const vv = window.visualViewport;
+if (vv) {
+  const setVV = () => {
+    const st = document.documentElement.style;
+    st.setProperty('--vv-h', `${vv.height}px`);
+    st.setProperty('--vv-top', `${vv.offsetTop}px`);
+  };
+  setVV();
+  vv.addEventListener('resize', setVV);
+  vv.addEventListener('scroll', setVV);
+}
+
 const PUBLISHABLE_KEY = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY;
 
 if (!PUBLISHABLE_KEY) {

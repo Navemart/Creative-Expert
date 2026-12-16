@@ -84,12 +84,12 @@ function CadenceModal({ onClose }) {
   ];
 
   return (
-    <div style={{ position: 'fixed', inset: 0, zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+    <div className="m-sheet" style={{ position: 'fixed', inset: 0, zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
       <div style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,0.65)' }} onClick={() => onClose(false)} />
-      <div style={{ position: 'relative', background: 'rgb(var(--bg-surface))', border: '1px solid rgba(255,255,255,0.12)',
+      <div className="m-box" style={{ position: 'relative', background: 'rgb(var(--bg-surface))', border: '1px solid rgba(255,255,255,0.12)',
         borderRadius: 8, padding: '24px 20px 20px', maxWidth: 380, width: 'calc(100% - 24px)', zIndex: 1 }}>
-        <button onClick={() => onClose(false)} style={{ position: 'absolute', top: 16, left: 16, background: 'none', border: 'none', cursor: 'pointer', color: 'rgba(255,255,255,0.35)', fontSize: 18, lineHeight: 1 }}>✕</button>
-        <h2 style={{ margin: '0 0 4px', fontSize: '1.1rem', fontWeight: 800, color: 'white', textAlign: 'right' }}>תדירות צ׳ק-אין</h2>
+        <button onClick={() => onClose(false)} aria-label="סגירה" className="m-close-abs" style={{ position: 'absolute', top: 16, left: 16, background: 'none', border: 'none', cursor: 'pointer', color: 'rgba(255,255,255,0.35)', fontSize: 18, lineHeight: 1 }}>✕</button>
+        <h2 className="m-title-pad" style={{ margin: '0 0 4px', fontSize: '1.1rem', fontWeight: 800, color: 'white', textAlign: 'right' }}>תדירות צ׳ק-אין</h2>
         <p style={{ margin: '0 0 20px', fontSize: '0.8rem', color: 'rgba(255,255,255,0.4)', textAlign: 'right' }}>כמה ימים בין צ׳ק-אין לפי צבע רמזור</p>
 
         {!loaded ? (
