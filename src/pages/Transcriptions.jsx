@@ -118,9 +118,66 @@ function PlatformIcon({ platform, size = 15 }) {
 // ── Analysis modal ────────────────────────────────────────────
 const SECTION_ICONS = ['📋', '🎯', '💡'];
 
+const SCRIPT_PARTS = [
+  ['hook',       'Hook',       'הפתיח שעוצר את הגלילה'],
+  ['explain',    'Explain',    'מה הבעיה ומה המחיר שלה'],
+  ['illustrate', 'Illustrate', 'הדוגמה שממחישה את הרעיון'],
+  ['teach',      'Teach',      'מה אפשר לעשות עם זה'],
+  ['payoff',     'Payoff',     'הרגע שמקיים את ההבטחה'],
+  ['cta',        'CTA',        'הצעד הבא של הצופה'],
+];
+const PART_STATUS = { strong: ['badge-good', 'חזק'], weak: ['badge-warn', 'אפשר לחזק'], missing: ['badge-bad', 'חסר'] };
+
+// The six-part analysis is saved as JSON. Analyses made before it are plain text → null.
+function parseSixParts(analysis) {
+  try {
+    const a = JSON.parse(analysis);
+    return a?.type === 'six-parts' ? a : null;
+  } catch {
+    return null;
+  }
+}
+
+function SixParts({ analysis }) {
+  return (
+    <>
+      <div className="rounded-md p-4" style={{ background: 'rgba(253,211,36,0.08)', border: '1px solid rgba(253,211,36,0.25)' }}>
+        <h3 className="text-sm font-bold text-white mb-1">בשורה התחתונה</h3>
+        <p dir="auto" className="text-sm leading-relaxed" style={{ color: 'rgba(255,255,255,0.8)' }}>{analysis.bottom_line}</p>
+      </div>
+      {SCRIPT_PARTS.map(([key, name, meaning]) => {
+        const part = analysis[key];
+        const [badge, label] = PART_STATUS[part.status];
+        return (
+          <section key={key} className="space-y-2">
+            <div className="flex items-center gap-2">
+              <h3 className="text-base font-bold text-white">{name}</h3>
+              <span className="text-xs" style={{ color: 'rgba(255,255,255,0.5)' }}>{meaning}</span>
+              <span className={`${badge} mr-auto flex-none rounded-full px-2.5 py-0.5 text-xs font-semibold`}>{label}</span>
+            </div>
+            {part.quote && (
+              <blockquote dir="auto" className="rounded px-3 py-2 text-sm leading-relaxed"
+                style={{ background: 'rgba(255,255,255,0.05)', color: 'rgba(255,255,255,0.9)' }}>
+                ״{part.quote}״
+              </blockquote>
+            )}
+            <p className="text-sm leading-relaxed" style={{ color: 'rgba(255,255,255,0.7)' }}>{part.role}</p>
+            {part.improve && (
+              <p className="text-sm leading-relaxed" style={{ color: 'rgba(255,255,255,0.7)' }}>
+                <span className="font-semibold" style={{ color: '#fcd34d' }}>מה לשפר: </span>{part.improve}
+              </p>
+            )}
+          </section>
+        );
+      })}
+    </>
+  );
+}
+
 function AnalysisModal({ row, onClose }) {
+  const sixParts = parseSixParts(row.analysis);
   const sections = [];
-  if (row.analysis) {
+  if (row.analysis && !sixParts) {
     const parts = row.analysis.split(/\n(?=## )/);
     for (const part of parts) {
       const lines = part.trim().split('\n');
@@ -138,7 +195,7 @@ function AnalysisModal({ row, onClose }) {
       onClick={e => e.target === e.currentTarget && onClose()}
     >
       <div
-        className="relative w-full max-w-lg max-h-[85vh] flex flex-col rounded overflow-hidden"
+        className="relative w-full max-w-2xl max-h-[85vh] flex flex-col rounded overflow-hidden"
         style={{ background: 'rgb(var(--bg-surface))', border: '1px solid rgba(255,255,255,0.1)' }}
       >
         <div className="flex items-center justify-between px-5 py-3.5"
@@ -162,7 +219,8 @@ function AnalysisModal({ row, onClose }) {
         </div>
 
         <div className="flex-1 overflow-y-auto p-5 space-y-5">
-          {sections.length === 0 && (
+          {sixParts && <SixParts analysis={sixParts} />}
+          {!sixParts && sections.length === 0 && (
             <p className="text-sm text-center py-8" style={{ color: 'rgba(255,255,255,0.3)' }}>אין ניתוח זמין</p>
           )}
           {sections.map((sec, i) => (
@@ -192,7 +250,7 @@ function AnalysisModal({ row, onClose }) {
 
         <div className="px-5 py-3 flex items-center justify-between"
           style={{ borderTop: '1px solid rgba(255,255,255,0.06)' }}>
-          <span className="text-[11px]" style={{ color: 'rgba(255,255,255,0.2)' }}>מופעל על ידי GPT-4o mini</span>
+          <span className="text-[11px]" style={{ color: 'rgba(255,255,255,0.2)' }}>{sixParts ? 'נותח על ידי Claude, לפי הטקסט בלבד' : 'מופעל על ידי GPT-4o mini'}</span>
           <button onClick={onClose}
             className="rounded-lg px-4 py-1.5 text-xs font-semibold transition hover:opacity-80"
             style={{ background: 'rgba(255,255,255,0.08)', color: 'rgba(255,255,255,0.7)' }}>

@@ -24,6 +24,7 @@ import { Router }       from 'express';
 import { sbService } from '../lib/supabase.js';
 import { requireUser } from '../middleware/requireAdmin.js';
 import { transcribeWithGetTranscribe, cleanInstagramUrl } from '../lib/getTranscribe.js';
+import { analyzeReel, AnalysisError } from '../lib/reelAnalysis.js';
 import OpenAI, { toFile } from 'openai';
 import { execFile }     from 'child_process';
 import { promisify }    from 'util';
@@ -245,66 +246,36 @@ router.get('/', requireUser, async (req, res) => {
 });
 
 // ── POST /api/transcriptions/:id/analyze ─────────────────────
-// Requires `analysis text` column in the transcriptions table:
-//   ALTER TABLE transcriptions ADD COLUMN IF NOT EXISTS analysis text;
+// Claude breaks the transcript into six script parts (server/lib/reelAnalysis.js).
+// Saved in the `analysis` text column, so each transcript is analyzed (and paid for) once.
 router.post('/:id/analyze', requireUser, async (req, res) => {
-  if (!openai)   return res.status(400).json({ error: 'OPENAI_API_KEY חסר ב-.env' });
-
-  // Fetch transcript (+ cached analysis if exists). Only the owner's row: someone else's id → 404.
+  // Only the owner's row: someone else's id → 404.
   const { data: row, error: fetchErr } = await supabase
     .from('transcriptions')
-    .select('transcript, analysis')
+    .select('transcript, status, analysis')
     .eq('id', req.params.id)
     .eq('user_id', req.userId)
     .single();
 
   if (fetchErr || !row)  return res.status(404).json({ error: 'תמלול לא נמצא' });
-  if (!row.transcript)   return res.status(400).json({ error: 'אין תמלול לניתוח' });
+  if (row.status !== 'complete' || !row.transcript) return res.status(400).json({ error: 'אין תמלול לניתוח' });
 
-  // Return cached analysis (free, instant)
   if (row.analysis) return res.json({ analysis: row.analysis });
 
   try {
-    const completion = await openai.chat.completions.create({
-      model: 'gpt-4o-mini',
-      temperature: 0.7,
-      max_tokens: 900,
-      messages: [
-        {
-          role: 'system',
-          content: `אתה מומחה אסטרטגיית תוכן ליוצרים עצמאיים.
-נתח את תמלול הסרטון וספק תשובה מסודרת עם שלושה חלקים בדיוק:
+    const analysis = JSON.stringify((await analyzeReel(row.transcript)).analysis);
 
-## סיכום
-2-3 משפטים תמציתיים על הנושא המרכזי של הסרטון.
-
-## הוקים ומסרים מרכזיים
-- רשום 3-5 נקודות מפתח שהדובר הדגיש
-
-## רעיונות לתוכן בהשראת הסרטון
-- רשום 4-5 רעיונות קונקרטיים לפוסטים / רילס / סרטונים
-
-ענה בעברית. היה תמציתי, מעשי וישיר.`,
-        },
-        {
-          role: 'user',
-          content: row.transcript.slice(0, 8000),
-        },
-      ],
-    });
-
-    const analysis = completion.choices[0].message.content;
-
-    // Cache in Supabase
-    await supabase
+    const { error: saveErr } = await supabase
       .from('transcriptions')
       .update({ analysis })
       .eq('id', req.params.id)
       .eq('user_id', req.userId);
+    if (saveErr) console.error('[reel-analysis] save failed:', saveErr.message);
 
     res.json({ analysis });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    if (!(err instanceof AnalysisError)) console.error('[reel-analysis]', err);
+    res.status(502).json({ error: err instanceof AnalysisError ? err.message : 'הניתוח נכשל. נסו שוב בעוד כמה דקות.' });
   }
 });
 
