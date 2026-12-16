@@ -2,12 +2,14 @@
 // Server only: the key (GETTRANSCRIBE_API_KEY) must never reach the browser.
 //
 // The service is asynchronous: create a job → poll it → read the finished transcript.
-// Creating a job uses paid minutes, so it is sent exactly once and never retried here.
+// A finished job uses paid minutes. A new job is created only after the previous one has failed
+// (failed jobs are not charged), never while an earlier one may still be running.
 
 const BASE       = 'https://api.gettranscribe.ai';
 const POLL_MS    = 3_000;   // the docs recommend every 2–5 seconds
-const TIMEOUT_MS = 140_000; // leaves room for the backup engine inside the 300s Vercel limit
+const TIMEOUT_MS = 180_000; // leaves room for the backup engine inside the 300s Vercel limit
 const REQUEST_MS = 20_000;
+const MAX_JOBS   = 3;       // seen live: an Instagram download fails at random and works on the next try
 
 // message: Hebrew, shown to the student. useBackup: whether another engine could still succeed.
 export class GetTranscribeError extends Error {
@@ -42,17 +44,17 @@ function errorFromText(text) {
   return null;
 }
 
-async function call(path, init = {}) {
+async function call(path, init = {}, requestMs = REQUEST_MS) {
   let res;
   try {
     res = await fetch(`${BASE}${path}`, {
       ...init,
       headers: { 'Content-Type': 'application/json', 'x-api-key': process.env.GETTRANSCRIBE_API_KEY },
-      signal: AbortSignal.timeout(REQUEST_MS),
+      signal: AbortSignal.timeout(requestMs),
     });
   } catch (e) {
     console.error(`[GetTranscribe] ${path} unreachable:`, e.message);
-    throw Object.assign(unavailable(), { transient: true });
+    throw Object.assign(unavailable(), { transient: true, noAnswer: e.name === 'TimeoutError' });
   }
   const body = await res.json().catch(() => null);
   if (res.ok && body) return body;
@@ -68,43 +70,72 @@ async function call(path, init = {}) {
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
 // Returns the transcript text in the language spoken in the video (detected by the service).
-export async function transcribeWithGetTranscribe(url, { pollMs = POLL_MS, timeoutMs = TIMEOUT_MS } = {}) {
+export async function transcribeWithGetTranscribe(url, { pollMs = POLL_MS, timeoutMs = TIMEOUT_MS, requestMs = REQUEST_MS } = {}) {
   const deadline = Date.now() + timeoutMs;
+  const outOfTime = () => Date.now() + pollMs >= deadline;
 
   // Reading is free, so a momentary failure while polling is retried until the deadline.
   async function read(path) {
     for (;;) {
       try {
-        return await call(path);
+        return await call(path, {}, requestMs);
       } catch (e) {
-        if (!e.transient || Date.now() + pollMs >= deadline) throw e;
+        if (!e.transient || outOfTime()) throw e;
         await wait(pollMs);
       }
     }
   }
 
-  let job = await call('/transcription-jobs', {
-    method: 'POST',
-    body: JSON.stringify({ url, source: 'api' }),
-  });
+  // Seen live: the service did not answer the create request, yet ran (and charged) the job two
+  // minutes later. So on no answer we look for that job instead of giving up or creating another.
+  async function createJob() {
+    const since = Date.now() - 5_000; // small allowance for clock differences
+    try {
+      return await call('/transcription-jobs', { method: 'POST', body: JSON.stringify({ url, source: 'api' }) }, requestMs);
+    } catch (e) {
+      if (!e.noAnswer) throw e;
+      while (!outOfTime()) {
+        await wait(pollMs);
+        const { data = [] } = await read('/transcription-jobs?$limit=20&$sort[created_at]=-1');
+        const job = data.find(j => j.url === url && new Date(j.created_at) >= since);
+        if (job) return job;
+      }
+      throw e;
+    }
+  }
 
-  while (job.status !== 'completed') {
-    if (job.status === 'failed') {
-      const reason = `${job.error_code || ''} ${job.error_message || ''}`;
-      console.error(`[GetTranscribe] job ${job.id} failed:`, reason.slice(0, 300));
-      throw errorFromText(reason) || unavailable();
+  async function runJob() {
+    let job = await createJob();
+    while (job.status !== 'completed') {
+      if (job.status === 'failed') {
+        const reason = `${job.error_code || ''} ${job.error_message || ''}`;
+        console.error(`[GetTranscribe] job ${job.id} failed:`, reason.slice(0, 300));
+        throw Object.assign(errorFromText(reason) || unavailable(), { retry: /DownloadFailed|unable to download/i.test(reason) });
+      }
+      if (outOfTime()) {
+        console.error(`[GetTranscribe] job ${job.id} still ${job.status} at the time limit`);
+        throw timedOut();
+      }
+      await wait(pollMs);
+      job = await read(`/transcription-jobs/${job.id}`);
     }
-    if (Date.now() + pollMs >= deadline) {
-      console.error(`[GetTranscribe] job ${job.id} still ${job.status} at the time limit`);
-      throw timedOut();
+    return job;
+  }
+
+  let job;
+  for (let n = 1; !job; n++) {
+    try {
+      job = await runJob();
+    } catch (e) {
+      if (!e.retry || n >= MAX_JOBS || outOfTime()) throw e;
+      await wait(pollMs);
     }
-    await wait(pollMs);
-    job = await read(`/transcription-jobs/${job.id}`);
   }
 
   const result = await read(`/transcriptions/${job.transcription_id}`);
   const text = (result.transcription || result.original_transcription || '').trim();
-  if (!text) throw noSpeech();
+  // Seen live on two music-only reels: the engine invents this sentence when nobody speaks.
+  if (!text || /^thanks for watching[.!]*$/i.test(text)) throw noSpeech();
   return text;
 }
 
