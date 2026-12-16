@@ -1,7 +1,7 @@
 /**
  * Transcriptions API
  *  - YouTube  → free, via youtube-transcript (captions scrape)
- *  - Instagram → OpenAI Whisper ($0.006/min), audio via yt-dlp
+ *  - Instagram → GetTranscribe (GETTRANSCRIBE_API_KEY); backup: Apify actor, then yt-dlp + Whisper
  *
  * Supabase table (run once):
  * ─────────────────────────────────────────────────────────────
@@ -23,6 +23,7 @@
 import { Router }       from 'express';
 import { sbService } from '../lib/supabase.js';
 import { requireUser } from '../middleware/requireAdmin.js';
+import { transcribeWithGetTranscribe, cleanInstagramUrl } from '../lib/getTranscribe.js';
 import OpenAI, { toFile } from 'openai';
 import { execFile }     from 'child_process';
 import { promisify }    from 'util';
@@ -101,13 +102,31 @@ async function transcribeYoutube(url) {
   throw new Error('לא נמצא טקסט בתגובה מ-Apify — ייתכן שלסרטון אין כתוביות');
 }
 
-// ── Instagram: steadyfetch actor → transcript (primary) ──────
-// Fallback: yt-dlp → m4a → Whisper
+// ── Instagram: GetTranscribe, with the previous engine as backup ──
+async function transcribeInstagram(url) {
+  // No key yet → exactly the previous behavior.
+  if (!process.env.GETTRANSCRIBE_API_KEY) return transcribeInstagramBackup(url);
+  try {
+    return await transcribeWithGetTranscribe(url);
+  } catch (err) {
+    if (!err.useBackup) throw err;
+    console.warn('[IG] GetTranscribe failed — trying the backup engine');
+    try {
+      return await transcribeInstagramBackup(url);
+    } catch (backupErr) {
+      console.warn('[IG] Backup engine failed:', backupErr.message);
+      throw err; // the main service's message is the clearer one
+    }
+  }
+}
+
+// ── Instagram backup: steadyfetch actor → transcript ─────────
+// Then: yt-dlp → m4a → Whisper
 
 const IG_ACTOR = 'steadyfetch~instagram-reel-transcript-scraper';
 const YTDLP    = process.env.YTDLP_PATH || 'yt-dlp';
 
-async function transcribeInstagram(url) {
+async function transcribeInstagramBackup(url) {
   if (!APIFY_TOKEN) throw new Error('APIFY_TOKEN חסר ב-.env');
 
   // ── Primary: Apify transcript actor ──────────────────────
@@ -173,7 +192,7 @@ async function saveRow(payload) {
 
 // ── POST /api/transcriptions ──────────────────────────────────
 router.post('/', requireUser, async (req, res) => {
-  const { url = '' } = req.body;
+  let { url = '' } = req.body;
   const userId = req.userId;
   if (!url.trim())
     return res.status(400).json({ error: 'נדרש url' });
@@ -181,6 +200,12 @@ router.post('/', requireUser, async (req, res) => {
   const platform = detectPlatform(url.trim());
   if (!platform)
     return res.status(400).json({ error: 'קישור לא מזוהה — תומך ב-YouTube ואינסטגרם' });
+
+  if (platform === 'instagram') {
+    url = cleanInstagramUrl(url.trim());
+    if (!url)
+      return res.status(400).json({ error: 'הקישור לא תקין. העתיקו קישור לרילס או לפוסט וידאו מאינסטגרם.' });
+  }
 
   try {
     const transcript = platform === 'instagram'

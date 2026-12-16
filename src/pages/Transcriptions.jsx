@@ -98,7 +98,7 @@ const PLATFORMS = {
     Icon: Instagram,
     color: '#e1306c',
     placeholder: 'https://www.instagram.com/reel/...',
-    note: 'מבוסס Whisper AI · חשבונות פומביים בלבד · 10–30 שניות',
+    note: 'חשבונות פומביים בלבד · בדרך כלל עד דקה',
   },
   youtube: {
     label: 'YouTube',
