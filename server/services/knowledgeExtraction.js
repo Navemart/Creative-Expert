@@ -211,6 +211,7 @@ export async function extractLesson(lessonId) {
       extraction_status: 'processing',
       extraction_attempt_id: attemptId,
       extraction_started_at: new Date().toISOString(), // lets the sweep tell an orphaned claim from an in-flight one
+      transcript_hash: newHash, // hash of the transcript this attempt used — a later edit shows as a mismatch, even after failures
     }, { count: 'exact' })
     .eq('id', lessonId)
     .in('extraction_status', ['pending', 'stale', 'failed']);
