@@ -24,7 +24,7 @@ router.get('/knowledge-sweep', async (req, res) => {
   if (!authorized(req)) return res.status(401).json({ error: 'Unauthorized' });
   try {
     const { runReconciliationSweep } = await import('../services/knowledgeRealtime.js');
-    const result = await runReconciliationSweep({ reason: 'cron', limit: 2 });
+    const result = await runReconciliationSweep({ reason: 'cron', limit: 1 });
     res.json(result); // { checked, stale, processed, ok (count), skipped, errors } — HTTP 200 = the sweep ran
   } catch (e) {
     console.error('[cron] knowledge sweep error:', e.message);

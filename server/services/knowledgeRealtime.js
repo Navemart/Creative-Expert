@@ -71,6 +71,24 @@ async function releaseStuckClaim(lesson) {
   return { ...lesson, extraction_status: retries >= MAX_RETRIES ? 'failed' : 'stale', extraction_attempt_id: null, extraction_retry_count: retries };
 }
 
+// A lesson that hit MAX_RETRIES stays skipped while its transcript is unchanged (no repeated AI cost).
+// Once the transcript differs from the one the last attempt used, it gets a fresh retry budget.
+// CAS on the capped, failed row; manual rows are excluded.
+async function resetRetriesIfTranscriptChanged(lesson) {
+  if (!lesson.transcript_hash || lesson.transcript_hash === md5(lesson.transcript)) return null;
+  if (lesson.extraction_status !== 'failed') return null;
+  const { count, error } = await _sb
+    .from('training_lessons')
+    .update({ extraction_status: 'stale', extraction_retry_count: 0 }, { count: 'exact' })
+    .eq('id', lesson.id)
+    .eq('extraction_status', 'failed')
+    .gte('extraction_retry_count', MAX_RETRIES)
+    .or('takeaways_source.is.null,takeaways_source.eq.auto');
+  if (error || count !== 1) return null;
+  console.log(`[knowledge-sweep] transcript changed after retry cap — retries reset: ${lesson.title}`);
+  return { ...lesson, extraction_status: 'stale', extraction_retry_count: 0 };
+}
+
 // ── Reconciliation sweep ──────────────────────────────────────────────────────
 /**
  * Finds all lessons whose knowledge is missing or stale relative to current transcript.
@@ -117,8 +135,11 @@ export async function runReconciliationSweep({ reason = 'periodic', limit = SWEE
       // Guard: manual edit protected
       if (lesson.takeaways_source === 'manual') continue;
 
-      // Guard: retry cap
-      if ((lesson.extraction_retry_count || 0) >= MAX_RETRIES) continue;
+      // Guard: retry cap — unless the transcript changed since the last attempt
+      if ((lesson.extraction_retry_count || 0) >= MAX_RETRIES) {
+        lesson = await resetRetriesIfTranscriptChanged(lesson);
+        if (!lesson) continue;
+      }
 
       // In-flight claims are left alone; claims older than STUCK_PROCESSING_MS (or with no
       // start time, i.e. claimed before extraction_started_at existed) are released.
