@@ -623,11 +623,27 @@ export default function ContentLibrary() {
 
   // ── Admin callbacks ────────────────────────────────────────
   async function saveText(key, { name, description, url }) {
+    // Name the card showed before this edit, and whether the stage already had a custom card name.
+    const prevName      = serverData[key]?.name || LEVELS_MAP[key]?.name || dbModules.find(m => m.key === key)?.title;
+    const hadCustomName = !!serverData[key]?.name;
     const { error } = await supabase.from('content_library').upsert(
       { key, name, description, url, updated_at: new Date().toISOString() },
       { onConflict: 'key' }
     );
-    if (!error) setServerData(prev => ({ ...prev, [key]: { ...prev[key], key, name, description, url } }));
+    if (error) { alert('שגיאה בשמירה: ' + error.message); return; }
+    setServerData(prev => ({ ...prev, [key]: { ...prev[key], key, name, description, url } }));
+    // The stage page, the lesson page, NaveAI and POSI read the stage name from training_modules.title,
+    // so a rename here must reach it too (content_library.name alone only changes this card).
+    // Editing only the description of a card that still shows its built-in name leaves the title alone;
+    // a card with a custom name brings the title in line with it on every save.
+    const title = name?.trim();
+    const renamed = title && (hadCustomName || title !== prevName);
+    if (renamed && dbModules.some(m => m.key === key && m.title !== title)) {
+      const { data: rows, error: tErr } = await supabase
+        .from('training_modules').update({ title }).eq('key', key).select('key');
+      if (tErr || !rows?.length) { alert('השם נשמר בכרטיס, אבל לא בעמוד השלב' + (tErr ? ': ' + tErr.message : '')); return; }
+      setDbModules(prev => prev.map(m => m.key === key ? { ...m, title } : m));
+    }
   }
 
   async function uploadImage(key, file) {
