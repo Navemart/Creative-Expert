@@ -479,17 +479,77 @@ function ResourcesPanel({ lesson, resources, isAdmin, lessonId, onResourcesChang
 }
 
 /* ── Transcript tab ── */
-function TranscriptPanel({ transcript }) {
+// Students read the transcript; the admin can add or edit it by hand (saved to training_lessons.transcript,
+// allowed for the admin only by the "admin update" RLS policy).
+function TranscriptPanel({ transcript, isAdmin, lessonId, onSaved }) {
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft]     = useState('');
+  const [saving, setSaving]   = useState(false);
+
+  function startEdit() { setDraft(transcript || ''); setEditing(true); }
+
+  async function save() {
+    setSaving(true);
+    const value = draft.trim() ? draft : null;
+    const { data, error } = await supabase
+      .from('training_lessons').update({ transcript: value }).eq('id', lessonId).select('id');
+    setSaving(false);
+    if (error || !data?.length) { alert('שגיאה בשמירת התמלול' + (error ? ': ' + error.message : '')); return; }
+    onSaved(value);
+    setEditing(false);
+  }
+
+  if (isAdmin && editing) return (
+    <div className="flex flex-col gap-2 p-4">
+      <textarea value={draft} onChange={e => setDraft(e.target.value)} dir="rtl" autoFocus
+        placeholder="הדבק או כתוב כאן את תמלול השיעור..."
+        className="w-full px-3 py-2 text-sm leading-relaxed text-white outline-none resize-y"
+        style={{ minHeight: 240, borderRadius: 'var(--radius)', background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(255,255,255,0.12)' }} />
+      <div className="flex items-center gap-2">
+        <button onClick={save} disabled={saving}
+          className="flex items-center gap-1.5 px-3 py-1.5 text-xs transition-opacity hover:opacity-80 disabled:opacity-50"
+          style={{ borderRadius: 'var(--radius)', fontWeight: 600, background: 'var(--yellow)', color: '#000' }}>
+          {saving ? <Loader size={12} className="animate-spin" /> : <Check size={12} />} שמור תמלול
+        </button>
+        <button onClick={() => setEditing(false)} disabled={saving}
+          className="flex items-center gap-1.5 px-3 py-1.5 text-xs transition-opacity hover:opacity-70"
+          style={{ borderRadius: 'var(--radius)', color: 'rgba(255,255,255,0.45)' }}>
+          <X size={12} /> ביטול
+        </button>
+      </div>
+    </div>
+  );
+
+  const adminBar = isAdmin && (
+    <div className="flex items-center justify-between px-4 py-2"
+      style={{ borderBottom: '1px solid rgba(255,255,255,0.05)', background: 'rgba(255,255,255,0.02)' }}>
+      <span className="text-xs" style={{ color: 'rgba(255,255,255,0.2)' }}>
+        {transcript ? 'תמלול השיעור' : 'אין תמלול עדיין'}
+      </span>
+      <button onClick={startEdit}
+        className="flex items-center gap-1.5 text-xs px-2 py-1 transition-opacity hover:opacity-70"
+        style={{ borderRadius: 'var(--radius)', color: 'rgba(255,255,255,0.3)' }}>
+        {transcript ? <><Pencil size={11} /> ערוך תמלול</> : <><Plus size={11} /> הוסף תמלול</>}
+      </button>
+    </div>
+  );
+
   if (!transcript) return (
-    <p className="text-sm p-4 text-center" style={{ color: 'rgba(255,255,255,0.22)' }}>
-      אין תמלול זמין לשיעור הזה
-    </p>
+    <>
+      {adminBar}
+      <p className="text-sm p-4 text-center" style={{ color: 'rgba(255,255,255,0.22)' }}>
+        אין תמלול זמין לשיעור הזה
+      </p>
+    </>
   );
   return (
-    <div className="p-4 text-sm leading-relaxed select-text overflow-y-auto"
-      style={{ color: 'rgba(255,255,255,0.75)', maxHeight: 320, whiteSpace: 'pre-wrap' }}>
-      {transcript}
-    </div>
+    <>
+      {adminBar}
+      <div className="p-4 text-sm leading-relaxed select-text overflow-y-auto"
+        style={{ color: 'rgba(255,255,255,0.75)', maxHeight: 320, whiteSpace: 'pre-wrap' }}>
+        {transcript}
+      </div>
+    </>
   );
 }
 
@@ -977,7 +1037,12 @@ export default function TrainingLesson() {
               <NotesPanel lessonId={lessonId} userId={user?.id} />
             )}
             {tab === 'transcript' && (
-              <TranscriptPanel transcript={lesson.transcript} />
+              <TranscriptPanel
+                transcript={lesson.transcript}
+                isAdmin={isAdmin}
+                lessonId={lessonId}
+                onSaved={transcript => setLesson(prev => ({ ...prev, transcript }))}
+              />
             )}
           </div>
 
