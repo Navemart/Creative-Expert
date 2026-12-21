@@ -43,6 +43,7 @@ import newsRouter            from './routes/news.js';
 import skillsRouter          from './routes/skills.js';
 import posiRouter            from './routes/posi.js';
 import calculatorLeadsRouter from './routes/calculator-leads.js';
+import lessonResourcesRouter from './routes/lessonResources.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -104,6 +105,7 @@ app.use('/api/news',          newsRouter);
 app.use('/api/skills',        skillsRouter);
 app.use('/api/posi',          posiRouter);
 app.use('/api/calculator-leads', calculatorLeadsRouter);
+app.use('/api/lesson-resources', lessonResourcesRouter);
 
 // -----------------------------------------------------------------------------
 // In production, serve the built frontend from /dist so everything runs on one
