@@ -1,5 +1,6 @@
 import ModalPortal from '../components/ModalPortal.jsx';
 import { useState, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { useTrackPage } from '../hooks/useTrack.js';
 import { useUser } from '@clerk/clerk-react';
 import { useNavigate } from 'react-router-dom';
@@ -116,11 +117,11 @@ function LinkCell({ value, onSave }) {
   if (value) {
     return (
       <div className="flex items-center gap-1 group/link" style={{ minWidth: 0 }}>
-        <a href={value.startsWith('http') ? value : `https://instagram.com/${value.replace('@','')}`}
+        <a href={value.startsWith('http') ? value : /^(www\.)?instagram\.com\//i.test(value) ? `https://${value}` : `https://instagram.com/${value.replace('@','')}`}
           target="_blank" rel="noopener noreferrer"
           className="text-sm truncate hover:underline flex-1"
           style={{ color: '#60a5fa', minWidth: 0 }}>
-          {value.replace(/^https?:\/\/(www\.)?instagram\.com\//, '@').replace(/\/$/, '')}
+          {value.replace(/^(https?:\/\/)?(www\.)?instagram\.com\//i, '@').replace(/\/$/, '')}
         </a>
         <ExternalLink size={10} className="flex-none opacity-50 group-hover/link:opacity-100 transition"
           style={{ color: '#60a5fa' }} />
@@ -144,14 +145,19 @@ function DateCell({ value, onSave, highlight = false }) {
   useEffect(() => {
     if (editing && ref.current) {
       ref.current.focus();
-      ref.current.showPicker?.();
+      // The browser may refuse to open the picker (it throws); the field still works by typing.
+      try { ref.current.showPicker?.(); } catch { /* typing only */ }
     }
   }, [editing]);
 
   return editing ? (
     <input ref={ref} type="date" defaultValue={value || ''}
       className="bg-transparent outline-none text-sm text-white w-[110px]"
-      onChange={e => { onSave(e.target.value || null); setEditing(false); }}
+      onChange={e => {
+        const v = e.target.value || null;
+        if (v && v < '2000') return; // the year is still being typed (0002, 0020…)
+        onSave(v); setEditing(false);
+      }}
       onBlur={() => setEditing(false)} />
   ) : (
     <div onClick={() => setEditing(true)}
@@ -171,7 +177,7 @@ function DateCell({ value, onSave, highlight = false }) {
 
 function SelectCell({ value, options, onSave, placeholder = '— בחר —' }) {
   const [open, setOpen] = useState(false);
-  const [pos,  setPos]  = useState({ top: 0, right: 0 });
+  const [pos,  setPos]  = useState({ right: 0 });
   const triggerRef = useRef(null);
   const dropRef    = useRef(null);
   const opt = options.find(o => o.value === value);
@@ -184,8 +190,9 @@ function SelectCell({ value, options, onSave, placeholder = '— בחר —' }) 
       const spaceBelow  = window.innerHeight - r.bottom;
       const openUpward  = spaceBelow < estHeight + 12;
       setPos({
-        top:   openUpward ? r.top - estHeight - 4 : r.bottom + 4,
-        right: window.innerWidth - r.right,
+        ...(openUpward ? { bottom: window.innerHeight - r.top + 4 } : { top: r.bottom + 4 }),
+        // aligned to the cell's right edge, but never off the screen (170 = the list's minWidth)
+        right: Math.max(8, Math.min(document.documentElement.clientWidth - r.right, document.documentElement.clientWidth - 170 - 8)),
       });
     }
     setOpen(o => !o);
@@ -199,8 +206,16 @@ function SelectCell({ value, options, onSave, placeholder = '— בחר —' }) 
         triggerRef.current && !triggerRef.current.contains(e.target)
       ) setOpen(false);
     };
+    // The list is fixed to the screen, so it must not stay behind when the page or the table scrolls.
+    const close = () => setOpen(false);
     document.addEventListener('mousedown', h);
-    return () => document.removeEventListener('mousedown', h);
+    window.addEventListener('scroll', close, true);
+    window.addEventListener('resize', close);
+    return () => {
+      document.removeEventListener('mousedown', h);
+      window.removeEventListener('scroll', close, true);
+      window.removeEventListener('resize', close);
+    };
   }, [open]);
 
   return (
@@ -212,10 +227,12 @@ function SelectCell({ value, options, onSave, placeholder = '— בחר —' }) 
           : { color: 'rgba(255,255,255,0.25)', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 'var(--radius)' }}>
         {value || placeholder}
       </div>
-      {open && (
-        <div ref={dropRef}
+      {/* On <body>: the page entry animation (.page-root > *) leaves a transform, which would make
+          position: fixed relative to the content area instead of the screen. */}
+      {open && createPortal(
+        <div ref={dropRef} dir="rtl"
           style={{
-            position: 'fixed', top: pos.top, right: pos.right,
+            position: 'fixed', ...pos,
             zIndex: 9999, minWidth: 170,
             background: 'rgb(var(--bg-elevated))',
             border: '1px solid rgba(255,255,255,0.14)',
@@ -239,7 +256,8 @@ function SelectCell({ value, options, onSave, placeholder = '— בחר —' }) 
               {value === o.value && <span className="mr-auto" style={{ color: o.color }}>✓</span>}
             </button>
           ))}
-        </div>
+        </div>,
+        document.body
       )}
     </>
   );
@@ -399,14 +417,18 @@ export default function Pipeline() {
     if (permission !== 'granted') return;
 
     const todayMs    = new Date(new Date().toDateString()).getTime();
-    const tomorrowMs = todayMs + 86400000;
+    const tomorrow   = new Date(todayMs);
+    tomorrow.setDate(tomorrow.getDate() + 1); // not +24h: clock-change days are 23 or 25 hours
+    const tomorrowMs = tomorrow.getTime();
 
     const followups = allLeads.filter(l => l.call_status === 'פולואפ' && l.followup_date);
 
     followups.forEach(lead => {
-      const dateMs  = new Date(lead.followup_date).getTime();
+      // Local midnight: new Date('YYYY-MM-DD') is UTC, which never equals local midnight in Israel.
+      const dateMs  = new Date(`${String(lead.followup_date).slice(0, 10)}T00:00:00`).getTime();
       const name    = lead.name || 'ליד';
-      const storKey = `fu_notif_${lead.id}_${lead.followup_date}`;
+      // Per day, so yesterday's "tomorrow" reminder does not cancel today's.
+      const storKey = `fu_notif_${lead.id}_${lead.followup_date}_${dateMs === todayMs ? 'today' : 'before'}`;
 
       if (localStorage.getItem(storKey)) return; // already fired today
 
@@ -451,7 +473,7 @@ export default function Pipeline() {
       .from('leads').select('*')
       
       .order('created_at', { ascending: false });
-    if (error) setDbError(error.message);
+    if (error) saveFailed('הלידים לא נטענו. רענן את הדף ונסה שוב.', error);
     setLeads(data || []);
     setLoading(false);
   }
@@ -463,17 +485,27 @@ export default function Pipeline() {
       .insert({ ...EMPTY_LEAD, user_id: userId })
       .select().single();
     if (error) {
-      console.error('addLead error:', error);
-      setDbError(error.message);
+      saveFailed('הליד החדש לא נוצר. נסה שוב.', error);
     } else if (data) {
       setLeads(prev => [data, ...prev]);
+      // An active filter would hide the empty new lead.
+      setFilters({ status: 'all', minRating: 0, source: 'all', sort: 'newest' });
       setEditingLeadId(data.id);
       setNewLeadId(data.id);
       setTimeout(() => tableRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 60);
     }
   }
 
+  // A failed save must be visible: the change is undone on screen and the banner says so.
+  // .select('id') also catches a write the database silently skipped (no row returned, no error).
+  function saveFailed(what, error) {
+    console.error(`[pipeline] ${what}`, error?.message || 'no row was changed');
+    setDbError(what);
+  }
+
   async function updateLead(id, field, value) {
+    const previous = leads.find(l => l.id === id)?.[field] ?? null;
+    setDbError(null);
     setLeads(prev => prev.map(l => l.id === id ? { ...l, [field]: value } : l));
 
     // Auto-sort by date when a date field gets a value
@@ -487,7 +519,13 @@ export default function Pipeline() {
       }
     }
 
-    await supabase.from('leads').update({ [field]: value }).eq('id', id);
+    const { data: saved, error } = await supabase.from('leads').update({ [field]: value }).eq('id', id).select('id');
+    if (error || !saved?.length) {
+      // Undo only if the field was not changed again in the meantime
+      setLeads(prev => prev.map(l => l.id === id && l[field] === value ? { ...l, [field]: previous } : l));
+      saveFailed('השינוי לא נשמר והערך הקודם הוחזר. נסה שוב.', error);
+      return;
+    }
 
     // When a lead is marked as closed → confetti + prompt to open a new client card
     if (field === 'call_status' && value === 'נסגר') {
@@ -523,17 +561,23 @@ export default function Pipeline() {
 
   async function deleteLead(id) {
     if (!await dialog.confirm('למחוק את הליד?', { title: 'מחיקת ליד', confirmText: 'מחיקה' })) return;
-    setLeads(prev => prev.filter(l => l.id !== id));
-    await supabase.from('leads').delete().eq('id', id);
+    await removeLeads([id]);
   }
 
   async function deleteSelected() {
-    if (selected.size === 0) return;
-    if (!await dialog.confirm(`למחוק ${selected.size} לידים? לא ניתן לבטל.`, { title: 'מחיקה מרוכזת', confirmText: 'מחק הכל' })) return;
-    const ids = [...selected];
-    setLeads(prev => prev.filter(l => !selected.has(l.id)));
-    setSelected(new Set());
-    await supabase.from('leads').delete().in('id', ids);
+    const ids = selectedVisible; // only what is on screen: a filter may hide leads that were selected before
+    if (ids.length === 0) return;
+    if (!await dialog.confirm(`למחוק ${ids.length} לידים? לא ניתן לבטל.`, { title: 'מחיקה מרוכזת', confirmText: 'מחק הכל' })) return;
+    await removeLeads(ids);
+  }
+
+  async function removeLeads(ids) {
+    setDbError(null);
+    const { data: removed, error } = await supabase.from('leads').delete().in('id', ids).select('id');
+    const gone = new Set((removed || []).map(l => l.id));
+    setLeads(prev => prev.filter(l => !gone.has(l.id)));
+    setSelected(prev => new Set([...prev].filter(id => !gone.has(id))));
+    if (error || gone.size < ids.length) saveFailed('המחיקה לא הושלמה. נסה שוב.', error);
   }
 
   function toggleSelect(id) {
@@ -587,6 +631,7 @@ export default function Pipeline() {
     }
     return arr;
   })();
+  const selectedVisible = filtered.filter(l => selected.has(l.id)).map(l => l.id);
 
   // Stats
   const closedCount   = leads.filter(l => l.call_status === 'נסגר').length;
@@ -595,15 +640,15 @@ export default function Pipeline() {
   const noFitCount    = leads.filter(l => l.call_status === 'אין התאמה').length;
   const total         = leads.length;
 
-  // מי שנקבעה לו שיחת מכירה — המכנה לשני האחוזים
-  const leadsScheduled = leads.filter(l => l.sales_scheduled);
+  // הופיע = סומן "הופיע לשיחה", או שהעסקה נסגרה (גם אם לא סומן). "לא הגיע" גובר על הסימון.
+  const attended       = leads.filter(l => l.call_status !== 'לא הגיע' && (l.sales_scheduled || l.call_status === 'נסגר'));
 
-  // הגיע לשיחה = יש call_status ואינו "לא הגיע"
-  const showedUpCount  = leadsScheduled.filter(l => l.call_status && l.call_status !== 'לא הגיע').length;
-  const showPct        = leadsScheduled.length > 0 ? Math.round(showedUpCount / leadsScheduled.length * 100) : 0;
+  // אחוז הופעות: מתוך שיחות שידוע מה קרה בהן (הופיע + לא הגיע). שיחה שעוד לא התקיימה לא נספרת.
+  const heldCount      = attended.length + noShowCount;
+  const showPct        = heldCount > 0 ? Math.round(attended.length / heldCount * 100) : 0;
 
-  // נסגר מתוך מי שהגיע ולא "אין התאמה"
-  const leadsWithCall  = leadsScheduled.filter(l => l.call_status === 'נסגר' || l.call_status === 'פולואפ' || l.call_status === 'לא נסגר');
+  // אחוז סגירה: מתוך מי שהופיע ויש לו תוצאה, בלי "אין התאמה"
+  const leadsWithCall  = attended.filter(l => ['נסגר', 'פולואפ', 'לא נסגר'].includes(l.call_status));
   const closePct       = leadsWithCall.length > 0 ? Math.round(closedCount / leadsWithCall.length * 100) : 0;
 
   if (loading) return (
@@ -686,11 +731,8 @@ export default function Pipeline() {
           style={{ borderRadius: 'var(--radius)', background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.3)', color: '#fca5a5' }}>
           <span className="text-base leading-none mt-0.5">⚠️</span>
           <div>
-            <div className="font-semibold mb-0.5">שגיאת מסד נתונים</div>
-            <div className="text-sm opacity-80 font-mono">{dbError}</div>
-            <div className="text-sm mt-1.5 opacity-70">
-              אם הטבלה לא קיימת, הרץ את ה-SQL ב-Supabase → SQL Editor
-            </div>
+            <div className="font-semibold mb-0.5">משהו השתבש</div>
+            <div className="text-sm opacity-80">{dbError}</div>
           </div>
           <button onClick={() => setDbError(null)} className="mr-auto opacity-60 hover:opacity-100 text-lg leading-none">×</button>
         </div>
@@ -703,7 +745,7 @@ export default function Pipeline() {
           style={{ borderRadius: 'var(--radius)', background: 'rgb(var(--bg-surface))', border: '1px solid rgba(255,255,255,0.07)' }}>
           <div className="text-sm font-semibold mb-1" style={{ color: 'rgba(255,255,255,0.35)' }}>
             אחוז סגירה
-            {leadsScheduled.length > 0 && <span className="font-normal opacity-60"> · {leadsScheduled.length} שיחות</span>}
+            {attended.length > 0 && <span className="font-normal opacity-60"> · {attended.length} שיחות</span>}
           </div>
           <div className="flex items-end gap-2">
             <span className="text-[26px] font-bold leading-none" style={{ color: '#22c55e' }}>{closePct}%</span>
@@ -720,11 +762,11 @@ export default function Pipeline() {
           style={{ borderRadius: 'var(--radius)', background: 'rgb(var(--bg-surface))', border: '1px solid rgba(255,255,255,0.07)' }}>
           <div className="text-sm font-semibold mb-1" style={{ color: 'rgba(255,255,255,0.35)' }}>
             אחוז הופעות לשיחה
-            {leadsWithCall.length > 0 && <span className="font-normal opacity-60"> (מתוך {leadsWithCall.length} עם שיחה)</span>}
+            {heldCount > 0 && <span className="font-normal opacity-60"> (מתוך {heldCount} שיחות)</span>}
           </div>
           <div className="flex items-end gap-2">
             <span className="text-[26px] font-bold leading-none" style={{ color: '#60a5fa' }}>{showPct}%</span>
-            <span className="text-sm mb-0.5 font-medium" style={{ color: 'rgba(255,255,255,0.3)' }}>{showedUpCount}/{leadsWithCall.length}</span>
+            <span className="text-sm mb-0.5 font-medium" style={{ color: 'rgba(255,255,255,0.3)' }}>{attended.length}/{heldCount}</span>
           </div>
           <div className="absolute bottom-0 left-0 right-0 h-1" style={{ background: 'rgba(255,255,255,0.05)' }}>
             <div className="h-full transition-all duration-700"
@@ -1087,7 +1129,7 @@ export default function Pipeline() {
             <tbody>
               {filtered.length === 0 && (
                 <tr>
-                  <td colSpan={COLS.length}
+                  <td colSpan={COLS.length + 1}
                     style={{ padding: '56px 16px', textAlign: 'center', color: 'rgba(255,255,255,0.25)', fontSize: '0.8125rem' }}>
                     אין לידים — לחץ "+ ליד חדש" כדי להתחיל
                   </td>
@@ -1197,8 +1239,7 @@ export default function Pipeline() {
                     <td style={{ padding: '8px 6px', textAlign: 'center' }}>
                       <button onClick={() => deleteLead(lead.id)}
                         className="opacity-0 group-hover:opacity-100 transition-opacity p-1 hover:bg-red-500/20"
-                        style={{ borderRadius: 'var(--radius)' }}
-                        style={{ color: 'rgba(255,255,255,0.3)' }}>
+                        style={{ borderRadius: 'var(--radius)', color: 'rgba(255,255,255,0.3)' }}>
                         <Trash2 size={13} />
                       </button>
                     </td>
@@ -1219,11 +1260,12 @@ export default function Pipeline() {
 
 
       {/* ── Floating action bar ── */}
-      {selected.size > 0 && (
-        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 px-5 py-3 shadow-2xl"
+      {selectedVisible.length > 0 && (
+        <ModalPortal>
+        <div dir="rtl" className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 px-5 py-3 shadow-2xl"
           style={{ borderRadius: 'var(--radius)', background:'rgba(19,21,42,0.97)', border:'1px solid rgba(245,193,24,0.3)', backdropFilter:'blur(12px)', boxShadow:'0 8px 32px rgba(0,0,0,0.5), 0 0 0 1px rgba(245,193,24,0.15)' }}>
           <span className="text-sm font-semibold" style={{ color:'#F5C118' }}>
-            {selected.size} נבחרו
+            {selectedVisible.length} נבחרו
           </span>
           <div style={{ width:1, height:18, background:'rgba(255,255,255,0.15)' }} />
           <button onClick={() => setSelected(new Set())}
@@ -1233,9 +1275,10 @@ export default function Pipeline() {
           </button>
           <button onClick={deleteSelected}
             className="btn-danger flex items-center gap-2 px-4 py-2 text-sm">
-            <Trash2 size={14} /> מחק {selected.size}
+            <Trash2 size={14} /> מחק {selectedVisible.length}
           </button>
         </div>
+        </ModalPortal>
       )}
 
     </div>
