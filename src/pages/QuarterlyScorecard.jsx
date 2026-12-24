@@ -2,6 +2,7 @@ import ModalPortal from '../components/ModalPortal.jsx';
 import { useState, useEffect } from 'react';
 import { useUser } from '@clerk/clerk-react';
 import { supabase } from '../lib/supabase.js';
+import { openQuarters } from '../lib/quarters.js';
 import {
   LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer,
 } from 'recharts';
@@ -29,14 +30,6 @@ const STEP_COLORS = ['rgba(255,255,255,0.6)', 'var(--yellow)', 'var(--st-good)',
 const HE_MONTHS = ['ינואר','פברואר','מרץ','אפריל','מאי','יוני','יולי','אוגוסט','ספטמבר','אוקטובר','נובמבר','דצמבר'];
 
 // ── Helpers ───────────────────────────────────────────────────
-function prevQuarter() {
-  const now = new Date();
-  let q = Math.ceil((now.getMonth() + 1) / 3) - 1;
-  let y = now.getFullYear();
-  if (q === 0) { q = 4; y -= 1; }
-  return `${y}-Q${q}`;
-}
-
 function quarterLabel(q) {
   if (!q) return '';
   const [year, quarter] = q.split('-');
@@ -52,25 +45,9 @@ function nextQuarterMonths(q) {
   return [HE_MONTHS[startMonth], HE_MONTHS[startMonth + 1], HE_MONTHS[startMonth + 2]];
 }
 
-function buildQuarterOptions() {
-  const opts = [];
-  const now = new Date();
-  for (let i = 1; i <= 20; i++) {
-    const d = new Date(now.getFullYear(), now.getMonth() - i * 3, 1);
-    const q = Math.ceil((d.getMonth() + 1) / 3);
-    if (d.getFullYear() < 2025 || (d.getFullYear() === 2025 && q < 1)) break;
-    const label = `${d.getFullYear()}-Q${q}`;
-    if (!opts.includes(label)) opts.push(label);
-    if (label === '2025-Q1') break;
-  }
-  return [...new Set(opts)];
-}
-
-const QUARTER_OPTIONS = buildQuarterOptions();
-
 // ── Empty form state ──────────────────────────────────────────
-const emptyForm = () => ({
-  quarter:              prevQuarter(),
+const emptyForm = (quarter) => ({
+  quarter,
   fun_freedom:          '',
   impact_win_1:         '',
   impact_win_2:         '',
@@ -171,7 +148,9 @@ function NumberPad({ value, onChange, color }) {
 // ── Wizard modal ──────────────────────────────────────────────
 function WizardModal({ onClose, onSaved, userId, existingQuarters = [] }) {
   const [step, setStep] = useState(0);
-  const [form, setForm] = useState(emptyForm());
+  // Computed when the wizard opens, so a tab left open across an opening date shows the new quarter.
+  const [quarterOptions] = useState(() => openQuarters());
+  const [form, setForm] = useState(() => emptyForm(quarterOptions[0]));
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState(null);
 
@@ -224,9 +203,9 @@ function WizardModal({ onClose, onSaved, userId, existingQuarters = [] }) {
         <p className="text-base mt-1.5" style={{ color: 'rgba(255,255,255,0.45)' }}>בחר את הרבעון שעליו אתה מדווח.</p>
       </div>
       <div className="grid grid-cols-3 gap-2">
-        {QUARTER_OPTIONS.map(q => {
+        {quarterOptions.map(q => {
           const isSelected = form.quarter === q;
-          const isPrev     = q === prevQuarter();
+          const isLatest   = q === quarterOptions[0];
           return (
             <button
               key={q}
@@ -241,7 +220,7 @@ function WizardModal({ onClose, onSaved, userId, existingQuarters = [] }) {
               }}
             >
               {quarterLabel(q)}
-              {isPrev && (
+              {isLatest && (
                 <span className="badge badge-yellow absolute" style={{ top: '50%', left: 6, transform: 'translateY(-50%)' }}>
                   אחרון
                 </span>
