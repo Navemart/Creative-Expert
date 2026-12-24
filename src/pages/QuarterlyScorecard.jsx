@@ -2,6 +2,8 @@ import ModalPortal from '../components/ModalPortal.jsx';
 import { useState, useEffect } from 'react';
 import { useUser } from '@clerk/clerk-react';
 import { supabase } from '../lib/supabase.js';
+import { openQuarters } from '../lib/quarters.js';
+import { formFromRecord, rowFromForm, changedColumns } from '../lib/scorecardForm.js';
 import {
   LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer,
 } from 'recharts';
@@ -29,14 +31,6 @@ const STEP_COLORS = ['rgba(255,255,255,0.6)', 'var(--yellow)', 'var(--st-good)',
 const HE_MONTHS = ['ינואר','פברואר','מרץ','אפריל','מאי','יוני','יולי','אוגוסט','ספטמבר','אוקטובר','נובמבר','דצמבר'];
 
 // ── Helpers ───────────────────────────────────────────────────
-function prevQuarter() {
-  const now = new Date();
-  let q = Math.ceil((now.getMonth() + 1) / 3) - 1;
-  let y = now.getFullYear();
-  if (q === 0) { q = 4; y -= 1; }
-  return `${y}-Q${q}`;
-}
-
 function quarterLabel(q) {
   if (!q) return '';
   const [year, quarter] = q.split('-');
@@ -52,45 +46,16 @@ function nextQuarterMonths(q) {
   return [HE_MONTHS[startMonth], HE_MONTHS[startMonth + 1], HE_MONTHS[startMonth + 2]];
 }
 
-function buildQuarterOptions() {
-  const opts = [];
-  const now = new Date();
-  for (let i = 1; i <= 20; i++) {
-    const d = new Date(now.getFullYear(), now.getMonth() - i * 3, 1);
-    const q = Math.ceil((d.getMonth() + 1) / 3);
-    if (d.getFullYear() < 2025 || (d.getFullYear() === 2025 && q < 1)) break;
-    const label = `${d.getFullYear()}-Q${q}`;
-    if (!opts.includes(label)) opts.push(label);
-    if (label === '2025-Q1') break;
-  }
-  return [...new Set(opts)];
+// Same confirmation toast as the Clients page
+function showToast(message) {
+  const t = document.createElement('div');
+  t.textContent = message;
+  t.setAttribute('role', 'status');
+  t.setAttribute('dir', 'rtl');
+  Object.assign(t.style, { position:'fixed', bottom:'24px', left:'50%', transform:'translateX(-50%)', background:'var(--navy-light)', color:'var(--white)', border:'1px solid var(--line-strong)', fontWeight:600, fontSize:'15px', padding:'12px 22px', borderRadius:'var(--radius)', zIndex:9999, boxShadow:'0 24px 48px -28px rgba(0,0,0,0.55)', transition:'opacity 0.3s', maxWidth:'calc(100vw - 32px)', textAlign:'center' });
+  document.body.appendChild(t);
+  setTimeout(() => { t.style.opacity = '0'; setTimeout(() => t.remove(), 300); }, 3000);
 }
-
-const QUARTER_OPTIONS = buildQuarterOptions();
-
-// ── Empty form state ──────────────────────────────────────────
-const emptyForm = () => ({
-  quarter:              prevQuarter(),
-  fun_freedom:          '',
-  impact_win_1:         '',
-  impact_win_2:         '',
-  impact_win_3:         '',
-  vision_next:          '',
-  highest_cash_month:   '',
-  goal_cash_month:      '',
-  current_level:        null,
-  clients_to_sign:      '',
-  reward:               '',
-  effort_short:         5,
-  effort_short_note:    '',
-  effort_relations:     5,
-  effort_relations_note:'',
-  effort_proposals:     5,
-  effort_proposals_note:'',
-  fun_month_1:          '',
-  fun_month_2:          '',
-  fun_month_3:          '',
-});
 
 // ── Progress bar ──────────────────────────────────────────────
 function StepBar({ current }) {
@@ -169,48 +134,57 @@ function NumberPad({ value, onChange, color }) {
 }
 
 // ── Wizard modal ──────────────────────────────────────────────
-function WizardModal({ onClose, onSaved, userId, existingQuarters = [] }) {
+function WizardModal({ onClose, onSaved, userId, records, drafts, setDrafts }) {
   const [step, setStep] = useState(0);
-  const [form, setForm] = useState(emptyForm());
+  // Computed when the wizard opens, so a tab left open across an opening date shows the new quarter.
+  const [quarterOptions] = useState(() => openQuarters());
+  const [quarter, setQuarter] = useState(quarterOptions[0]);
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState(null);
 
-  const set = (key, val) => setForm(f => ({ ...f, [key]: val }));
-  const months = nextQuarterMonths(form.quarter);
+  const existing = records.find(r => r.quarter === quarter) ?? null;
+  // Each quarter has its own draft. The record id is part of the key, so answers typed for an unsaved
+  // quarter are never laid over a scorecard that was saved for it elsewhere in the meantime.
+  const draftKey = `${quarter}:${existing?.id ?? 'new'}`;
+  const form     = { ...formFromRecord(existing), ...drafts[draftKey] };
+
+  const set = (key, val) => setDrafts(d => ({ ...d, [draftKey]: { ...d[draftKey], [key]: val } }));
+  const months = nextQuarterMonths(quarter);
 
   async function submit() {
     setSaving(true);
     setErr(null);
-    const payload = {
-      user_id:               userId,
-      quarter:               form.quarter,
-      fun_freedom:           form.fun_freedom,
-      impact_win_1:          form.impact_win_1,
-      impact_win_2:          form.impact_win_2,
-      impact_win_3:          form.impact_win_3,
-      vision_next:           form.vision_next,
-      highest_cash_month:    form.highest_cash_month ? Number(form.highest_cash_month) : null,
-      goal_cash_month:       form.goal_cash_month    ? Number(form.goal_cash_month)    : null,
-      current_level:         form.current_level,
-      clients_to_sign:       form.clients_to_sign    ? Number(form.clients_to_sign)    : null,
-      reward:                form.reward,
-      effort_short:          form.effort_short,
-      effort_short_note:     form.effort_short_note,
-      effort_relations:      form.effort_relations,
-      effort_relations_note: form.effort_relations_note,
-      effort_proposals:      form.effort_proposals,
-      effort_proposals_note: form.effort_proposals_note,
-      fun_month_1:           form.fun_month_1,
-      fun_month_2:           form.fun_month_2,
-      fun_month_3:           form.fun_month_3,
-    };
-    const { error } = await supabase
-      .from('quarterly_scorecards')
-      .upsert(payload, { onConflict: 'user_id,quarter' });
+    const failure = existing ? await updateExisting() : await insertNew();
     setSaving(false);
-    if (error) { setErr(error.message); return; }
+    if (failure) { setErr(failure); return; }
+    setDrafts(({ [draftKey]: _saved, ...rest }) => rest);
     onSaved();
     onClose();
+  }
+
+  // Never an upsert: if a scorecard for this quarter was saved elsewhere meanwhile, the unique key
+  // (user_id, quarter) refuses the insert instead of overwriting it.
+  async function insertNew() {
+    const { error } = await supabase
+      .from('quarterly_scorecards')
+      .insert({ user_id: userId, quarter, ...rowFromForm(form) });
+    if (error?.code === '23505') return 'כבר קיימת סקירה לרבעון הזה, והיא לא שונתה. סגור ופתח מחדש את האבחון כדי לערוך אותה.';
+    return error?.message ?? null;
+  }
+
+  async function updateExisting() {
+    const changes = changedColumns(form, existing);
+    if (Object.keys(changes).length === 0) { showToast('לא היו שינויים לשמירה'); return null; }
+    const { data, error } = await supabase
+      .from('quarterly_scorecards')
+      .update(changes)
+      .eq('id', existing.id)
+      .eq('user_id', userId)
+      .select('id');
+    if (error) return error.message;
+    if (!data?.length) return 'הסקירה לא נמצאה ולא עודכנה. סגור ופתח מחדש את האבחון.';
+    showToast(`✅ הסקירה של ${quarterLabel(quarter)} עודכנה בהצלחה`);
+    return null;
   }
 
   // ── Step renders ────────────────────────────────────────────
@@ -224,13 +198,14 @@ function WizardModal({ onClose, onSaved, userId, existingQuarters = [] }) {
         <p className="text-base mt-1.5" style={{ color: 'rgba(255,255,255,0.45)' }}>בחר את הרבעון שעליו אתה מדווח.</p>
       </div>
       <div className="grid grid-cols-3 gap-2">
-        {QUARTER_OPTIONS.map(q => {
-          const isSelected = form.quarter === q;
-          const isPrev     = q === prevQuarter();
+        {quarterOptions.map(q => {
+          const isSelected = quarter === q;
+          const isLatest   = q === quarterOptions[0];
+          const isFilled   = records.some(r => r.quarter === q);
           return (
             <button
               key={q}
-              onClick={() => set('quarter', q)}
+              onClick={() => { setQuarter(q); setErr(null); }}
               className="px-3 py-2.5 text-base text-right transition-all relative"
               style={{
                 background: isSelected ? 'rgba(253,211,36,0.15)' : 'rgba(255,255,255,0.05)',
@@ -241,7 +216,10 @@ function WizardModal({ onClose, onSaved, userId, existingQuarters = [] }) {
               }}
             >
               {quarterLabel(q)}
-              {isPrev && (
+              {isFilled && (
+                <Check size={12} role="img" aria-label="מולא" className="absolute" style={{ top: 4, right: 4, color: 'var(--st-good)' }} />
+              )}
+              {isLatest && (
                 <span className="badge badge-yellow absolute" style={{ top: '50%', left: 6, transform: 'translateY(-50%)' }}>
                   אחרון
                 </span>
@@ -250,6 +228,9 @@ function WizardModal({ onClose, onSaved, userId, existingQuarters = [] }) {
           );
         })}
       </div>
+      {existing && (
+        <p className="text-base mt-3" style={{ color: 'rgba(255,255,255,0.45)' }}>כבר מילאת את הרבעון הזה. התשובות שלך נטענו ואפשר לעדכן אותן.</p>
+      )}
       <StepNav step={1} total={6} onBack={onClose} onNext={() => setStep(1)} nextLabel="הבא — נצחונות" nextColor="var(--yellow)" />
     </div>,
 
@@ -421,11 +402,11 @@ function WizardModal({ onClose, onSaved, userId, existingQuarters = [] }) {
       <div className="mb-5">
         <p className="text-xs font-bold uppercase tracking-widest mb-1" style={{ color: STEP_COLORS[5] }}>06 / 06</p>
         <h2 className="text-2xl font-bold text-white">סקירה</h2>
-        <p className="text-base mt-1" style={{ color: 'rgba(255,255,255,0.45)' }}>בדוק הכל — ברגע שנשלח זה נעול.</p>
+        <p className="text-base mt-1" style={{ color: 'rgba(255,255,255,0.45)' }}>בדוק הכל לפני השמירה. אפשר לחזור ולעדכן גם אחר כך.</p>
       </div>
       <div className="space-y-4 text-base overflow-y-auto" style={{ maxHeight: '50vh' }}>
         {/* Quarter */}
-        <ReviewRow label="רבעון" value={quarterLabel(form.quarter)} />
+        <ReviewRow label="רבעון" value={quarterLabel(quarter)} />
 
         {/* Wins */}
         <div className="p-4 space-y-2" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.07)', borderRadius: 'var(--radius)' }}>
@@ -480,7 +461,7 @@ function WizardModal({ onClose, onSaved, userId, existingQuarters = [] }) {
           style={{ background: 'var(--yellow)', color: 'var(--navy)', opacity: saving ? 0.5 : 1, borderRadius: 'var(--radius)', fontWeight: 700 }}
         >
           <Check size={15} />
-          {saving ? 'שומר...' : 'שלח את האבחון הרבעוני'}
+          {saving ? 'שומר...' : existing ? 'עדכן את האבחון הרבעוני' : 'שלח את האבחון הרבעוני'}
         </button>
       </div>
     </div>,
@@ -494,7 +475,7 @@ function WizardModal({ onClose, onSaved, userId, existingQuarters = [] }) {
         <div className="flex items-center justify-between mb-6">
           <h3 className="text-lg font-bold text-white">
             כרטיסיית אבחון רבעוני
-            <span className="mr-2 text-base font-normal" style={{ color: 'rgba(255,255,255,0.4)' }}>· {quarterLabel(form.quarter)}</span>
+            <span className="mr-2 text-base font-normal" style={{ color: 'rgba(255,255,255,0.4)' }}>· {quarterLabel(quarter)}</span>
           </h3>
           <button onClick={onClose} className="ibtn ibtn-sm" style={{ color: 'rgba(255,255,255,0.45)' }}><X size={20} /></button>
         </div>
@@ -622,22 +603,34 @@ export default function QuarterlyScorecard() {
   const [loading,    setLoading]    = useState(true);
   const [showModal,  setShowModal]  = useState(false);
   const [detailRec,  setDetailRec]  = useState(null);
+  const [opening,    setOpening]    = useState(false);
+  const [loadErr,    setLoadErr]    = useState(false);
+  // Unsaved answers per quarter, only the edited fields. Kept here so closing the wizard does not lose them.
+  const [drafts,     setDrafts]     = useState({});
 
   async function load() {
-    if (!userId) return;
-    setLoading(true);
-    const { data } = await supabase
+    if (!userId) return false;
+    const { data, error } = await supabase
       .from('quarterly_scorecards')
       .select('*')
       .eq('user_id', userId)
       .order('quarter', { ascending: true });
-    setRecords(data || []);
     setLoading(false);
+    setLoadErr(!!error);
+    if (error) return false;
+    setRecords(data || []);
+    return true;
+  }
+
+  // Re-read first: the wizard must know what is already saved, including from another tab or device.
+  async function openWizard() {
+    setOpening(true);
+    const ok = await load();
+    setOpening(false);
+    if (ok) setShowModal(true);
   }
 
   useEffect(() => { load(); }, [userId]);
-
-  const existingQuarters = records.map(r => r.quarter);
 
   const chartData = records.map(r => ({
     quarter:              r.quarter,
@@ -646,7 +639,7 @@ export default function QuarterlyScorecard() {
     'הצעות':             r.effort_proposals,
   }));
 
-  const isEmpty = !loading && records.length === 0;
+  const isEmpty = !loading && !loadErr && records.length === 0;
 
   return (
     <div className="p-8 space-y-8" dir="rtl">
@@ -660,13 +653,16 @@ export default function QuarterlyScorecard() {
           </p>
         </div>
         <button
-          onClick={() => setShowModal(true)}
+          onClick={openWizard}
+          disabled={opening}
           className="flex items-center gap-2 px-5 py-2.5 text-base flex-none btn-primary"
           style={{ fontWeight: 700 }}
         >
           <Plus size={16} /> אבחון חדש
         </button>
       </div>
+
+      {loadErr && <p className="text-base" style={{ color: 'var(--st-bad)' }}>טעינת הסקירות נכשלה. נסה שוב בעוד רגע.</p>}
 
       {/* Chart */}
       <div className="p-6 space-y-5" style={{ background: 'rgb(var(--bg-surface))', border: '1px solid rgba(255,255,255,0.07)', borderRadius: 'var(--radius)' }}>
@@ -679,7 +675,8 @@ export default function QuarterlyScorecard() {
           <div className="flex flex-col items-center justify-center py-24 gap-4">
             <p className="text-base" style={{ color: 'rgba(255,255,255,0.4)' }}>עדיין לא ביצעת אבחון רבעוני.</p>
             <button
-              onClick={() => setShowModal(true)}
+              onClick={openWizard}
+          disabled={opening}
               className="flex items-center gap-2 px-5 py-2.5 text-base btn-primary"
               style={{ fontWeight: 700 }}
             >
@@ -763,7 +760,9 @@ export default function QuarterlyScorecard() {
       {showModal && (
         <WizardModal
           userId={userId}
-          existingQuarters={existingQuarters}
+          records={records}
+          drafts={drafts}
+          setDrafts={setDrafts}
           onClose={() => setShowModal(false)}
           onSaved={load}
         />
