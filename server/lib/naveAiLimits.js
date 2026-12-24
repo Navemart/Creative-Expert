@@ -32,7 +32,8 @@ export const RESERVE_USD = 0.2;
 
 export const MESSAGES = {
   disabled: 'NaveAI לא זמין כרגע. אפשר לפנות לנווה ישירות 🙏',
-  budget: 'NaveAI הגיע לתקציב השימוש החודשי שלו ויחזור בתחילת החודש הבא. אפשר לפנות לנווה ישירות 🙏',
+  // Students see this one: never mention the budget (Nave, 2026-12-24). The reason stays in the log and the admin screen.
+  budget: 'NaveAI לא זמין כרגע. אפשר לפנות לנווה ישירות 🙏',
   notMember: 'NaveAI זמין לתלמידים פעילים בתוכנית. אם זו טעות, כתוב לנווה 🙏',
   notInBeta: 'NaveAI נמצא כרגע בבטא סגורה לקבוצה קטנה של תלמידים. נעדכן כשהוא ייפתח לכולם 🙏',
   unavailable: 'NaveAI לא זמין כרגע. נסה שוב בעוד כמה דקות 🙏',
