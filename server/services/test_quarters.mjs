@@ -7,6 +7,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { latestOpenQuarter, openQuarters } from '../../src/lib/quarters.js';
+import { formFromRecord, rowFromForm, changedColumns } from '../../src/lib/scorecardForm.js';
 
 let failed = 0;
 function check(name, actual, expected) {
@@ -39,6 +40,20 @@ check('list on 2026-12-24', openQuarters(new Date('2026-12-24T12:00:00+02:00')),
   ['2026-Q4', '2026-Q3', '2026-Q2', '2026-Q1', '2025-Q4', '2025-Q3', '2025-Q2', '2025-Q1']);
 check('list on 2026-12-19 is the list from before this change', openQuarters(new Date('2026-12-19T12:00:00+02:00')),
   ['2026-Q3', '2026-Q2', '2026-Q1', '2025-Q4', '2025-Q3', '2025-Q2', '2025-Q1']);
+
+console.log('── Form values');
+{
+  const saved = { id: 'x', quarter: '2026-Q4', reward: 'חופשה', impact_win_1: null, highest_cash_month: 0, goal_cash_month: 20000, clients_to_sign: null,
+    current_level: 15000, effort_short: 0, effort_relations: 9, effort_proposals: 3, effort_proposals_note: 'הערה' };
+  const form = formFromRecord(saved);
+  check('saved answers are loaded, zeros included', [form.reward, form.impact_win_1, form.highest_cash_month, form.goal_cash_month, form.effort_short, form.current_level],
+    ['חופשה', '', '0', '20000', 0, 15000]);
+  check('opening and saving without edits changes no column', changedColumns(form, saved), {});
+  check('only edited columns are sent', changedColumns({ ...form, reward: 'ספר', goal_cash_month: '25000' }, saved), { reward: 'ספר', goal_cash_month: 25000 });
+  check('an answer can be cleared on purpose', changedColumns({ ...form, reward: '', goal_cash_month: '' }, saved), { reward: '', goal_cash_month: null });
+  const blank = rowFromForm(formFromRecord(null));
+  check('blank form: 19 columns, efforts at 5, numbers empty', [Object.keys(blank).length, blank.effort_short, blank.goal_cash_month, blank.reward], [19, 5, null, '']);
+}
 
 console.log('── Database rule (local Postgres, real migration)');
 let dir;
