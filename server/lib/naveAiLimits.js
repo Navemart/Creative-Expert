@@ -89,7 +89,7 @@ export async function isActiveMember(userId) {
  * Decide and record before the model call. Returns { ok: true } or { ok: false, reason, status, message }.
  * On ok, a 'reserved' ledger row exists for requestId and finalizeUsage(requestId, …) must follow.
  */
-export async function reserveUsage({ userId, requestId, agent, threadId = null }) {
+export async function reserveUsage({ userId, requestId, agent, threadId = null, reserveUsd = RESERVE_USD }) {
   const admin = isAdminUser(userId);
   const naveAi = agent === 'nave-ai';
   if (naveAi && process.env.NAVE_AI_ENABLED === 'false' && !admin) return block('disabled', 503, MESSAGES.disabled);
@@ -115,8 +115,8 @@ export async function reserveUsage({ userId, requestId, agent, threadId = null }
     // so a request is admitted only if its reservation still fits under the budget.
     const { data, error } = await sbService().rpc('nave_ai_usage_reserve', {
       p_request_id: requestId, p_user_id: userId, p_agent: agent, p_thread_id: threadId ?? null,
-      p_reserve_usd: RESERVE_USD, p_enforce: true,
-      p_user_daily: null, p_user_monthly: null, p_global_daily: Math.max(0, s.monthlyBudget - RESERVE_USD),
+      p_reserve_usd: reserveUsd, p_enforce: true,
+      p_user_daily: null, p_user_monthly: null, p_global_daily: Math.max(0, s.monthlyBudget - reserveUsd),
       p_day_start: month, p_month_start: month,
     });
     if (error) throw new Error(`nave_ai_usage_reserve: ${error.message}`);

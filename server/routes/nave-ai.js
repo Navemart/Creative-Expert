@@ -4,7 +4,9 @@ import Anthropic from '@anthropic-ai/sdk';
 import { sbService } from '../lib/supabase.js';
 import { PRICES, entryCost } from '../lib/pricing.js';
 import { buildLessonIndex, normalizeLessonTags, DOC_KINDS } from '../lib/lessonRefs.js';
-import { reserveUsage, finalizeUsage } from '../lib/naveAiLimits.js';
+import { reserveUsage, finalizeUsage, RESERVE_USD } from '../lib/naveAiLimits.js';
+import { conversationDocuments, noteMissingDocument, documentReserveUsd, AttachmentError } from '../lib/chatAttachments.js';
+import { waitUntil } from '@vercel/functions';
 import { randomUUID } from 'crypto';
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
@@ -799,12 +801,23 @@ const chatRateLimit = rateLimit({
 });
 
 // POST /api/nave-ai/chat
-router.post('/chat', chatRateLimit, async (req, res) => {
+// waitUntil: on Vercel the instance is frozen once the response is over (or the student has left the page).
+// It keeps the instance running until the answer and its cost are saved. Outside Vercel it does nothing.
+router.post('/chat', chatRateLimit, (req, res) => {
+  const work = handleChat(req, res).catch((err) => {
+    console.error('[nave-ai] chat handler failed:', err.message, err.stack);
+    if (!res.headersSent) res.status(500).json({ error: 'server' });
+    else if (!res.writableEnded) res.end();
+  });
+  waitUntil(work);
+});
+
+async function handleChat(req, res) {
   // SEC-3: get userId from verified Clerk JWT, not from request body
   const userId = await extractUserId(req);
   if (!userId) return res.status(401).json({ error: 'Unauthorized' });
 
-  const { messages, agentId, imageAttachments = [], lastUserText = '' } = req.body;
+  const { messages, agentId, imageAttachments = [], documentAttachments = [], lastUserText = '' } = req.body;
   if (!Array.isArray(messages) || !messages.length) {
     return res.status(400).json({ error: 'messages required' });
   }
@@ -825,11 +838,28 @@ router.post('/chat', chatRateLimit, async (req, res) => {
     if (!ownThread || ownThread.user_id !== userId) return res.status(403).json({ error: 'Forbidden' });
   }
 
+  // Phase 6 decision (2026-12-12): claude-sonnet-5-5 at effort low. Thinking tokens count toward
+  // max_tokens on this model, so 8192 (2048 cut long answers). NAVE_AI_MODEL / NAVE_AI_EFFORT /
+  // NAVE_AI_MAX_TOKENS override these for DEV comparisons only.
+  const MODEL = process.env.NAVE_AI_MODEL || 'claude-sonnet-5-5';
+  const EFFORT = process.env.NAVE_AI_EFFORT || 'low';
+  const MAX_TOKENS = Number(process.env.NAVE_AI_MAX_TOKENS) || 8192;
+
+  // Attached documents: unreadable, unsupported or too long → refused here, nothing sent or charged.
+  let documents;
+  try {
+    documents = await conversationDocuments(documentAttachments, messages, { anthropic, model: MODEL });
+  } catch (e) {
+    if (!(e instanceof AttachmentError)) throw e;
+    return res.status(e.status).json({ error: 'attachment', message: e.message });
+  }
+
   // Kill switch (NaveAI), active student and cost caps (naveAiLimits.js) — for every agent, before any
   // model call. On success a ledger row is reserved for this request; finalizeUsage() below settles it.
   const requestId = randomUUID();
   const ledgerAgent = agentId === NAVE_AI_AGENT_ID ? 'nave-ai' : agentId === CONTENT_CREATOR_AGENT_ID ? 'content-creator' : 'other';
-  const access = await reserveUsage({ userId, requestId, agent: ledgerAgent, threadId: req.body.threadId });
+  const access = await reserveUsage({ userId, requestId, agent: ledgerAgent, threadId: req.body.threadId,
+    reserveUsd: RESERVE_USD + documentReserveUsd(documents.tokens, MODEL) });
   if (!access.ok) {
     console.warn('[nave-ai][blocked]', { userId, agent: ledgerAgent, reason: access.reason });
     return res.status(access.status).json({ error: access.reason, message: access.message });
@@ -896,13 +926,9 @@ router.post('/chat', chatRateLimit, async (req, res) => {
   res.setHeader('Connection', 'keep-alive');
 
   // Declared outside the try below: the logging block after it reads all four.
-  // Phase 6 decision (2026-12-12): claude-sonnet-5-5 at effort low. Thinking tokens count toward
-  // max_tokens on this model, so 8192 (2048 cut long answers). NAVE_AI_MODEL / NAVE_AI_EFFORT /
-  // NAVE_AI_MAX_TOKENS override these for DEV comparisons only.
-  const MODEL = process.env.NAVE_AI_MODEL || 'claude-sonnet-5-5';
-  const EFFORT = process.env.NAVE_AI_EFFORT || 'low';
-  const MAX_TOKENS = Number(process.env.NAVE_AI_MAX_TOKENS) || 8192;
   let assistantText = '';
+  // What the student has already seen — saved when the answer is cut in the middle (timeout / API error).
+  let shownText = '';
   // Failure marker saved in ai_messages.stop_reason when the model gave none (leak/error), for the admin view.
   let outcome = null;
   // finalMsg is captured once after the stream completes and reused for both
@@ -925,10 +951,11 @@ router.post('/chat', chatRateLimit, async (req, res) => {
     // Build messages — last user message may include images and student document files
     const builtMessages = messages.map((m, idx) => {
       const isLast = idx === messages.length - 1;
+      const docBlocks = documents.byTurn.get(idx) || [];
       if (isLast && m.role === 'user') {
         const hasImages = imageAttachments.length > 0;
         const hasFiles = studentFiles.length > 0;
-        if (!hasImages && !hasFiles) return { role: m.role, content: m.content };
+        if (!hasImages && !hasFiles && !docBlocks.length) return { role: m.role, content: m.content };
 
         const content = [];
         // Student files as document blocks — structurally separate from instructions
@@ -941,6 +968,7 @@ router.post('/chat', chatRateLimit, async (req, res) => {
             });
           }
         }
+        content.push(...docBlocks);
         for (const img of imageAttachments) {
           content.push({
             type: 'image',
@@ -952,6 +980,8 @@ router.post('/chat', chatRateLimit, async (req, res) => {
         if (userText) content.push({ type: 'text', text: userText });
         return { role: 'user', content };
       }
+      if (docBlocks.length) return { role: m.role, content: [...docBlocks, { type: 'text', text: m.content }] };
+      if (m.role === 'user' && typeof m.content === 'string') return { role: m.role, content: noteMissingDocument(m.content) };
       return { role: m.role, content: m.content };
     });
 
@@ -986,6 +1016,7 @@ router.post('/chat', chatRateLimit, async (req, res) => {
         );
 
         const filter = new LeakFilter((chunk) => {
+          shownText += chunk;
           res.write(`data: ${JSON.stringify({ text: chunk })}\n\n`);
         });
 
@@ -1073,18 +1104,19 @@ router.post('/chat', chatRateLimit, async (req, res) => {
       }
     }
 
-    if (!res.writableEnded) { res.write('data: [DONE]\n\n'); res.end(); }
   } catch (err) {
     try { recordCall(stream?.currentMessage, true); } catch (_) {}
     outcome = 'error';
+    if (assistantText !== null) assistantText = shownText;
     console.error('[nave-ai] Anthropic error:', err.message, err.stack);
     if (!res.writableEnded) {
       // No error details to the browser (they can name internals); the server log has them.
       res.write(`data: ${JSON.stringify({ error: 'שגיאה בתקשורת עם ה-AI' })}\n\n`);
-      res.end();
     }
   }
 
+  // Saved BEFORE the response is closed: on Vercel, work left for after res.end() is frozen with the
+  // instance, which lost answers and left costs at the reserved estimate (production, 2026-12).
   // Token + message logging — runs for all outcomes (completed, failed, aborted, suppressed).
   // assistantText is null when suppressed (leak/refusal); '' when stream errored before finish().
   const usage = sumUsage(usageCalls);
@@ -1160,7 +1192,9 @@ router.post('/chat', chatRateLimit, async (req, res) => {
     modelCalls: usageCalls.length,
     stopReason,
   });
-});
+
+  if (!res.writableEnded) { res.write('data: [DONE]\n\n'); res.end(); }
+}
 
 // ─── Thread CRUD ─────────────────────────────────────────────
 

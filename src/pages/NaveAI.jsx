@@ -22,6 +22,12 @@ const SUGGESTIONS = [
   { Icon: Megaphone, title: 'יותר פניות איכותיות', desc: 'נאתר מה עוצר פניות ונבנה אסטרטגיה שעובדת.' },
 ];
 
+// Attachments. Keep the types in step with server/lib/chatAttachments.js.
+const DOC_TYPES = /\.(pdf|docx|txt|md|csv)$/i;
+const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
+const MAX_DOCS = 5;
+const MAX_ATTACH_BYTES = 3 * 1024 * 1024; // the host refuses request bodies over 4.5MB, and base64 adds a third
+
 // ─── API helpers ──────────────────────────────────────────────
 function authHeader(token) {
   return token ? { Authorization: `Bearer ${token}` } : {};
@@ -178,7 +184,7 @@ function ChatMessage({ msg, onCopy, onRetry }) {
             <div className="flex items-center gap-3 text-sm" style={{ color: 'rgba(255,100,100,0.8)' }}>
               <span>שגיאת רשת.</span>
               {onRetry && msg._retryText && (
-                <button onClick={() => onRetry(msg._retryText, msg._retryImages)} className="underline hover:no-underline" style={{ color: 'rgba(255,255,255,0.6)' }}>נסה שוב</button>
+                <button onClick={() => onRetry(msg._retryText, msg._retryFiles)} className="underline hover:no-underline" style={{ color: 'rgba(255,255,255,0.6)' }}>נסה שוב</button>
               )}
             </div>
           ) : (
@@ -251,6 +257,7 @@ export default function NaveAI() {
   const [messages, setMessages]               = useState([]);
   const [input, setInput]                     = useState('');
   const [attachments, setAttachments]         = useState([]);
+  const [attachError, setAttachError]         = useState('');
   const [loading, setLoading]                 = useState(false);
   const [historyOpen, setHistoryOpen]         = useState(() => window.innerWidth >= 768);
   const [search, setSearch]                   = useState('');
@@ -350,6 +357,7 @@ export default function NaveAI() {
     setMessages([]);
     setInput('');
     setAttachments([]);
+    setAttachError('');
     if (!mobile) setTimeout(() => inputRef.current?.focus(), 50);
   }
 
@@ -395,15 +403,24 @@ export default function NaveAI() {
   }
 
   // Send
-  async function sendMessage(text, imageAttachments = []) {
+  // files: read attachments ({ type: 'image' | 'document', mediaType, data, name, file }).
+  async function sendMessage(text, files = []) {
     if (loading || !noticeAccepted) return;
-    const displayContent = text || imageAttachments.map(a => `[תמונה: ${a.name}]`).join(' ');
+    const pick = (type) => files.filter(a => a.type === type).map(({ file, ...a }) => a);
+    const imageAttachments = pick('image');
+    const documentAttachments = pick('document');
+    // The history keeps the document's name only, never its content.
+    const displayContent = [
+      text || imageAttachments.map(a => `[תמונה: ${a.name}]`).join(' '),
+      ...documentAttachments.map(a => `[מסמך: ${a.name}]`),
+    ].filter(Boolean).join('\n');
     if (!displayContent) return;
 
     const userMsg = {
       role: 'user',
       content: displayContent,
       ...(imageAttachments.length ? { images: imageAttachments } : {}),
+      ...(documentAttachments.length ? { documents: documentAttachments } : {}), // kept in this page only, for follow-up questions
     };
 
     let threadId = currentId;
@@ -434,6 +451,25 @@ export default function NaveAI() {
       accumulated = text;
       setMessages(prev => { const u = [...prev]; u[u.length - 1] = { role: 'assistant', content: accumulated }; return u; });
     };
+    // Text only: the server reads role + content, and images kept in the page would swell every request.
+    // Documents attached earlier in this open chat go along (newest first, as far as the limits allow).
+    const documents = documentAttachments.map(d => ({ ...d, turn: nextMessages.length - 1 }));
+    let room = MAX_ATTACH_BYTES * 4 / 3 - files.reduce((sum, a) => sum + a.data.length, 0);
+    for (let turn = prevMessages.length - 1; turn >= 0; turn--) {
+      for (const d of prevMessages[turn].documents || []) {
+        if (documents.length >= MAX_DOCS || d.data.length > room) continue;
+        room -= d.data.length;
+        documents.push({ ...d, turn });
+      }
+    }
+    const body = JSON.stringify({
+      messages: nextMessages.map(({ role, content }) => ({ role, content })),
+      imageAttachments,
+      documentAttachments: documents,
+      lastUserText: text,
+      agentId: NAVE_AI_ID,
+      threadId,
+    });
     try {
       const token = await getToken();
       const res = await fetch('/api/nave-ai/chat', {
@@ -443,13 +479,7 @@ export default function NaveAI() {
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
         signal: ctrl.signal,
-        body: JSON.stringify({
-          messages: nextMessages,
-          imageAttachments,
-          lastUserText: text,
-          agentId: NAVE_AI_ID,
-          threadId,
-        }),
+        body,
       });
 
       if (res.status === 401) {
@@ -460,7 +490,7 @@ export default function NaveAI() {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${freshToken}` },
             signal: ctrl.signal,
-            body: JSON.stringify({ messages: nextMessages, imageAttachments, lastUserText: text, agentId: NAVE_AI_ID, threadId }),
+            body,
           }).catch(() => null);
           if (retry && retry.ok) {
             fetchOk = true;
@@ -483,6 +513,14 @@ export default function NaveAI() {
       // Blocked before the model (kill switch / usage cap) or another server error: show the server's message.
       if (!res.ok) {
         const body = await res.json().catch(() => ({}));
+        // The attachment was refused: nothing was sent. Take the message back to the composer with the reason.
+        if (files.length && (body.error === 'attachment' || res.status === 413)) {
+          setMessages(prevMessages);
+          setInput(text);
+          setAttachments(files.map(a => a.file));
+          setAttachError(body.message || 'הקבצים גדולים מדי. אפשר לצרף עד 3MB להודעה.');
+          return;
+        }
         // A constant, not `accumulated`: React runs the updater later, and `accumulated` must stay ''
         // (not a reply: nothing to save in finally).
         const notice = body.message || 'משהו השתבש. נסה שוב בעוד רגע.';
@@ -503,7 +541,7 @@ export default function NaveAI() {
     } catch (err) {
       if (err.name !== 'AbortError') {
         accumulated = '__NETWORK_ERROR__';
-        setMessages(prev => { const u = [...prev]; u[u.length - 1] = { role: 'assistant', content: accumulated, _retryText: text, _retryImages: imageAttachments }; return u; });
+        setMessages(prev => { const u = [...prev]; u[u.length - 1] = { role: 'assistant', content: accumulated, _retryText: text, _retryFiles: files }; return u; });
       }
     } finally {
       setLoading(false);
@@ -526,20 +564,27 @@ export default function NaveAI() {
     setAttachments([]);
     if (inputRef.current) { inputRef.current.style.height = 'auto'; }
 
-    const imageAttachments = [];
-    for (const file of pending) {
-      if (file.type.startsWith('image/')) {
-        const data = await new Promise((resolve, reject) => {
-          const reader = new FileReader();
-          reader.onload = e => resolve(e.target.result.split(',')[1]);
-          reader.onerror = reject;
-          reader.readAsDataURL(file);
+    setAttachError('');
+
+    let files;
+    try {
+      files = await Promise.all(pending.map(file => new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = e => resolve({
+          type: DOC_TYPES.test(file.name) ? 'document' : 'image',
+          mediaType: file.type, data: e.target.result.split(',')[1] || '', name: file.name, file,
         });
-        imageAttachments.push({ type: 'image', mediaType: file.type, data, name: file.name });
-      }
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      })));
+    } catch {
+      setInput(text);
+      setAttachments(pending);
+      setAttachError('לא הצלחתי לקרוא את הקובץ מהמכשיר. נסה לצרף אותו שוב.');
+      return;
     }
 
-    sendMessage(text, imageAttachments);
+    sendMessage(text, files);
   }
 
   function handleKeyDown(e) {
@@ -547,7 +592,23 @@ export default function NaveAI() {
   }
 
   function handleFiles(files) {
-    setAttachments(prev => [...prev, ...Array.from(files)]);
+    const added = Array.from(files);
+    if (!added.length) return;
+    const bad = added.find(f => !DOC_TYPES.test(f.name) && !IMAGE_TYPES.includes(f.type));
+    if (bad) {
+      setAttachError(`אי אפשר לצרף את "${bad.name}". אפשר לצרף PDF, Word (docx), TXT, MD, CSV או תמונה (JPG, PNG, GIF, WEBP).`);
+      return;
+    }
+    if ([...attachments, ...added].filter(f => DOC_TYPES.test(f.name)).length > MAX_DOCS) {
+      setAttachError(`אפשר לצרף עד ${MAX_DOCS} מסמכים להודעה.`);
+      return;
+    }
+    if ([...attachments, ...added].reduce((sum, f) => sum + f.size, 0) > MAX_ATTACH_BYTES) {
+      setAttachError('הקבצים גדולים מדי. אפשר לצרף עד 3MB להודעה.');
+      return;
+    }
+    setAttachError('');
+    setAttachments(prev => [...prev, ...added]);
   }
 
   function handlePaste(e) {
@@ -820,7 +881,8 @@ export default function NaveAI() {
                   onKeyDown={handleKeyDown}
                   onFiles={handleFiles}
                   onPaste={handlePaste}
-                  onRemoveAttachment={i => setAttachments(prev => prev.filter((_, idx) => idx !== i))}
+                  attachError={attachError}
+                  onRemoveAttachment={i => { setAttachError(''); setAttachments(prev => prev.filter((_, idx) => idx !== i)); }}
                 />
                 <p className="text-center mt-2.5" style={{ fontSize: 11, color: 'rgba(255,255,255,0.22)' }}>
                   Nave AI יכול לטעות. בדקו מידע חשוב.
@@ -891,7 +953,8 @@ export default function NaveAI() {
                   onKeyDown={handleKeyDown}
                   onFiles={handleFiles}
                   onPaste={handlePaste}
-                  onRemoveAttachment={i => setAttachments(prev => prev.filter((_, idx) => idx !== i))}
+                  attachError={attachError}
+                  onRemoveAttachment={i => { setAttachError(''); setAttachments(prev => prev.filter((_, idx) => idx !== i)); }}
                 />
                 <p className="text-center mt-2" style={{ fontSize: 11, color: 'rgba(255,255,255,0.22)' }}>
                   Nave AI יכול לטעות. בדקו מידע חשוב.
@@ -956,7 +1019,7 @@ export default function NaveAI() {
 }
 
 // ─── Composer component ───────────────────────────────────────
-function Composer({ inputRef, fileInputRef, input, setInput, attachments, setAttachments, loading, dragging, setDragging, onSubmit, onKeyDown, onFiles, onPaste, onRemoveAttachment }) {
+function Composer({ inputRef, fileInputRef, input, setInput, attachments, setAttachments, loading, dragging, setDragging, onSubmit, onKeyDown, onFiles, onPaste, onRemoveAttachment, attachError }) {
   const canSend = (input.trim() || attachments.length > 0) && !loading;
 
   return (
@@ -989,6 +1052,10 @@ function Composer({ inputRef, fileInputRef, input, setInput, attachments, setAtt
             </div>
           ))}
         </div>
+      )}
+
+      {attachError && (
+        <p role="alert" className="px-4 pt-3 text-xs" dir="rtl" style={{ color: 'rgba(255,100,100,0.85)' }}>{attachError}</p>
       )}
 
       {/* Row 1: textarea */}
