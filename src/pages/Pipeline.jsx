@@ -1,5 +1,6 @@
 import ModalPortal from '../components/ModalPortal.jsx';
 import { useState, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { useTrackPage } from '../hooks/useTrack.js';
 import { useUser } from '@clerk/clerk-react';
 import { useNavigate } from 'react-router-dom';
@@ -171,7 +172,7 @@ function DateCell({ value, onSave, highlight = false }) {
 
 function SelectCell({ value, options, onSave, placeholder = '— בחר —' }) {
   const [open, setOpen] = useState(false);
-  const [pos,  setPos]  = useState({ top: 0, right: 0 });
+  const [pos,  setPos]  = useState({ right: 0 });
   const triggerRef = useRef(null);
   const dropRef    = useRef(null);
   const opt = options.find(o => o.value === value);
@@ -184,8 +185,9 @@ function SelectCell({ value, options, onSave, placeholder = '— בחר —' }) 
       const spaceBelow  = window.innerHeight - r.bottom;
       const openUpward  = spaceBelow < estHeight + 12;
       setPos({
-        top:   openUpward ? r.top - estHeight - 4 : r.bottom + 4,
-        right: window.innerWidth - r.right,
+        ...(openUpward ? { bottom: window.innerHeight - r.top + 4 } : { top: r.bottom + 4 }),
+        // aligned to the cell's right edge, but never off the screen (170 = the list's minWidth)
+        right: Math.max(8, Math.min(document.documentElement.clientWidth - r.right, document.documentElement.clientWidth - 170 - 8)),
       });
     }
     setOpen(o => !o);
@@ -199,8 +201,16 @@ function SelectCell({ value, options, onSave, placeholder = '— בחר —' }) 
         triggerRef.current && !triggerRef.current.contains(e.target)
       ) setOpen(false);
     };
+    // The list is fixed to the screen, so it must not stay behind when the page or the table scrolls.
+    const close = () => setOpen(false);
     document.addEventListener('mousedown', h);
-    return () => document.removeEventListener('mousedown', h);
+    window.addEventListener('scroll', close, true);
+    window.addEventListener('resize', close);
+    return () => {
+      document.removeEventListener('mousedown', h);
+      window.removeEventListener('scroll', close, true);
+      window.removeEventListener('resize', close);
+    };
   }, [open]);
 
   return (
@@ -212,10 +222,12 @@ function SelectCell({ value, options, onSave, placeholder = '— בחר —' }) 
           : { color: 'rgba(255,255,255,0.25)', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 'var(--radius)' }}>
         {value || placeholder}
       </div>
-      {open && (
-        <div ref={dropRef}
+      {/* On <body>: the page entry animation (.page-root > *) leaves a transform, which would make
+          position: fixed relative to the content area instead of the screen. */}
+      {open && createPortal(
+        <div ref={dropRef} dir="rtl"
           style={{
-            position: 'fixed', top: pos.top, right: pos.right,
+            position: 'fixed', ...pos,
             zIndex: 9999, minWidth: 170,
             background: 'rgb(var(--bg-elevated))',
             border: '1px solid rgba(255,255,255,0.14)',
@@ -239,7 +251,8 @@ function SelectCell({ value, options, onSave, placeholder = '— בחר —' }) 
               {value === o.value && <span className="mr-auto" style={{ color: o.color }}>✓</span>}
             </button>
           ))}
-        </div>
+        </div>,
+        document.body
       )}
     </>
   );
@@ -1220,7 +1233,8 @@ export default function Pipeline() {
 
       {/* ── Floating action bar ── */}
       {selected.size > 0 && (
-        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 px-5 py-3 shadow-2xl"
+        <ModalPortal>
+        <div dir="rtl" className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 px-5 py-3 shadow-2xl"
           style={{ borderRadius: 'var(--radius)', background:'rgba(19,21,42,0.97)', border:'1px solid rgba(245,193,24,0.3)', backdropFilter:'blur(12px)', boxShadow:'0 8px 32px rgba(0,0,0,0.5), 0 0 0 1px rgba(245,193,24,0.15)' }}>
           <span className="text-sm font-semibold" style={{ color:'#F5C118' }}>
             {selected.size} נבחרו
@@ -1236,6 +1250,7 @@ export default function Pipeline() {
             <Trash2 size={14} /> מחק {selected.size}
           </button>
         </div>
+        </ModalPortal>
       )}
 
     </div>
