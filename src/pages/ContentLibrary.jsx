@@ -496,14 +496,14 @@ function AddLevelModal({ onClose, onSave }) {
 
   return (
     <ModalPortal>
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4"
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 m-sheet"
       style={{ background: 'rgba(0,0,0,0.65)' }}
       onClick={e => e.target === e.currentTarget && onClose()}>
-      <div className="w-full max-w-md p-6 space-y-4" dir="rtl"
+      <div className="w-full max-w-md p-6 space-y-4 m-box" dir="rtl"
         style={{ borderRadius: 'var(--radius)', background: 'rgb(var(--bg-surface))', border: '1px solid rgba(255,255,255,0.12)' }}>
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between m-head">
           <h2 className="text-lg font-bold text-white">הוסף שלב חדש</h2>
-          <button onClick={onClose} style={{ color: 'rgba(255,255,255,0.4)', fontSize: 18, lineHeight: 1 }}>✕</button>
+          <button onClick={onClose} aria-label="סגירה" className="m-close" style={{ color: 'rgba(255,255,255,0.4)', fontSize: 18, lineHeight: 1 }}>✕</button>
         </div>
         <div>
           <label className="text-xs block mb-1" style={{ color: 'rgba(255,255,255,0.4)' }}>שם השלב *</label>

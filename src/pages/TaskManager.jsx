@@ -1017,9 +1017,9 @@ function EmptyState({ text }) {
 
 function Modal({ onClose, children }) {
   return (
-    <div style={{ position:'fixed', inset:0, background:'rgba(0,0,0,0.65)', display:'flex', alignItems:'center', justifyContent:'center', zIndex:1000 }}
+    <div className="m-sheet" style={{ position:'fixed', inset:0, background:'rgba(0,0,0,0.65)', display:'flex', alignItems:'center', justifyContent:'center', zIndex:1000 }}
       onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
-      <div dir="rtl" style={{ background:'rgb(var(--bg-surface))', borderRadius:8, padding:24, width:340, border:'1px solid rgba(255,255,255,0.1)', maxHeight:'80vh', overflowY:'auto' }}>
+      <div dir="rtl" className="m-box" style={{ background:'rgb(var(--bg-surface))', borderRadius:8, padding:24, width:340, border:'1px solid rgba(255,255,255,0.1)', maxHeight:'80vh', overflowY:'auto' }}>
         {children}
       </div>
     </div>
@@ -1043,9 +1043,9 @@ function TaskModal({ data, isEdit, preSlot, onChange, onSave, onClose }) {
 
   return (
     <Modal onClose={onClose}>
-      <div style={{ display:'flex', justifyContent:'space-between', marginBottom:18 }}>
+      <div className="m-head" style={{ display:'flex', justifyContent:'space-between', marginBottom:18 }}>
         <span style={{ fontWeight:700, fontSize:'1rem' }}>{isEdit ? 'עריכת משימה' : preSlot ? `משימה ב-${preSlot}` : 'משימה חדשה'}</span>
-        <button onClick={onClose} style={{ background:'none', border:'none', color:'rgba(255,255,255,0.5)', cursor:'pointer', fontSize:'1.125rem', padding:0 }}>×</button>
+        <button onClick={onClose} aria-label="סגירה" className="m-close" style={{ background:'none', border:'none', color:'rgba(255,255,255,0.5)', cursor:'pointer', fontSize:'1.125rem', padding:0 }}>×</button>
       </div>
 
       <label style={S.label}>כותרת</label>

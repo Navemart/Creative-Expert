@@ -93,12 +93,12 @@ function Modal({ title, onClose, onSave, saveLabel = 'שמור', children }) {
   return (
     <div
       onClick={e => { if (e.target === e.currentTarget) onClose(); }}
-      style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.65)', zIndex: 300, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}
+      className="m-sheet" style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.65)', zIndex: 300, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}
     >
-      <div style={{ background: C.surface, border: `1px solid ${C.border2}`, borderRadius: 20, padding: 28, width: '100%', maxWidth: 500, maxHeight: '90vh', overflowY: 'auto' }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 22 }}>
+      <div className="m-box" style={{ background: C.surface, border: `1px solid ${C.border2}`, borderRadius: 20, padding: 28, width: '100%', maxWidth: 500, maxHeight: '90vh', overflowY: 'auto' }}>
+        <div className="m-head" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 22 }}>
           <div style={{ fontSize: '1rem', fontWeight: 700, color: 'white' }}>{title}</div>
-          <button onClick={onClose} style={{ background: 'transparent', border: 'none', cursor: 'pointer', color: C.muted, display: 'flex' }}>
+          <button onClick={onClose} aria-label="סגירה" className="m-close" style={{ background: 'transparent', border: 'none', cursor: 'pointer', color: C.muted, display: 'flex' }}>
             <X size={18} />
           </button>
         </div>
@@ -257,14 +257,14 @@ function WfTemplateEditor({ template, onSave, onClose }) {
   return (
     <div
       onClick={e => { if (e.target === e.currentTarget) onClose(); }}
-      style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.72)', zIndex: 400, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}
+      className="m-sheet" style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.72)', zIndex: 400, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}
     >
-      <div style={{ background: C.surface, border: `1px solid ${C.border2}`, borderRadius: 20, padding: 28, width: '100%', maxWidth: 460 }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20 }}>
+      <div className="m-box" style={{ background: C.surface, border: `1px solid ${C.border2}`, borderRadius: 20, padding: 28, width: '100%', maxWidth: 460 }}>
+        <div className="m-head" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20 }}>
           <div style={{ fontSize: '1rem', fontWeight: 700, color: 'white' }}>
             {template ? 'עריכת תבנית' : 'תבנית חדשה'}
           </div>
-          <button onClick={onClose} style={{ background: 'transparent', border: 'none', cursor: 'pointer', color: C.muted }}><X size={18} /></button>
+          <button onClick={onClose} aria-label="סגירה" className="m-close" style={{ background: 'transparent', border: 'none', cursor: 'pointer', color: C.muted }}><X size={18} /></button>
         </div>
 
         <div style={{ marginBottom: 14 }}>
@@ -614,7 +614,7 @@ export default function ClientsProjects() {
           <Field label="שם לקוח *">
             <input style={inputStyle} value={clientForm.name} onChange={e => setClientForm(f => ({ ...f, name: e.target.value }))} placeholder="שם הלקוח" />
           </Field>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+          <div className="m-col" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
             <Field label="אימייל">
               <input style={inputStyle} type="email" value={clientForm.email} onChange={e => setClientForm(f => ({ ...f, email: e.target.value }))} placeholder="email@example.com" />
             </Field>
@@ -661,7 +661,7 @@ export default function ClientsProjects() {
               ))}
             </div>
           </Field>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+          <div className="m-col" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
             <Field label="ערך הפרויקט ₪">
               <input style={inputStyle} type="number" min="0" value={projectForm.total_amount} onChange={e => setProjectForm(f => ({ ...f, total_amount: e.target.value }))} placeholder="0" />
             </Field>

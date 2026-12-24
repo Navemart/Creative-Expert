@@ -69,12 +69,12 @@ function ToolModal({ initial, onSave, onClose }) {
   const inputCls   = 'w-full px-3 py-2.5 text-base outline-none text-white';
   return (
     <ModalPortal>
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.75)' }}>
-      <div className="w-full max-w-md p-6 space-y-5" style={{ background: S.surface, border: S.border, borderRadius: S.radius }}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 m-sheet" style={{ background: 'rgba(0,0,0,0.75)' }}>
+      <div className="w-full max-w-md p-6 space-y-5 m-box" style={{ background: S.surface, border: S.border, borderRadius: S.radius }}>
 
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between m-head">
           <h3 className="text-base" style={{ fontWeight: 600, color: 'white' }}>{initial ? 'עריכת כלי' : 'כלי חדש'}</h3>
-          <button onClick={onClose} className="ibtn ibtn-sm" style={{ color: S.muted }}>
+          <button onClick={onClose} aria-label="סגירה" className="ibtn ibtn-sm m-close" style={{ color: S.muted }}>
             <X size={18} />
           </button>
         </div>
