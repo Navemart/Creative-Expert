@@ -371,7 +371,6 @@ function NotificationPanel({ upcoming, overdue, onDismiss, npsAlerts, dismissNps
 const TOOLS_DEFAULT = [
   { id:1, label:'מחשבון תמחור', icon:'🧮', href:'/pricing-calculator', internal:true,  enabled:true },
   { id:2, label:'ספריית תכנים', icon:'📚', href:'/content-library',    internal:true,  enabled:true },
-  { id:3, label:'AI ScaleKit',  icon:'🤖', href:'/ai-scalekit',        internal:true,  enabled:true },
   { id:4, label:'תמלול ריילס', icon:'🎙️', href:'/transcriptions',     internal:true,  enabled:true },
 ];
 const TOOLS_KEY = 'header_tools_config';

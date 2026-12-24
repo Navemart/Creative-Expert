@@ -11,7 +11,6 @@ const Members = lazy(() => import('./pages/Members.jsx'));
 const MemberDetail = lazy(() => import('./pages/MemberDetail.jsx'));
 const Pipeline = lazy(() => import('./pages/Pipeline.jsx'));
 const Analytics = lazy(() => import('./pages/Analytics.jsx'));
-const Agents = lazy(() => import('./pages/Agents.jsx'));
 const Settings = lazy(() => import('./pages/Settings.jsx'));
 const AdminStudents = lazy(() => import('./pages/AdminStudents.jsx'));
 const PricingCalculator = lazy(() => import('./pages/PricingCalculator.jsx'));
@@ -113,7 +112,7 @@ export default function App() {
             <Route path="training/:moduleKey/posi" element={<LibraryGate><POSIQuestionnaire /></LibraryGate>} />
             <Route path="training/:moduleKey/posi-editor" element={<LibraryGate><POSIAdminEditor /></LibraryGate>} />
             <Route path="training/:moduleKey/:lessonId" element={<LibraryGate><TrainingLesson /></LibraryGate>} />
-            <Route path="agents"          element={<Agents />} />
+            <Route path="agents"          element={<Navigate to="/skills" replace />} />
             <Route path="nave-ai"         element={<NaveAI />} />
             <Route path="calculator"      element={<PricingCalculator />} />
             <Route path="transcriptions"  element={<Transcriptions />} />
