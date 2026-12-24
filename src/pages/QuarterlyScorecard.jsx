@@ -134,22 +134,21 @@ function NumberPad({ value, onChange, color }) {
 }
 
 // ── Wizard modal ──────────────────────────────────────────────
-function WizardModal({ onClose, onSaved, userId, records }) {
+function WizardModal({ onClose, onSaved, userId, records, drafts, setDrafts }) {
   const [step, setStep] = useState(0);
   // Computed when the wizard opens, so a tab left open across an opening date shows the new quarter.
   const [quarterOptions] = useState(() => openQuarters());
   const [quarter, setQuarter] = useState(quarterOptions[0]);
-  // Unsaved answers: one draft per saved scorecard, and one shared by the quarters not filled in yet.
-  // Moving between quarters therefore never drops what was typed or mixes it into another scorecard.
-  const [drafts, setDrafts] = useState({});
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState(null);
 
   const existing = records.find(r => r.quarter === quarter) ?? null;
-  const draftKey = existing ? existing.id : 'new';
-  const form     = drafts[draftKey] ?? formFromRecord(existing);
+  // Each quarter has its own draft. The record id is part of the key, so answers typed for an unsaved
+  // quarter are never laid over a scorecard that was saved for it elsewhere in the meantime.
+  const draftKey = `${quarter}:${existing?.id ?? 'new'}`;
+  const form     = { ...formFromRecord(existing), ...drafts[draftKey] };
 
-  const set = (key, val) => setDrafts(d => ({ ...d, [draftKey]: { ...(d[draftKey] ?? formFromRecord(existing)), [key]: val } }));
+  const set = (key, val) => setDrafts(d => ({ ...d, [draftKey]: { ...d[draftKey], [key]: val } }));
   const months = nextQuarterMonths(quarter);
 
   async function submit() {
@@ -158,6 +157,7 @@ function WizardModal({ onClose, onSaved, userId, records }) {
     const failure = existing ? await updateExisting() : await insertNew();
     setSaving(false);
     if (failure) { setErr(failure); return; }
+    setDrafts(({ [draftKey]: _saved, ...rest }) => rest);
     onSaved();
     onClose();
   }
@@ -605,6 +605,8 @@ export default function QuarterlyScorecard() {
   const [detailRec,  setDetailRec]  = useState(null);
   const [opening,    setOpening]    = useState(false);
   const [loadErr,    setLoadErr]    = useState(false);
+  // Unsaved answers per quarter, only the edited fields. Kept here so closing the wizard does not lose them.
+  const [drafts,     setDrafts]     = useState({});
 
   async function load() {
     if (!userId) return false;
@@ -759,6 +761,8 @@ export default function QuarterlyScorecard() {
         <WizardModal
           userId={userId}
           records={records}
+          drafts={drafts}
+          setDrafts={setDrafts}
           onClose={() => setShowModal(false)}
           onSaved={load}
         />

@@ -3,6 +3,7 @@
 import '../lib/env.js';
 import { writeFileSync } from 'fs';
 import { getStudentContext, renderStudentContext } from '../routes/nave-ai.js';
+import { sbService } from '../lib/supabase.js';
 
 const results = [];
 const check = (name, ok, detail = '') => { results.push({ name, ok: !!ok, detail }); console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? ` — ${detail}` : ''}`); };
@@ -128,7 +129,10 @@ const users = await fetch('https://api.clerk.com/v1/users?email_address=' + enco
 if (!users?.[0]?.id) check('real DEV context', false, 'test user not found (NOT_TESTED)');
 else {
   const { ctx } = await getStudentContext(users[0].id, { now: NOW });
-  check('real: today, profile date and report freshness present', ctx.includes('היום: 2026-12-12') && ctx.includes('עודכן 2026-12-09') && ctx.includes('דיווח חודשי: אחרון לחודש 2026-11'));
+  // The date the profile row really holds: the test user is re-created from time to time.
+  const { data: row } = await sbService().from('student_profiles').select('updated_at').eq('user_id', users[0].id).single();
+  const updated = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem' }).format(new Date(row.updated_at));
+  check('real: today, profile date and report freshness present', ctx.includes('היום: 2026-12-12') && ctx.includes(`עודכן ${updated}`) && ctx.includes('דיווח חודשי: אחרון לחודש 2026-11'));
   check('real: chronological table and computed trends', ctx.includes('| מדד | 2026-09 | 2026-10 | 2026-11 |') && ctx.includes('2026-10: +26%, 2026-11: +23%') && ctx.includes('הכנסה 2026-09→2026-11: +56%'));
   check('real: empty offer not shown', !ctx.includes('שירות 1'));
   check('real: missing goals stated', ctx.includes('חסר במערכת: חזון, יעד הכנסה'));
