@@ -1,0 +1,124 @@
+/* מחשבון הרווח האמיתי: כל הכללים תחומים ל-.pc-calc, כדי שלא ישפיעו על שאר המערכת */
+.pc-calc .del-btn-r{width:26px;height:26px;border-radius:8px;border:1px solid rgba(239,79,64,0.35);background:rgba(239,79,64,0.08);color:#EF4F40;cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center;transition:all 0.15s;line-height:1;padding:0;font-family:inherit;}
+.pc-calc .del-btn-r:hover{background:rgba(239,79,64,0.2);border-color:#EF4F40;}
+.pc-calc .add-row-r{display:flex;align-items:center;gap:8px;margin-top:14px;padding:8px 14px;border-radius:8px;border:1px dashed rgba(253,211,36,0.5);background:transparent;color:#FDD324;font-size:16px;cursor:pointer;font-family:inherit;transition:all 0.15s;width:100%;}
+.pc-calc .add-row-r:hover{border-color:#FDD324;background:rgba(253,211,36,0.06);}
+.pc-calc .rec-slider{-webkit-appearance:none;appearance:none;width:100%;height:5px;border-radius:4px;outline:none;cursor:pointer;}
+.pc-calc .rec-slider::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:20px;height:20px;border-radius:50%;cursor:pointer;border:2.5px solid rgb(28,29,46);box-shadow:0 0 0 2.5px currentColor;transition:transform 0.15s;}
+.pc-calc .rec-slider::-webkit-slider-thumb:hover{transform:scale(1.15);}
+.pc-calc .rec-slider::-moz-range-thumb{width:20px;height:20px;border-radius:50%;cursor:pointer;border:2.5px solid rgb(28,29,46);}
+.pc-calc .pill-btn-r{flex:1;padding:10px 14px;border-radius:8px;border:1px solid rgba(255,255,255,0.22);background:rgb(38,40,60);color:#B4B5C6;font-size:16px;font-weight:600;cursor:pointer;font-family:inherit;transition:all 0.15s;text-align:center;}
+.pc-calc .pill-btn-r:hover{border-color:#FDD324;color:#FDD324;background:rgba(253,211,36,0.05);}
+.pc-calc .pill-btn-r.active{background:rgba(253,211,36,0.12);border-color:#FDD324;color:#FDD324;}
+.pc-calc .temp-btn-r{display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 10px;border-radius:8px;border:1px solid rgba(255,255,255,0.22);background:rgb(38,40,60);cursor:pointer;font-family:inherit;text-align:center;transition:all 0.15s;width:100%;}
+.pc-calc .temp-btn-r:hover{background:rgba(255,255,255,0.05);transform:translateY(-2px);}
+.pc-calc .cr-halves{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;}
+.pc-calc .cr-sliders{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:20px;}
+.pc-calc .cr-client{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:4px;}
+.pc-calc .cr-budget{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+.pc-calc .cr-pills{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-top:18px;}
+.pc-calc .cr-banner{display:flex;align-items:center;justify-content:space-between;gap:40px;padding:32px 40px;}
+@container(max-width: 859px){
+  .pc-calc .cr-halves{grid-template-columns:minmax(0,1fr);}
+  .pc-calc .cr-sliders{grid-template-columns:1fr;}
+  .pc-calc .cr-client{grid-template-columns:repeat(2,1fr);}
+  .pc-calc .cr-budget{grid-template-columns:1fr;}
+  .pc-calc .cr-pills{grid-template-columns:repeat(4,1fr);}
+  .pc-calc .cr-banner{flex-direction:column;align-items:flex-start;padding:20px 24px;gap:16px;}
+}
+@container(max-width: 599px){
+  .pc-calc .cr-pills{grid-template-columns:repeat(3,1fr);}
+  .pc-calc .cr-banner-price{font-size:40px!important;}
+}
+@container(max-width: 368px){.pc-calc .cr-pills{grid-template-columns:repeat(2,1fr);}}
+.pc-calc { position: relative; }
+.pc-calc .pc-calc-in { position: relative; z-index: 1; }
+@media (min-width: 1500px) { .pc-calc .pc-calc-in, .pc-calc .pc-calc-bar { zoom: 1.1; } }
+@container (max-width: 599px) {
+  .pc-calc .pc-rec { flex-direction: column; align-items: stretch !important; gap: 16px !important; }
+  .pc-calc .pc-sum { flex-direction: column; align-items: flex-start !important; gap: 10px !important; }
+}
+/* two cards side by side only where the roles table fits */
+/* the ? buttons: a bigger touch area than the circle itself */
+.pc-calc .pc-tip-btn { position: relative; background: transparent; border: 1px solid rgba(253,211,36,0.55); transition: border-color 160ms, background 160ms; }
+.pc-calc .pc-tip-btn:hover, .pc-calc .pc-tip-btn[aria-expanded="true"] { border-color: #FDD324; background: rgba(253,211,36,0.10); }
+.pc-calc .pc-tip-btn::after { content: ""; position: absolute; inset: -11px; }
+/* final price card on phones: small profit and percent on the right, the price on the left */
+@container (max-width: 599px) {
+  .pc-calc .cr-banner { flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 16px; }
+  .pc-calc .cr-banner-side { flex-direction: column; gap: 10px !important; flex: none; }
+  .pc-calc .cr-banner-k { font-size: 0.875rem !important; margin-bottom: 1px !important; }
+  .pc-calc .cr-banner-v { font-size: 1.1875rem !important; line-height: 1.2; white-space: nowrap; }
+  .pc-calc .cr-banner-t { font-size: 0.9375rem !important; white-space: nowrap; }
+  .pc-calc .cr-banner-price { font-size: clamp(1.75rem, 9.6vw, 2.5rem) !important; white-space: nowrap; }
+}
+/* bottom price bar: a card docked to the edge. Its colour also fills the area around iPhone Safari's address bar */
+.pc-calc .pc-bar { position: fixed; inset: auto 0 0 0; z-index: 50; background: rgb(44,46,67); border-top: 1px solid rgba(255,255,255,0.10); border-radius: 18px 18px 0 0; box-shadow: 0 -12px 32px rgba(0,0,0,0.35); transform: translateY(110%); visibility: hidden; transition: transform 350ms cubic-bezier(0.22,1,0.36,1), visibility 0s 350ms; }
+.pc-calc .pc-bar.show { transform: none; visibility: visible; transition: transform 350ms cubic-bezier(0.22,1,0.36,1); }
+.pc-calc .pc-bar-in { max-width: 1100px; margin: 0 auto; padding: 14px 40px; display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+.pc-calc .pc-chips { display: flex; align-items: center; gap: 36px; }
+.pc-calc .pc-bar-k { font-size: 0.9375rem; line-height: 1.3; color: #B4B5C6; white-space: nowrap; }
+.pc-calc .pc-bar-v { margin-top: 2px; font-size: 1.375rem; font-weight: 600; line-height: 1.2; color: #fff; white-space: nowrap; }
+.pc-calc .pc-bar-price { margin-top: 2px; font-size: 2.125rem; font-weight: 600; line-height: 1.1; color: #FDD324; white-space: nowrap; }
+.pc-calc .pc-bar-wait { margin-top: 2px; font-size: 1.125rem; font-weight: 600; line-height: 1.45; color: #fff; white-space: nowrap; }
+.pc-calc .pc-bar-price, .pc-calc .cr-banner-price { font-variant-numeric: normal; }
+@container (max-width: 720px) {
+  .pc-calc .pc-bar-in { padding: 12px 24px; }
+  .pc-calc .pc-chips > :not(:last-child) { display: none; }
+  .pc-calc .pc-bar-k { font-size: 0.875rem; }
+  .pc-calc .pc-bar-v { font-size: 1.1875rem; }
+  .pc-calc .pc-bar-price { font-size: 1.75rem; }
+}
+/* number fields in the two cost tables: they fill their column, so there is no dead space around them */
+.pc-calc .pc-only-phone { display: none; }
+.pc-calc .pc-work .pc-num-in, .pc-calc .pc-exp .pc-num-in { display: flex !important; width: 100%; height: 44px; padding: 0 12px !important; cursor: text; transition: border-color 160ms, box-shadow 160ms; }
+.pc-calc .pc-work .pc-num-in input, .pc-calc .pc-exp .pc-num-in input { flex: 1; width: 100% !important; min-width: 0; height: 100%; font-weight: 600; }
+.pc-calc .pc-name-in { width: 100%; min-width: 0; height: 44px; padding: 0 12px; font-size: 1rem; color: rgba(255,255,255,0.92); background: rgb(38,40,60); border: 1px solid rgba(255,255,255,0.22); border-radius: 8px; outline: none; transition: border-color 160ms, box-shadow 160ms; }
+.pc-calc .pc-name-in::placeholder { color: rgba(180,181,198,0.7); }
+.pc-calc .pc-work .pc-num-in:focus-within, .pc-calc .pc-exp .pc-num-in:focus-within, .pc-calc .pc-name-in:focus { border-color: #FDD324 !important; box-shadow: 0 0 0 3px rgba(253,211,36,0.15); }
+.pc-calc .pc-work input, .pc-calc .pc-exp input { scroll-margin-block: 90px 130px; }
+@container (min-width: 600px) {
+  .pc-calc .pc-work th:nth-child(2) { width: 21%; }
+  .pc-calc .pc-work th:nth-child(3) { width: 26%; }
+  .pc-calc .pc-work td:nth-child(4) { white-space: nowrap; }
+  .pc-calc .pc-exp th:nth-child(2) { width: 40%; }
+}
+@media (max-width: 600px){
+  .pc-calc input { font-size: 16px !important; }
+  .pc-calc .pc-calc-in { padding-inline: 16px !important; }}
+@container (max-width: 599px) { /* below 16px iOS zooms the page on focus */
+  /* each role becomes two lines (name and total, then two big fields: hours, rate) */
+  .pc-calc .pc-work, .pc-calc .pc-work tbody, .pc-calc .pc-work tfoot { display: block; }
+  .pc-calc .pc-work thead { display: none; }
+  .pc-calc .pc-work tr { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; align-items: center; border-bottom: 1px solid rgba(255,255,255,0.14); padding: 18px 0; }
+  .pc-calc .pc-work td { border: 0 !important; padding: 0 !important; }
+  .pc-calc .pc-work tbody td:nth-child(1) { grid-area: 1 / 1; }
+  .pc-calc .pc-work tbody td:nth-child(1) > div { padding: 0 !important; }
+  .pc-calc .pc-work tbody td:nth-child(4) { grid-area: 1 / 2; justify-self: end; font-size: 1.125rem !important; white-space: nowrap; }
+  .pc-calc .pc-work tbody td:nth-child(5) { display: none; }
+  .pc-calc .pc-work .pc-extra td:nth-child(5) { display: block; grid-area: 1 / 2; justify-self: end; }
+  .pc-calc .pc-work .pc-extra td:nth-child(4) { grid-area: 2 / 2; display: none; }
+  .pc-calc .pc-work .pc-extra:has(.pc-num-in input:not(:placeholder-shown)) td:nth-child(4) { display: block; grid-area: 3 / 1 / 4 / 3; }
+  .pc-calc .pc-work .pc-extra td:nth-child(1) { grid-column: 1 / 3; margin-inline-end: 44px; }
+  .pc-calc .pc-work tbody td:nth-child(2)::before, .pc-calc .pc-work tbody td:nth-child(3)::before { content: attr(data-l); display: block; margin-bottom: 6px; font-size: 0.9375rem; color: #B4B5C6; text-align: right; }
+  .pc-calc .pc-work tfoot tr { border-bottom: 0; display: flex; justify-content: space-between; }
+  .pc-calc .pc-work tfoot td:nth-child(3), .pc-calc .pc-work tfoot td:last-child { display: none; }
+  .pc-calc .pc-only-phone { display: inline; }
+  .pc-calc .pc-work .pc-num-in, .pc-calc .pc-exp .pc-num-in, .pc-calc .pc-name-in { height: 54px; }
+  .pc-calc .pc-work .pc-num-in input, .pc-calc .pc-exp .pc-num-in input { font-size: 1.25rem !important; }
+  .pc-calc .pc-exp th:nth-child(2) { width: 46%; }
+  .pc-calc .pc-exp th:nth-child(3), .pc-calc .pc-exp td:nth-child(3) { width: 34px; padding-inline: 6px 0 !important; }
+}
+
+/* in the system's page: its own font, padding and background; the layout follows the width of the content area (container queries), not of the screen, because the sidebar opens and closes */
+.pc-calc .pc-calc-in, .pc-calc .pc-bar { container-type: inline-size; }
+.pc-calc { color: #fff; text-align: right; }
+.pc-calc .pc-name-in { border-color: rgba(255,255,255,0.22) !important; }
+.pc-calc .pc-num-in input:focus { box-shadow: none; }
+.pc-calc button:not(:disabled):hover { transform: none; }
+/* the bar sits inside the page's content area (it never covers the sidebar) and cancels the page's own padding */
+.pc-calc .pc-bar { position: sticky; inset: auto; bottom: -16px; transform: none; margin: 0 -12px -16px; }
+@media (min-width: 640px) { .pc-calc .pc-bar { bottom: -24px; margin: 0 -20px -24px; } }
+@media (min-width: 1024px) { .pc-calc .pc-bar { margin-inline: -32px; } }
+@media (max-width: 600px) { .pc-calc .pc-calc-in { padding-inline: 4px !important; } }
+@container (max-width: 959px) { .pc-calc .cr-halves { grid-template-columns: minmax(0, 1fr); } }

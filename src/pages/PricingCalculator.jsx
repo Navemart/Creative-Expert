@@ -1,45 +1,57 @@
+// מחשבון הרווח האמיתי™: גרסת המערכת. ההצעות נשמרות על המשתמש (src/lib/calculatorQuotes.js).
 import { useState, useMemo, useRef, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
+import { useUser } from '@clerk/clerk-react';
+import { listQuotes, insertQuote, updateQuote, removeQuote, legacyQuotes, moveLegacyQuotes } from '../lib/calculatorQuotes.js';
+import './PricingCalculator.css';
 
-// ─── Constants ────────────────────────────────────────────────────────────────
+// ─── Design tokens ─────────────────────────────────────────────────────────────
+const C = {
+  accent:   '#FDD324',
+  green:    '#63CC59',
+  purple:   '#6366f1',
+  red:      '#EF4F40',
+  muted:    '#B4B5C6',
+  surface:  'rgb(44,46,67)',
+  elevated: 'rgb(38,40,60)',
+  chrome:   'rgb(28,29,46)',
+  border:   'rgba(255,255,255,0.10)',
+  border2:  'rgba(255,255,255,0.22)',
+};
+
 const PERCENTS = ['עלות', 20, 30, 40, 50, 60, 70, 80, 90, 100, 150, 200];
 
-const C = {
-  accent:  '#FDD324',
-  green:   'var(--st-good)',
-  purple:  'var(--blue)',
-  red:     'var(--st-bad)',
-  muted:   'var(--gray)',
-  surface: 'rgb(var(--bg-surface))',
-  elevated:'rgb(var(--bg-elevated))',
-  border:  'var(--line)',
-  border2: 'var(--line-strong)',
-};
-
 const STAR_COLORS = {
-  red:    { background: 'rgba(239,79,64,0.12)', borderColor: 'rgba(239,79,64,0.5)', color: 'var(--st-bad)' },
+  red:    { background: 'rgba(239,79,64,0.12)', borderColor: 'rgba(239,79,64,0.5)',   color: '#EF4F40' },
   yellow: { background: 'rgba(253,211,36,0.12)', borderColor: 'rgba(253,211,36,0.5)', color: '#FDD324' },
-  green:  { background: 'rgba(99,204,89,0.12)', borderColor: 'rgba(99,204,89,0.5)', color: 'var(--st-good)' },
+  green:  { background: 'rgba(99,204,89,0.12)',  borderColor: 'rgba(99,204,89,0.5)',  color: '#63CC59' },
 };
 
-const Q_COLOR = {
-  1:      v => v <= 3 ? 'red' : v <= 7 ? 'yellow' : 'green',
-  2:      v => v <= 3 ? 'red' : v <= 7 ? 'yellow' : 'green',
-  demand: v => v <= 3 ? 'red' : v <= 7 ? 'yellow' : 'green',
-  busy:   v => v <= 3 ? 'green' : v <= 7 ? 'yellow' : 'red',
-};
+const demandColor = (v) => v <= 3 ? 'red' : v <= 7 ? 'yellow' : 'green';
 
-// ─── Helpers ──────────────────────────────────────────────────────────────────
 let _uid = 0;
 const uid = () => ++_uid;
+function fmt(n) { return '₪' + Math.round(n).toLocaleString('he-IL'); }
+function n(v) { return parseFloat(String(v)) || 0; }
 
-function fmt(n)      { return '₪' + Math.round(n).toLocaleString('he-IL'); }
-function fmtShort(n) { return n >= 1000 ? '₪' + (n / 1000).toFixed(1) + 'K' : '₪' + Math.round(n); }
-function n(v)        { return parseFloat(v) || 0; }
+// Fills in whatever a quote is missing (quotes from the previous calculator have fewer fields)
+// and gives rows new ids, so rows added later never share an id with a saved one.
+function fromSaved(raw) {
+  const d = raw || {};
+  const rows = (list, fallback) => (Array.isArray(list) && list.length ? list.map((x) => ({ ...x, id: uid() })) : fallback());
+  return {
+    workRows: rows(d.workRows, defaultWorkRows), expRows: rows(d.expRows, defaultExpRows), selectedPct: d.selectedPct ?? null,
+    qVals: { 1:0, 2:0, demand:0, busy:0, ...(d.qVals || {}) }, clientType: d.clientType || null,
+    budgetMode: d.budgetMode || 'no', quotedRangeMode: d.quotedRangeMode || 'no',
+    budgetAmount: d.budgetAmount || '', rangeMin: d.rangeMin || '', rangeMax: d.rangeMax || '',
+    feMonthlyHours: d.feMonthlyHours || '160', feRows: rows(d.feRows, defaultFeRows),
+  };
+}
 
 function defaultWorkRows() {
   return [
-    { id: uid(), name: 'העבודה שלי',   rate: '', hours: '', fixed: true,  tip: 'myWork' },
+    { id: uid(), name: 'מבצע הפרויקט', rate: '', hours: '', fixed: true,  tip: 'myWork' },
     { id: uid(), name: 'מנהל פרויקט', rate: '', hours: '', fixed: true,  tip: 'pm' },
     { id: uid(), name: '',              rate: '', hours: '', fixed: false, tip: null },
   ];
@@ -53,826 +65,572 @@ function defaultExpRows() {
 }
 function defaultFeRows() {
   return [
-    { id: uid(), name: 'מיסים',           amount: '' },
-    { id: uid(), name: 'Adobe / Figma',    amount: '' },
-    { id: uid(), name: 'מחשב / ציוד',     amount: '' },
-    { id: uid(), name: 'משרד / שכירות',   amount: '' },
-    { id: uid(), name: 'הוצאה נוספת',     amount: '' },
+    { id: uid(), name: 'מיסים',          amount: '' },
+    { id: uid(), name: 'Adobe / Figma',   amount: '' },
+    { id: uid(), name: 'מחשב / ציוד',    amount: '' },
+    { id: uid(), name: 'משרד / שכירות',  amount: '' },
+    { id: uid(), name: 'הוצאה נוספת',    amount: '' },
   ];
 }
 
-// ─── Recommendation engine ────────────────────────────────────────────────────
-function computeRec({ qVals, clientType, budgetMode, quotedRangeMode, budgetAmount, rangeMin, rangeMax, buffer }) {
+// ─── Recommendation engine ─────────────────────────────────────────────────────
+function computeRec({ qVals, clientType, budgetMode, quotedRangeMode, budgetAmount, rangeMin, rangeMax, buffer }
+
+) {
   const { 1: q1, 2: q2, demand: qDemand, busy: qBusy } = qVals;
-  const hasAny = q1||q2||qDemand||qBusy||budgetMode||clientType;
+  const hasAny = q1||q2||qDemand||qBusy||clientType;
   if (!hasAny) return null;
 
   const allAnswered = q1>0 && q2>0 && qDemand>0 && qBusy>0 && budgetMode && quotedRangeMode && clientType;
   if (!allAnswered) return { incomplete: true };
 
-  const bAmt   = n(budgetAmount);
-  const rMin   = n(rangeMin);
-  const rMax   = n(rangeMax);
+  const bAmt = n(budgetAmount), rMin = n(rangeMin), rMax = n(rangeMax);
   const hasBudget      = budgetMode === 'yes' && bAmt > 0;
   const hasQuotedRange = quotedRangeMode === 'yes' && (rMin>0||rMax>0);
 
-  let reasons=[], low, mid, high;
-
-  if (hasQuotedRange && buffer>0) {
-    const eff = rMax>0 ? (rMin+rMax)/2 : rMin;
-    mid = Math.max(Math.min(Math.round(((eff/buffer)-1)*100), 100), 20);
-    low  = Math.max(20,  Math.round((mid-8)/10)*10);
-    high = Math.min(100, Math.round((mid+8)/10)*10);
-    const rs = rMax>0 ? `₪${Math.round(rMin).toLocaleString()}–₪${Math.round(rMax).toLocaleString()}` : `₪${Math.round(rMin).toLocaleString()}`;
-    reasons.push(`אמרת ללקוח טווח של ${rs} — ההמלצה נשארת קרוב לטווח הזה.`);
-  } else if (hasBudget && buffer>0) {
-    const ip = Math.round(((bAmt/buffer)-1)*100);
-    if (ip >= 15) {
-      mid  = Math.max(Math.min(ip,100),20);
-      low  = Math.max(20,  Math.round((mid-10)/10)*10);
-      high = Math.min(100, Math.round((mid+10)/10)*10);
-      reasons.push(`הלקוח ציין תקציב של ₪${Math.round(bAmt).toLocaleString()} — זה מרווח של כ-${mid}%. ההמלצה מתחשבת בזה.`);
-    } else {
-      reasons.push(`⚠️ תקציב הלקוח (₪${Math.round(bAmt).toLocaleString()}) נמוך מדי יחסית לעלות — ההמלצה מתעלמת ממנו.`);
-    }
-  }
-
-  if (!mid) {
-    const tempBase = { referral_good:70, inbound:55, referral_weak:35, new:30 };
-    mid = tempBase[clientType]||40;
-    const ds = qDemand+qBusy;
-    if      (ds>=17){ mid+=30; reasons.push('אתה גם מאוד עמוס וגם מאוד מבוקש — פרמיה משמעותית מוצדקת.'); }
-    else if (ds>=13){ mid+=18; reasons.push('הביקוש לעבודה שלך גבוה ולוח הזמנים עמוס — כוח תמחור מעל הממוצע.'); }
-    else if (ds>=9) { mid+=6; }
-    else if (ds<=5&&ds>0){ mid-=12; reasons.push('ביקוש ועומס נמוכים — כדאי להיות תחרותי יותר.'); }
-
-    if      (q1>=9){ mid-=18; reasons.push('אתה נואש לסגור — זה מוריד כוח מיקוח.'); }
-    else if (q1>=7){ mid-=10; reasons.push('אתה רוצה מאוד את הפרויקט — שמור על מחיר הוגן.'); }
-    else if (q1<=2&&q1>0){ mid+=20; reasons.push('אתה לא זקוק לפרויקט — תמחר גבוה.'); }
-    else if (q1<=4&&q1>0){ mid+=10; }
-
-    if      (q2>=9){ mid-=12; reasons.push('הפרויקט חשוב מאוד לפורטפוליו — הנחה קטנה מוצדקת.'); }
-    else if (q2>=7){ mid-=6;  reasons.push('הפרויקט יחזק את תיק העבודות — גמישות קטנה.'); }
-
-    if      (clientType==='referral_good') reasons.push('לקוח רותח 🔥 — תמחר בביטחון מלא.');
-    else if (clientType==='inbound')       reasons.push('לקוח חם ☀️ — הגיע מוכן ובחר אותך.');
-    else if (clientType==='referral_weak') reasons.push('לקוח פושר 🌤 — היה נחוש בגבולות שלך.');
-    else if (clientType==='new')           reasons.push('לקוח קר 🧊 — כדאי להיות קצת יותר גמיש.');
-
-    if (clientType==='referral_good'&&qDemand>=7&&q1<=4){ mid+=10; reasons.push('קומבינציה מנצחת — פרמיום מוצדק לחלוטין.'); }
-
-    mid = Math.max(20, Math.min(mid, 100));
-
-    const isDesperate = q1>=9&&q2>=8&&(qDemand+qBusy)<=4&&clientType!=='referral_good';
-    if (isDesperate && mid<=22) {
-      return { recPct:'עלות', low:0, high:0, reason:'אין ביקוש, הפרויקט חיוני לפורטפוליו ואתה נואש. מחיר עלות בלבד.', rangeLabel:'מקרה חריג' };
-    }
-    low  = Math.max(20,  Math.round((mid-10)/10)*10);
-    high = Math.min(100, Math.round((mid+10)/10)*10);
-  }
-
-  const snapped = PERCENTS.filter(p=>p!=='עלות').reduce((a,b)=>Math.abs(b-mid)<Math.abs(a-mid)?b:a);
-  return {
-    recPct: snapped, low, high,
-    reason: reasons.length ? reasons.join(' ') : `טווח מומלץ ${low}%–${high}%, נקודת אמצע ${snapped}%.`,
-    rangeLabel: `טווח מומלץ: ${low}% – ${high}%`,
+  // 1. Profit % from the answers. 5 on a slider is neutral; busy weighs most, then demand, then how much they want it.
+  const tempBase = { referral_good:60, inbound:40, referral_weak:30, new:20 };
+  const k = (v) => v >= 5 ? (v-5)/5 : (v-5)/4; // 1 → -1, 5 → 0, 10 → 1
+  const w = (v, up, down) => k(v) >= 0 ? k(v)*up : k(v)*down;
+  const parts = {
+    busy:   w(qBusy, 30, 12),
+    demand: w(qDemand, 25, 11),
+    both:   20 * Math.max(0, k(qBusy)) * Math.max(0, k(qDemand)), // busy and in demand together
+    want:   -w(q1, 10, 15),
+    fit:    -w(q2, 6, 10),
   };
+  const raw = tempBase[clientType] + parts.busy + parts.demand + parts.both + parts.want + parts.fit;
+  const steps = PERCENTS.filter((p) => p !== 'עלות');
+  const nearest = (x) => steps.reduce((a, b) => Math.abs(b-x) < Math.abs(a-x) ? b : a);
+  const priceOf = (pct) => buffer * (1 + pct/100);
+  const atMost  = (price) => steps.filter(p => priceOf(p) <= price + 1).pop() ?? steps[0];
+  const atLeast = (price) => steps.find(p => priceOf(p) >= price - 1) ?? steps[steps.length-1];
+  const shekel  = (x) => `₪${Math.round(x).toLocaleString()}`;
+
+  let rec = Math.min(150, nearest(raw));
+  let fixedTop = false;
+  const notes = [];
+
+  // The explanation gives a conclusion, not a list of what was marked: first the client, then your own position.
+  const strongClient = clientType === 'referral_good' || clientType === 'inbound';
+  const clientLine = {
+    referral_good: 'הלקוח כבר סומך עליכם, לכן יהיה לו קל יותר לקבל מחיר גבוה.',
+    inbound: 'הלקוח ראה את העבודות שלכם והגיע מוכן, לכן יש לכם בסיס טוב לשיחה על מחיר.',
+    referral_weak: 'הלקוח עוד לא מכיר אתכם מספיק, לכן קשה יותר לגבות מחיר גבוה, אבל שיחה טובה יכולה לשנות את זה.',
+    new: 'הלקוח לא מכיר אתכם, לכן יש לכם פחות כוח לגבות מחיר גבוה, אבל שיחה טובה יכולה לשנות את זה.',
+  }[clientType];
+  const isHigh = (v) => v >= 7, isLow = (v) => v <= 4;
+  // [does it push the price up?, the sentence]; the first match wins
+  const [pushesUp, ownLine] =
+    isHigh(qBusy) && isLow(q1)       ? [true,  'אתם עמוסים ולא חייבים את הפרויקט, לכן קחו אותו רק אם הוא באמת משתלם לכם.']
+    : isLow(q1) && isLow(qBusy) && isLow(qDemand) ? [null, 'יש לכם זמן פנוי, אבל אתם לא חייבים את הפרויקט. סגרו אותו רק אם הוא משתלם לכם.']
+    : isHigh(qBusy) && isHigh(qDemand) ? [true,  'אתם עמוסים ומבוקשים, לכן הפרויקט צריך להשתלם מאוד כדי להצדיק את הזמן שלכם.']
+    : isHigh(qBusy)                 ? [true,  'הזמן שלכם כמעט מלא, לכן הפרויקט צריך להיות שווה את המקום שהוא תופס.']
+    : isHigh(qDemand)               ? [true,  'יש לכם עוד פניות, לכן אפשר לעמוד על המחיר גם אם הלקוח מתלבט.']
+    : isLow(q1)                     ? [true,  'אתם לא חייבים את הפרויקט, לכן אפשר לעמוד על המחיר ולוותר אם הוא לא משתלם.']
+    : isLow(qBusy) && isLow(qDemand) ? [false, 'יש לכם זמן פנוי ומעט פניות, לכן עדיף מחיר שקל יותר לסגור, בלי לוותר על הרווח.']
+    : isLow(qBusy)                  ? [false, 'יש לכם מקום לעוד פרויקט, לכן אפשר להתגמש קצת במחיר, בלי לוותר על הרווח.']
+    : isLow(qDemand)                ? [false, 'אין כרגע הרבה פניות, לכן כדאי מחיר שקל יותר לסגור, בלי לוותר על הרווח.']
+    : isLow(q2)                     ? [true,  'זה לא סוג הפרויקט שתרצו ממנו עוד, לכן קחו אותו רק במחיר שמשתלם לכם.']
+    : q1 >= 8                      ? [null,  ''] // the note about fear of losing the client says it
+    : isHigh(q1) || isHigh(q2)       ? [false, 'הפרויקט הזה טוב לכם, לכן אפשר להתגמש קצת במחיר כדי לקבל אותו.']
+    :                                [null,  'אין לחץ לסגור וגם אין עומס, לכן אפשר להישאר קרוב להמלצה.'];
+  const reason = [clientLine, ownLine && pushesUp !== null && pushesUp !== strongClient ? `מצד שני, ${ownLine}` : ownLine].filter(Boolean).join(' ');
+
+  if (q1 >= 8) notes.push('אל תורידו מחיר מתוך פחד להפסיד את הלקוח. הגמישות כבר בתוך ההמלצה.');
+
+  // 2. The client's budget steers the result, it does not replace it.
+  if (hasBudget && buffer>0) {
+    const calc = priceOf(rec);
+    if (bAmt > calc) {
+      rec = Math.max(rec, Math.min(atMost(bAmt), nearest((((calc+bAmt)/2)/buffer-1)*100)));
+      if (bAmt >= calc*1.25) notes.push(`ללקוח יש תקציב של ${shekel(bAmt)}, גבוה מהחישוב שלכם, ולכן ההמלצה עלתה לכיוון שלו. עברו שוב על החישוב ועל הפרויקט, אולי משהו לא נלקח בחשבון.`);
+      else notes.push(`התקציב של הלקוח (${shekel(bAmt)}) מכסה את ההמלצה.`);
+    } else if (bAmt < calc*0.9 || atMost(bAmt) === steps[0] && priceOf(steps[0]) > bAmt) {
+      notes.push(`התקציב של הלקוח (${shekel(bAmt)}) נמוך ${bAmt < buffer ? 'אפילו מהעלות שלכם' : 'מההמלצה'}. הישארו במחיר של ${shekel(calc)} והציגו אותו כאופציה הנכונה והמשתלמת ביותר, ולידו אופציה מצומצמת יותר שקרובה לתקציב.`);
+    } else {
+      rec = atMost(bAmt);
+      notes.push(`ההמלצה הותאמה לתקציב של הלקוח (${shekel(bAmt)}).`);
+    }
+  }
+
+  // 3. A range the client already heard is a promise: stay inside it, unless it leaves no profit.
+  if (hasQuotedRange && buffer>0) {
+    const top = Math.max(rMin, rMax), bottom = rMin>0 && rMax>0 ? Math.min(rMin, rMax) : top;
+    const calc = priceOf(rec);
+    if (top < priceOf(steps[0])) {
+      notes.push(`הטווח שאמרתם ללקוח ${top < buffer ? 'נמוך מהעלות שלכם' : 'כמעט לא משאיר לכם רווח'}. הישארו במחיר של ${shekel(calc)}, והוסיפו לידו אופציה מצומצמת יותר שקרובה לטווח.`);
+    } else if (calc > top + 1) {
+      rec = atMost(top); fixedTop = true;
+      notes.push(`לפי החישוב המחיר היה ${shekel(calc)}, אבל הלקוח כבר שמע עד ${shekel(top)}, ולכן ההמלצה בקצה העליון של הטווח. בפעם הבאה תנו בשיחה טווח רחב יותר, כדי שיהיה לכם מקום לתמרן. כדאי גם לעבור שוב על החישוב ולבדוק אם אפשר לחסוך איפשהו.`);
+    } else if (calc < bottom - 1) {
+      const up = atLeast(bottom); rec = priceOf(up) <= top + 1 ? up : atMost(top);
+      notes.push(`הלקוח כבר שמע מחיר שמתחיל ב־${shekel(bottom)}, אז אין סיבה לרדת מתחתיו.`);
+    } else notes.push('ההמלצה בתוך הטווח שאמרתם ללקוח.');
+  }
+
+  const i = steps.indexOf(rec);
+  const low = steps[Math.max(0, i-1)], high = fixedTop ? rec : steps[Math.min(steps.length-1, i+1)];
+  return { recPct: rec, low, high, reason, notes, rangeLabel: low === high ? 'לפי הטווח שאמרתם ללקוח' : `טווח מומלץ: ${low}% עד ${high}%` };
 }
 
-// ─── Sub-components ───────────────────────────────────────────────────────────
+// ─── Shared sub-components ─────────────────────────────────────────────────────
+const blockMinus = (e) => { if (e.key === '-' || e.key === '+' || e.key === 'e') e.preventDefault(); };
+const noScroll   = (e) => e.currentTarget.blur();
+
 function TipBox({ type }) {
   const [show, setShow] = useState(false);
+  const btn = useRef(null);
+  const [pos, setPos] = useState({ left: 0, width: 320, maxHeight: 400 });
   const tips = {
-    myWork: {
-      title: '💡 איך לתמחר את השעה שלך?',
-      body: 'מעצב מתחיל: סביב ₪150 לשעה\nמעצב מתקדם: ₪250–₪350 לשעה\n\nשאל: אם הייתי מעביר לאחד ברמה שלי — כמה הוא גובה לשעה?',
-    },
-    pm: {
-      title: '📋 כמה שעות ניהול לחשב?',
-      body: 'פרויקט רגיל = 2–4 שעות ניהול.\nפרויקט מורכב = 6–10 שעות.\nמנהל פרויקט בדרך כלל גובה יותר מהמעצב המבצע.',
-    },
-    expenses: {
-      title: '💸 למה חשוב לחשב הוצאות?',
-      body: 'חלק מיסים חודשיים בימי עבודה × ימי פרויקט.\nחלק Adobe/Figma/ציוד בפרויקטים שאתה עושה בחודש.\nהכלל: הלקוח משלם על הכל — לא רק על הידיים שלך.',
-    },
+    production: { title: '🧾 איך מחשבים את עלות הייצור?', body: 'עלות הייצור היא כמה עולה לכם לבצע את הפרויקט, עוד לפני הרווח.\n\n**תפקיד:** כל מי שעובד על הפרויקט, כולל אתם.\n**שעות:** כמה שעות הוא יעבוד על הפרויקט, מההתחלה ועד המסירה.\n**מחיר לשעה:** כמה עולה שעת עבודה אחת שלו.\n\nלדוגמה: 40 שעות × ₪230 לשעה = ₪9,200.' },
+    myWork: { title: '💡 מבצע הפרויקט', body: 'זה יכול להיות אתם, או מישהו שאתם שוכרים. בכל מקרה, זה לא משנה את השאלה שאתם צריכים לשאול:\n\n**״אם היינו צריכים להעביר את העבודה למישהו ברמה שלנו או מישהו מנוסה, כמה הוא היה גובה על זה?״**\n\nהמטרה זה לפעול כאילו אתם שוכרים מישהו, גם אם אתם אלה שמבצעים את העבודה.\n\nאנחנו לא רוצים להיות תלויים תמיד בזמן שלנו, ואנחנו רוצים להיות מוכנים לרגע שנצטרך להעביר עבודה. ככה תוכלו לשכור מישהו טוב, ולא להתפשר.\n\n**מחיר שעתי נקי. ללא תוספות של הוצאות.**' },
+    pm: { title: '📋 מנהל פרויקט', body: '**חובה להוסיף שעות ניהול פרויקט, גם אם אתם עושים הכול לבד.**\n\nתחשבו כמה זמן תשקיעו על פגישות, שיחות, הודעות ותפעול, ואולי גם על שיחות עם מי שתשכרו לעבוד איתכם.\n\n**מחיר לשעה:** מנהל פרויקט גובה בדרך כלל יותר ממי שמבצע, אז קחו את זה בחשבון.\n\nרק ככה תהיו מכוסים אם תביאו מישהו שיעזור לכם.' },
+    expenses: { title: '💸 אילו הוצאות להכניס כאן?', body: '**כל הוצאה נחשבת.** כאן מכניסים רק את ההוצאות של העסק ואת ההוצאות בזמן הפרויקט. בלי עובדים, אותם כבר הכנסתם בחלק הראשון.\n\n**הוצאות קבועות:** מה שהעסק משלם כל חודש, כמו מיסים ותוכנות. מוסיפים אותן בכפתור ״הוסיפו הוצאות קבועות״.\n\n**הוצאות חד פעמיות לפרויקט:** פונטים, אחסון, תמונות, נסיעות אם היו, וכל דבר אחר שקניתם לטובת הפרויקט.' },
+    fixed: { title: '⚡ איך מחשבים הוצאות קבועות?', body: 'אלה הוצאות שהעסק משלם בכל חודש, גם בלי הפרויקט הזה, כמו מיסים ותוכנות. המחשבון לוקח מהן רק את החלק של הפרויקט, לפי השעות.\n\n**מה למלא:** כמה שעות אתם עובדים בחודש, וכמה עולה לכם כל הוצאה בחודש.\n\n**לדוגמה:** תוכנות ב־₪400 בחודש, 160 שעות עבודה בחודש ופרויקט של 40 שעות. החלק של הפרויקט הוא ₪100.' },
+    temp: { title: '🌡️ איך יודעים מה הטמפרטורה?', body: 'תחשבו איך הלקוח הגיע אליכם ומה הוא כבר יודע עליכם.\n\n**רותח:** עבד איתכם בעבר, עוקב הרבה זמן ומכיר אתכם, או הגיע מהמלצה חזקה.\n**חם:** ראה את האתר/פרויקטים או את התוכן שלכם ופנה בעצמו.\n**פושר:** עוקב חדש, נחשף אליכם לאחרונה, הגיע דרך המלצה חלשה, הגיע מלקוח שעשיתם לו פרויקט בזול.\n**קר:** לא מכיר אתכם בכלל - הגיע דרך מודעה/במקרה.\n\nככל שהלקוח חם יותר, יש לנו יכולת לגבות יותר.' },
+    budget: { title: '💰 מתי לסמן ״כן״?', body: 'רק אם הלקוח שיתף איתכם את התקציב. אם אתם מנחשים, סמנו ״לא״.\n\n**מה קורה כשממלאים:** אם התקציב גבוה מהחישוב, ההמלצה תעלה לכיוון שלו. אם הוא נמוך מדי, ההמלצה תישאר והמחשבון יציע להוסיף אופציה מצומצמת יותר.\n\nתקציב נמוך מהעלות שלכם הוא סימן לצמצם את הפרויקט, לא את הרווח.' },
+    range: { title: '💬 איזה טווח להכניס?', body: 'הטווח שכבר אמרתם ללקוח בשיחה או בהודעה. למשל: ״פרויקט כזה נע בין ₪12,000 ל־₪16,000״.\n\nאם עוד לא אמרתם מספר, סמנו ״לא״.\n\n**מה קורה כשממלאים:** ההמלצה נשארת בתוך הטווח שאמרתם, כדי שהמחיר הסופי לא יפתיע את הלקוח. אם הטווח לא מכסה את העלות שלכם, המחשבון יתריע.' },
+    percent: { title: '📊 איזה אחוז לבחור?', body: 'האחוז הוא הרווח הנקי שהולך ישירות לעסק, אחרי שכיסינו את עלות ייצור הפרויקט וההוצאות.\n\nזה הרווח שיצטבר בחשבון העסקי וייתן לכם את האופציה לשלם על מחשב חדש, ציוד שהתקלקל, קורס או ליווי שאתם משקיעים עליו, או כל הוצאה עסקית אחרת. ככה אתם לעולם לא תמשכו מהכסף האישי שלכם ושל המשפחה שלכם.\n\n**ירוק:** ההמלצה המדויקת | **צהוב:** בתוך הטווח | **אדום:** לא מומלץ | **מחיר עלות:** ללא רווח. למקרים חריגים.' },
+    final: { title: '🏁 מה עושים עם המחיר הזה?', body: 'זה המחיר הסופי ללקוח. ללא מע״מ כמובן.\nלעולם אל תשלחו ללקוח את החישוב. הוא קונה פתרון לבעיה שלו, לא שעות.\n\n**המחיר נראה לכם גבוה?** כנראה שעד היום תמחרתם לא נכון, וזה בסדר.\nבמקום להיכנס לפאניקה ולהוריד במחיר, תנסו להבין איך לגבות סכומים כאלה ולשמוע ״שלח לי חשבונית״.\n\nככה בונים סטודיו רווחי באמת.' },
   };
   const t = tips[type];
+
+  // tap outside, Escape or scrolling closes it
+  useEffect(() => {
+    if (!show) return;
+    const close = (e) => { if (!(e.target instanceof Node && (btn.current?.contains(e.target) || (e.target instanceof Element && e.target.closest('[role=tooltip]'))))) setShow(false); };
+    const esc = (e) => { if (e.key === 'Escape') setShow(false); };
+    const hide = (e) => { if (!(e.target instanceof Element && e.target.closest('[role=tooltip]'))) setShow(false); };
+    document.addEventListener('pointerdown', close); document.addEventListener('keydown', esc); window.addEventListener('scroll', hide, { passive: true, capture: true }); // capture: the page scrolls inside <main>
+    return () => { document.removeEventListener('pointerdown', close); document.removeEventListener('keydown', esc); window.removeEventListener('scroll', hide, { capture: true }); };
+  }, [show]);
+
   if (!t) return null;
+  // drawn on the body, so tables can't cut it off, and kept inside the screen
+  function open() {
+    const b = btn.current?.getBoundingClientRect();
+    if (!b) return;
+    const width = Math.min(340, window.innerWidth - 32);
+    const below = window.innerHeight - b.bottom, up = b.top > below; // opens to the side with more room
+    setPos({ width, ...(up ? { bottom: below + b.height + 10 } : { top: b.bottom + 10 }), maxHeight: Math.max(b.top, below) - 26, left: Math.min(Math.max(16, b.right - width), window.innerWidth - width - 16) });
+    setShow(true);
+  }
   return (
-    <div style={{ position:'relative', display:'inline-flex', alignItems:'center' }}>
-      <button
-        type="button"
-        onMouseEnter={()=>setShow(true)}
-        onMouseLeave={()=>setShow(false)}
-        style={{ width:18, height:18, borderRadius:'50%', background:C.accent, color:'#1C1D2E', fontSize: '0.75rem', fontWeight:700, border:'none', cursor:'pointer', display:'inline-flex', alignItems:'center', justifyContent:'center', flexShrink:0, marginRight:6, lineHeight:1 }}
-      >?</button>
-      {show && (
-        <div style={{ position:'absolute', right:0, top:26, width:280, background:C.surface, border:`1px solid rgba(253,211,36,0.3)`, borderRadius:'var(--radius)', padding:'14px 16px', zIndex:100, boxShadow:'0 8px 24px rgba(0,0,0,0.4)' }}>
-          <div style={{ fontSize:'0.75rem', fontWeight:700, color:C.accent, marginBottom:8 }}>{t.title}</div>
-          <div style={{ fontSize:'0.75rem', color:C.muted, lineHeight:1.7, whiteSpace:'pre-line' }}>{t.body}</div>
-        </div>
-      )}
-    </div>
+    <span style={{ display:'inline-flex', alignItems:'center' }}>
+      <button ref={btn} type="button" aria-label={`הסבר: ${t.title.replace(/^\S+\s/, '')}`} aria-expanded={show}
+        onPointerEnter={e=>{ if (e.pointerType==='mouse') open(); }} onPointerLeave={e=>{ if (e.pointerType==='mouse') setShow(false); }}
+        onClick={()=>{ if (show && !window.matchMedia('(hover: hover)').matches) setShow(false); else open(); }}
+        className="pc-tip-btn" style={{ width:20, height:20, padding:0, borderRadius:'50%', color:C.accent, fontSize:'0.8125rem', fontWeight:400, cursor:'pointer', display:'inline-flex', alignItems:'center', justifyContent:'center', flexShrink:0, marginRight:6, lineHeight:1 }}>?</button>
+      {show && createPortal(
+        <div role="tooltip" dir="rtl" style={{ position:'fixed', ...pos, overflowY:'auto', background:C.surface, border:'1px solid rgba(253,211,36,0.3)', borderRadius:8, padding:'18px 20px', zIndex:400, boxShadow:'0 8px 24px rgba(0,0,0,0.4)', textAlign:'right'}}>
+          <div style={{ fontSize:'1.0625rem', fontWeight:600, color:C.accent, marginBottom:10, lineHeight:1.35 }}>{t.title}</div>
+          <div style={{ fontSize:'1rem', color:'rgba(255,255,255,0.88)', lineHeight:1.6, whiteSpace:'pre-line', textWrap:'pretty' }}>
+            {t.body.split('**').map((part, k) => k % 2 ? <strong key={k} style={{ color:'white', fontWeight:600 }}>{part}</strong> : part)}
+          </div>
+        </div>, document.body)}
+    </span>
   );
 }
 
-const blockMinus = e => { if (e.key === '-' || e.key === '+' || e.key === 'e') e.preventDefault(); };
-const noScroll   = e => e.currentTarget.blur();
-const posNum = (val, setter) => { const n = parseFloat(val); setter(isNaN(n) ? '' : Math.max(0, n).toString()); };
-
-function NumberInput({ value, onChange, placeholder='0', width=70 }) {
+function NumberInput({ value, onChange, placeholder='0', width=70, label, sign='₪' }) {
+  // a <label>, so a tap anywhere in the box lands in the field
   return (
-    <div style={{ display:'inline-flex', alignItems:'center', gap:3, background:C.elevated, border:`1px solid ${C.border2}`, borderRadius:'var(--radius)', padding:'5px 8px' }}>
-      <span style={{ fontSize:'0.8125rem', color:C.accent, fontWeight:700, flexShrink:0 }}>₪</span>
-      <input
-        type="number"
-        min="0"
-        value={value}
+    <label className="pc-num-in" style={{ display:'inline-flex', alignItems:'center', gap:3, background:C.elevated, border:`1px solid ${C.border2}`, borderRadius:8, padding:'5px 8px' }}>
+      {sign && <span style={{ fontSize:'0.9375rem', color:C.accent, fontWeight:600, flexShrink:0 }}>{sign}</span>}
+      <input type="number" inputMode="decimal" enterKeyHint="next" min="0" value={value} aria-label={label}
         onChange={e => onChange(String(Math.max(0, parseFloat(e.target.value) || 0) || ''))}
-        onKeyDown={blockMinus}
-        onWheel={noScroll}
-        placeholder={placeholder}
-        style={{ width, background:'transparent', border:'none', fontSize:'0.9375rem', color:'rgba(255,255,255,0.92)', textAlign:'center', outline:'none', fontFamily:'inherit' }}
-      />
-    </div>
+        onKeyDown={blockMinus} onWheel={noScroll} placeholder={placeholder}
+        style={{ width, background:'transparent', border:'none', fontSize:'1.0625rem', color:'rgba(255,255,255,0.92)', textAlign:'center', outline:'none' }} />
+    </label>
   );
 }
 
-function Chip({ label, value, color }) {
-  return (
-    <div style={{ display:'flex', flexDirection:'column', alignItems:'flex-start', gap:5 }}>
-      <div style={{ fontSize:'0.75rem', color:'rgba(255,255,255,0.4)', textTransform:'uppercase', letterSpacing:'0.07em', lineHeight:1 }}>{label}</div>
-      <div style={{ fontSize:'1.625rem', fontWeight:700, color, lineHeight:1 }}>{value}</div>
-    </div>
-  );
-}
-
-function ChipDivider() {
-  return <div style={{ width:1, height:28, background:'rgba(255,255,255,0.1)', flexShrink:0 }} />;
+// Fast typing: Enter goes to the next field, and a number typed into an empty field moves on by itself
+// after a short pause. Going back to fix a field never jumps.
+function useFieldFlow() {
+  const timer = useRef(null);
+  const fresh = useRef(false);
+  const stop = () => { if (timer.current) { clearTimeout(timer.current); timer.current = null; } };
+  useEffect(() => stop, []);
+  const fieldsAfter = (root, el) => {
+    const all = [...root.querySelectorAll('input')];
+    return all.slice(all.indexOf(el) + 1);
+  };
+  return {
+    onFocus: (e) => { stop(); fresh.current = e.target instanceof HTMLInputElement && e.target.value === ''; },
+    onBlur: stop,
+    onInput: (e) => {
+      stop();
+      const el = e.target, root = e.currentTarget;
+      if (!(el instanceof HTMLInputElement) || el.type !== 'number' || !fresh.current || !(parseFloat(el.value) > 0)) return;
+      const digits = el.value.length;
+      timer.current = setTimeout(() => {
+        if (document.activeElement !== el) return;
+        // next empty field; an extra role without a name is skipped, it is optional
+        fieldsAfter(root, el).find(f => f.value === '' && !f.closest('tr[data-unnamed]'))?.focus();
+      }, digits >= 3 ? 900 : digits === 2 ? 1200 : 1900);
+    },
+    onKeyDown: (e) => {
+      if (e.key !== 'Enter' || !(e.target instanceof HTMLInputElement)) return;
+      e.preventDefault(); stop();
+      const next = fieldsAfter(e.currentTarget, e.target)[0];
+      if (next) next.focus(); else e.target.blur();
+    },
+  };
 }
 
 function StepHeader({ number, title, subtitle, done }) {
   return (
     <div style={{ display:'flex', alignItems:'center', gap:14, marginBottom:16, marginTop:8 }}>
-      <div style={{
-        width:36, height:36, borderRadius:'50%', flexShrink:0,
-        display:'flex', alignItems:'center', justifyContent:'center',
-        background: done ? 'rgba(99,204,89,0.15)' : 'rgba(253,211,36,0.12)',
-        border: `2px solid ${done ? 'var(--st-good)' : 'rgba(253,211,36,0.4)'}`,
-        fontSize:'0.9375rem', fontWeight:700,
-        color: done ? 'var(--st-good)' : '#FDD324',
-        transition:'all 0.3s',
-      }}>
+      <div style={{ width:36, height:36, borderRadius:'50%', flexShrink:0, display:'flex', alignItems:'center', justifyContent:'center', background: done ? 'rgba(99,204,89,0.15)' : 'rgba(253,211,36,0.12)', border: `2px solid ${done ? C.green : 'rgba(253,211,36,0.4)'}`, fontSize:'1.0625rem', fontWeight:600, color: done ? C.green : C.accent, transition:'all 0.3s' }}>
         {done ? '✓' : number}
       </div>
       <div>
-        <div style={{ fontSize:'1.125rem', fontWeight:700, color:'white', lineHeight:1.2 }}>{title}</div>
-        {subtitle && <div style={{ fontSize:'0.8125rem', color:'rgba(255,255,255,0.4)', marginTop:3 }}>{subtitle}</div>}
+        <div className="pc-d" style={{ fontSize:'1.375rem', fontWeight:600, color:'white', lineHeight:1.2 }}>{title}</div>
+        {subtitle && <div style={{ fontSize:'0.9375rem', color:C.muted, marginTop:4 }}>{subtitle}</div>}
       </div>
     </div>
   );
 }
 
-// ─── Main component ───────────────────────────────────────────────────────────
 export default function PricingCalculator() {
+  const { user } = useUser();
+  const userId = user?.id;
   const [workRows,  setWorkRows]  = useState(defaultWorkRows);
   const [expRows,   setExpRows]   = useState(defaultExpRows);
   const [selectedPct, setSelectedPct] = useState(null);
-
-  // Recommendation state
-  const [qVals,          setQVals]          = useState({ 1:0, 2:0, demand:0, busy:0 });
-  const [clientType,     setClientType]     = useState(null);
-  const [budgetMode,     setBudgetMode]     = useState(null);
-  const [quotedRangeMode,setQuotedRangeMode]= useState(null);
-  const [budgetAmount,   setBudgetAmount]   = useState('');
-  const [rangeMin,       setRangeMin]       = useState('');
-  const [rangeMax,       setRangeMax]       = useState('');
-
-  // Quote / History
-  const [quoteName,   setQuoteName]   = useState('');
-  const [currentQuoteId, setCurrentQuoteId] = useState(null);
-  const [showHistory, setShowHistory] = useState(false);
-  const [quotes, setQuotes] = useState(() => {
-    try { return JSON.parse(localStorage.getItem('pricingQuotes')||'[]'); } catch { return []; }
-  });
-
-  // Fixed expenses modal
-  const [showFeModal,    setShowFeModal]    = useState(false);
+  const [qVals, setQVals]         = useState({ 1:0, 2:0, demand:0, busy:0 });
+  const [clientType, setClientType] = useState(null);
+  const [budgetMode, setBudgetMode] = useState('no'); // most clients say nothing, so "no" is marked from the start
+  const [quotedRangeMode, setQuotedRangeMode] = useState('no');
+  const [budgetAmount, setBudgetAmount] = useState('');
+  const [rangeMin, setRangeMin]   = useState('');
+  const [rangeMax, setRangeMax]   = useState('');
+  const [showFeModal, setShowFeModal] = useState(false);
   const [feMonthlyHours, setFeMonthlyHours] = useState('160');
-  const [feRows,         setFeRows]         = useState(defaultFeRows);
+  const [feRows, setFeRows]       = useState(defaultFeRows);
+  const priceRef = useRef(null);
+  const fieldFlow = useFieldFlow();
+  const pageRef = useRef(null);
+  const [quotes, setQuotes]       = useState([]);
+  const [loadState, setLoadState] = useState('loading'); // loading | ready | error
+  const [busy, setBusy]           = useState(false);
+  const [legacy, setLegacy]       = useState(legacyQuotes); // quotes the previous calculator kept in this browser
+  const [current, setCurrent]     = useState(null);
+  const [quotesView, setQuotesView] = useState(null);
+  const [quoteName, setQuoteName] = useState('');
+  const [confirmId, setConfirmId] = useState(null);
+  const [saveMsg, setSaveMsg]     = useState(null);
 
-  // Overwrite modal
-  const [showOverwrite, setShowOverwrite] = useState(false);
-  const [pendingSave,   setPendingSave]   = useState(null);
-
-  // Shake ref for save button
-  const saveBtnRef = useRef();
-  const historyRef = useRef();
-
-  // ── Derived calculations ──────────────────────────────────────────────────
   const totalWork  = workRows.reduce((s,r)=>s+n(r.rate)*n(r.hours), 0);
   const totalHours = workRows.reduce((s,r)=>s+n(r.hours), 0);
   const totalExp   = expRows.reduce((s,r)=>s+n(r.amount), 0);
   const buffer     = (totalWork + totalExp) * 1.1;
-
-  // Close history on outside click
-  useEffect(() => {
-    function handler(e) {
-      if (historyRef.current && !historyRef.current.contains(e.target)) setShowHistory(false);
-    }
-    document.addEventListener('mousedown', handler);
-    return () => document.removeEventListener('mousedown', handler);
-  }, []);
-
-  const finalPct    = selectedPct === 'עלות' ? 0 : (selectedPct||0);
+  const finalPct   = selectedPct === 'עלות' ? 0 : (selectedPct||0);
   const finalProfit = buffer * finalPct / 100;
   const finalPrice  = buffer + finalProfit;
 
   const rec = useMemo(() => computeRec({ qVals, clientType, budgetMode, quotedRangeMode, budgetAmount, rangeMin, rangeMax, buffer }),
     [qVals, clientType, budgetMode, quotedRangeMode, budgetAmount, rangeMin, rangeMax, buffer]);
 
-  // Progress: count answered items out of 6
   const progressPct = useMemo(() => {
     let done = 0;
-    if (qVals[1]>0)      done++;
-    if (qVals[2]>0)      done++;
-    if (qVals.demand>0)  done++;
-    if (qVals.busy>0)    done++;
-    if (clientType)      done++;
-    if (budgetMode)      done++;
-    if (quotedRangeMode) done++;
-    return Math.round((done/7)*100);
-  }, [qVals, clientType, budgetMode, quotedRangeMode]);
+    if (qVals[1]>0) done++; if (qVals[2]>0) done++; if (qVals['demand']>0) done++; if (qVals['busy']>0) done++;
+    if (clientType) done++;
+    return Math.round((done/5)*100); // budget and range start on "no", so they are never missing
+  }, [qVals, clientType]);
 
-  // Pill color helper
+  const completionTracked = useRef(false);
+  useEffect(() => {
+    if (selectedPct !== null && buffer > 0 && !completionTracked.current) {
+      completionTracked.current = true;
+      // stop at the final price
+      setTimeout(() => priceRef.current?.scrollIntoView({ behavior:'smooth', block:'start' }), 400);
+    }
+  }, [selectedPct, buffer]);
+
   function pillColor(pct) {
-    if (!rec || rec.incomplete || rec.low==null) return null;
+    if (!rec || rec.incomplete || !('low' in rec) || rec.low == null) return null;
     if (pct === rec.recPct) return 'green';
     if (typeof pct === 'number' && pct >= rec.low && pct <= rec.high) return 'yellow';
     return 'red';
   }
+  function updateWorkRow(id, field, val) { setWorkRows(rows => rows.map(r => r.id===id ? {...r,[field]:val} : r)); }
+  function updateExpRow(id, field, val)  { setExpRows(rows => rows.map(r => r.id===id ? {...r,[field]:val} : r)); }
+  function setQ(q, v) { setQVals(prev => ({ ...prev, [q]: v })); }
 
-  // ── Row mutations ─────────────────────────────────────────────────────────
-  function updateWorkRow(id, field, val) {
-    setWorkRows(rows => rows.map(r => r.id===id ? {...r,[field]:val} : r));
-  }
-  function updateExpRow(id, field, val) {
-    setExpRows(rows => rows.map(r => r.id===id ? {...r,[field]:val} : r));
-  }
-  function addWorkRow() {
-    setWorkRows(rows => [...rows, { id:uid(), name:'', rate:'', hours:'', fixed:false, tip:null }]);
-  }
-  function addExpRow() {
-    setExpRows(rows => [...rows, { id:uid(), name:'', amount:'' }]);
-  }
-
-  // ── Recommendation ────────────────────────────────────────────────────────
-  function setQ(q, v) {
-    setQVals(prev => ({ ...prev, [q]: v }));
-  }
-
-  // ── History ───────────────────────────────────────────────────────────────
-  function persistQuotes(qs) {
-    setQuotes(qs);
-    localStorage.setItem('pricingQuotes', JSON.stringify(qs));
-  }
-
-  function buildSnapshot() {
-    return { workRows, expRows, selectedPct, qVals, clientType, budgetMode, quotedRangeMode, budgetAmount, rangeMin, rangeMax, finalPrice: selectedPct!==null ? finalPrice : null };
-  }
-
-  function doSave(name, overwrite) {
-    const snap = buildSnapshot();
-    if (overwrite && currentQuoteId) {
-      persistQuotes(quotes.map(q => q.id===currentQuoteId ? {...q, name, date:new Date().toISOString(), data:snap, finalPrice:snap.finalPrice} : q));
-    } else {
-      const id = Date.now();
-      setCurrentQuoteId(id);
-      persistQuotes([{ id, name, date:new Date().toISOString(), data:snap, finalPrice:snap.finalPrice }, ...quotes]);
-    }
-    setQuoteName(name);
-  }
-
-  function saveQuote() {
-    const name = quoteName.trim() || 'הצעה ללא שם';
-    const existing = quotes.find(q=>q.name===name && q.id!==currentQuoteId);
-    if (existing) {
-      setPendingSave(name);
-      setShowOverwrite(true);
-    } else {
-      doSave(name, true);
-    }
-  }
-
-  function saveQuoteWithShake() {
-    const hasData = workRows.some(r=>n(r.rate)>0||n(r.hours)>0) || expRows.some(r=>n(r.amount)>0);
-    if (!hasData) {
-      if (saveBtnRef.current) {
-        saveBtnRef.current.classList.remove('calc-shake');
-        void saveBtnRef.current.offsetWidth;
-        saveBtnRef.current.classList.add('calc-shake');
-        setTimeout(()=>saveBtnRef.current?.classList.remove('calc-shake'), 500);
-      }
-      return;
-    }
-    saveQuote();
-  }
-
-  function loadQuote(q) {
-    const d = q.data;
-    if (!d) return;
-    setWorkRows(d.workRows || defaultWorkRows());
-    setExpRows(d.expRows || defaultExpRows());
-    setSelectedPct(d.selectedPct ?? null);
-    setQVals(d.qVals || {1:0,2:0,demand:0,busy:0});
-    setClientType(d.clientType||null);
-    setBudgetMode(d.budgetMode||null);
-    setQuotedRangeMode(d.quotedRangeMode||null);
-    setBudgetAmount(d.budgetAmount||'');
-    setRangeMin(d.rangeMin||'');
-    setRangeMax(d.rangeMax||'');
-    setQuoteName(q.name);
-    setCurrentQuoteId(q.id);
-    setShowHistory(false);
-  }
-
-  function deleteQuote(e, id) {
-    e.stopPropagation();
-    persistQuotes(quotes.filter(q=>q.id!==id));
-    if (currentQuoteId===id) setCurrentQuoteId(null);
-  }
-
-  // ── Fixed expenses modal ──────────────────────────────────────────────────
   const feProjectHours = totalHours;
-
   function applyFixedExp() {
     const mh = n(feMonthlyHours)||160;
     if (feProjectHours<=0||mh<=0) return;
     const ratio = feProjectHours/mh;
-    const toAdd = feRows.filter(r=>r.name.trim()&&n(r.amount)>0).map(r=>({
-      id:uid(), name:`${r.name} (יחסי)`, amount: Math.round(n(r.amount)*ratio)
-    }));
+    const toAdd = feRows.filter(r=>r.name.trim()&&n(r.amount)>0).map(r=>({ id:uid(), name:`${r.name} (יחסי)`, amount: String(Math.round(n(r.amount)*ratio)) }));
     if (toAdd.length>0) setExpRows(rows=>[...rows,...toAdd]);
     setShowFeModal(false);
   }
 
-  // ── Reset ─────────────────────────────────────────────────────────────────
-  function resetAll() {
-    setWorkRows(defaultWorkRows());
-    setExpRows(defaultExpRows());
-    setSelectedPct(null);
-    setQVals({1:0,2:0,demand:0,busy:0});
-    setClientType(null);
-    setBudgetMode(null);
-    setQuotedRangeMode(null);
-    setBudgetAmount('');
-    setRangeMin('');
-    setRangeMax('');
-    setQuoteName('');
-    setCurrentQuoteId(null);
+  const quoteData = { workRows, expRows, selectedPct, qVals, clientType, budgetMode, quotedRangeMode, budgetAmount, rangeMin, rangeMax, feMonthlyHours, feRows };
+  const currentQuote = current ? quotes.find(q => q.id === current.id) : undefined;
+  const hasWork = buffer > 0 || !!clientType || Object.values(qVals).some(v => v > 0);
+  const unsaved = current ? JSON.stringify(quoteData) !== current.snap : hasWork;
+
+  useEffect(() => {
+    if (!saveMsg) return;
+    const t = setTimeout(() => setSaveMsg(null), 3500);
+    return () => clearTimeout(t);
+  }, [saveMsg]);
+
+  async function loadQuotes() {
+    if (!userId) return;
+    setLoadState('loading');
+    try { setQuotes(await listQuotes(userId)); setLoadState('ready'); }
+    catch (e) { console.error('[calculator] load quotes', e); setLoadState('error'); }
+  }
+  useEffect(() => { loadQuotes(); }, [userId]); // eslint-disable-line
+
+  async function saveQuote(name, id) {
+    if (busy || !userId) return;
+    const snap = JSON.stringify(quoteData); // what is saved now; edits made while saving stay marked as unsaved
+    const fields = { name: name.trim() || 'הצעה בלי שם', price: selectedPct !== null && buffer > 0 ? finalPrice : null, data: quoteData };
+    setBusy(true);
+    try {
+      const quote = id ? await updateQuote(userId, id, fields) : await insertQuote(userId, fields);
+      setQuotes(list => [quote, ...list.filter(q => q.id !== quote.id)]);
+      setCurrent({ id: quote.id, snap }); setQuotesView(null);
+      setSaveMsg({ ok:true, text:`״${quote.name}״ נשמרה` });
+    } catch (e) {
+      console.error('[calculator] save quote', e);
+      setSaveMsg({ ok:false, text:'השמירה לא הצליחה. ההצעה עדיין פתוחה כאן, נסו לשמור שוב.' });
+    } finally { setBusy(false); }
+  }
+  function onSaveClick() {
+    if (currentQuote) saveQuote(currentQuote.name, currentQuote.id);
+    else { setQuoteName(''); setQuotesView('save'); }
+  }
+  function openQuote(q) {
+    const d = fromSaved(q.data);
+    completionTracked.current = true; // no jump to the price when a finished quote opens
+    setWorkRows(d.workRows); setExpRows(d.expRows); setSelectedPct(d.selectedPct); setQVals(d.qVals); setClientType(d.clientType);
+    setBudgetMode(d.budgetMode); setQuotedRangeMode(d.quotedRangeMode); setBudgetAmount(d.budgetAmount); setRangeMin(d.rangeMin); setRangeMax(d.rangeMax);
+    setFeMonthlyHours(d.feMonthlyHours); setFeRows(d.feRows);
+    setCurrent({ id: q.id, snap: JSON.stringify(d) }); setQuotesView(null); setConfirmId(null);
+    pageRef.current?.scrollIntoView({ block:'start' });
+  }
+  async function deleteQuote(id) {
+    if (busy) return;
+    setBusy(true);
+    try {
+      await removeQuote(userId, id);
+      setQuotes(list => list.filter(q => q.id !== id));
+      if (current?.id === id) setCurrent(null);
+    } catch (e) {
+      console.error('[calculator] delete quote', e);
+      setSaveMsg({ ok:false, text:'המחיקה לא הצליחה. נסו שוב.' });
+    } finally { setBusy(false); setConfirmId(null); }
+  }
+  async function moveOldQuotes() {
+    if (busy || !userId) return;
+    setBusy(true);
+    try {
+      await moveLegacyQuotes(userId, legacy);
+      setLegacy([]);
+      await loadQuotes();
+      setSaveMsg({ ok:true, text:'ההצעות הקודמות עברו לחשבון שלכם' });
+    } catch (e) {
+      console.error('[calculator] move old quotes', e);
+      setSaveMsg({ ok:false, text:'ההעברה לא הצליחה. ההצעות הקודמות עדיין בדפדפן, נסו שוב.' });
+    } finally { setBusy(false); }
   }
 
-  // ─── Render ────────────────────────────────────────────────────────────────
-  const cardStyle = { background:C.surface, border:`1px solid ${C.border}`, borderRadius:'var(--radius)', padding:24 };
-  const inputStyle = { background:C.elevated, border:`1px solid ${C.border2}`, borderRadius:'var(--radius)', padding:'7px 10px', fontSize:'0.9375rem', color:'rgba(255,255,255,0.92)', outline:'none', fontFamily:'inherit', width:'100%', boxSizing:'border-box' };
-  const btnPrimary = { padding:'9px 20px', borderRadius:'var(--radius)', background:C.accent, color:'#1C1D2E', fontSize:'0.875rem', fontWeight:700, border:'none', cursor:'pointer', fontFamily:'inherit' };
-  const btnGhost   = { padding:'9px 20px', borderRadius:'var(--radius)', background:C.elevated, color:'rgba(255,255,255,0.85)', fontSize:'0.875rem', fontWeight:500, border:`1px solid ${C.border2}`, cursor:'pointer', fontFamily:'inherit' };
+  function resetAll() {
+    if (current && unsaved && !window.confirm('יש שינויים שלא נשמרו. להתחיל הצעה חדשה בכל זאת?')) return;
+    setCurrent(null);
+    setWorkRows(defaultWorkRows()); setExpRows(defaultExpRows()); setSelectedPct(null);
+    setQVals({1:0,2:0,demand:0,busy:0}); setClientType(null); setBudgetMode('no');
+    setQuotedRangeMode('no'); setBudgetAmount(''); setRangeMin(''); setRangeMax('');
+    completionTracked.current = false;
+  }
 
-  // Bar position helpers for rec result
-  const recBarLeft  = rec?.low  != null ? ((rec.low -20)/(200-20)*100).toFixed(1) : '0';
-  const recBarWidth = (rec?.low != null && rec?.high != null) ? ((rec.high-rec.low)/(200-20)*100).toFixed(1) : '0';
+  const cardStyle = { minWidth:0, background:C.surface, border:`1px solid ${C.border}`, borderRadius:10, padding:24 };
+  const inputStyle = { background:C.elevated, border:`1px solid ${C.border2}`, borderRadius:8, padding:'7px 10px', fontSize:'1.0625rem', color:'rgba(255,255,255,0.92)', outline:'none', width:'100%', boxSizing:'border-box' };
+  const btnPrimary = { padding:'9px 20px', borderRadius:8, background:C.accent, color:C.chrome, fontSize:'1rem', fontWeight:600, border:'none', cursor:'pointer' };
+  const btnGhost   = { padding:'9px 20px', borderRadius:8, background:C.elevated, color:'rgba(255,255,255,0.85)', fontSize:'1rem', fontWeight:400, border:`1px solid ${C.border2}`, cursor:'pointer' };
+
+  const recBarLeft  = rec && !rec.incomplete && 'low' in rec && rec.low != null ? ((rec.low-20)/(200-20)*100).toFixed(1) : '0';
+  const recBarWidth = rec && !rec.incomplete && 'low' in rec && rec.low != null && 'high' in rec && rec.high != null ? ((rec.high-rec.low)/(200-20)*100).toFixed(1) : '0';
 
   return (
-    <>
-      {/* Keyframe styles */}
-      <style>{`
-        @keyframes calcShake{0%,100%{transform:translateX(0)}15%{transform:translateX(-6px)}30%{transform:translateX(6px)}45%{transform:translateX(-4px)}60%{transform:translateX(4px)}75%{transform:translateX(-2px)}90%{transform:translateX(2px)}}
-        .calc-shake{animation:calcShake 0.45s ease both;}
-        input.calc-ghost-input,input.calc-ghost-input[type="text"]{background:transparent!important;border:none!important;border-bottom:1px solid transparent!important;border-radius:0!important;box-shadow:none!important;outline:none;font-family:inherit;padding:4px 2px;}
-        input.calc-ghost-input:hover,input.calc-ghost-input[type="text"]:hover{border-bottom-color:rgba(255,255,255,0.2)!important;}
-        input.calc-ghost-input:focus,input.calc-ghost-input[type="text"]:focus{border-bottom-color:#FDD324!important;}
-        .pill-hover:hover{opacity:0.85;}
-        .del-btn-r{width:26px;height:26px;border-radius:var(--radius);border:1px solid rgba(239,79,64,0.35);background:rgba(239,79,64,0.08);color:var(--st-bad);cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center;transition:all 0.15s;line-height:1;padding:0;font-family:inherit;}
-        .del-btn-r:hover{background:rgba(239,79,64,0.2);border-color:var(--st-bad);}
-        .add-row-r{display:flex;align-items:center;gap:8px;margin-top:14px;padding:8px 14px;border-radius:var(--radius);border:1px dashed rgba(253,211,36,0.5);background:transparent;color:#FDD324;font-size:14px;cursor:pointer;font-family:inherit;transition:all 0.15s;width:100%;}
-        .add-row-r:hover{border-color:#FDD324;background:rgba(253,211,36,0.06);}
-        .rec-slider{-webkit-appearance:none;appearance:none;width:100%;height:5px;border-radius:4px;outline:none;cursor:pointer;background:var(--line);}
-        .rec-slider::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:20px;height:20px;border-radius:50%;cursor:pointer;border:2.5px solid rgb(var(--bg-elevated));box-shadow:0 0 0 2.5px currentColor;transition:transform 0.15s;}
-        .rec-slider::-webkit-slider-thumb:hover{transform:scale(1.15);}
-        .rec-slider::-moz-range-thumb{width:20px;height:20px;border-radius:50%;cursor:pointer;border:2.5px solid rgb(var(--bg-elevated));}
-        .pill-btn-r{flex:1;padding:10px 14px;border-radius:var(--radius);border:1px solid var(--line-strong);background:rgb(var(--bg-elevated));color:var(--gray);font-size:14px;font-weight:600;cursor:pointer;font-family:inherit;transition:all 0.15s;text-align:center;}
-        .pill-btn-r:hover{border-color:#FDD324;color:#FDD324;background:rgba(253,211,36,0.05);}
-        .pill-btn-r.active{background:rgba(253,211,36,0.12);border-color:#FDD324;color:#FDD324;}
-        .temp-btn-r{display:flex;flex-direction:column;align-items:center;gap:6px;padding:16px 10px;border-radius:var(--radius);border:1px solid var(--line-strong);background:rgb(var(--bg-elevated));cursor:pointer;font-family:inherit;text-align:center;transition:all 0.15s;width:100%;}
-        .temp-btn-r:hover{background:rgba(255,255,255,0.05);transform:translateY(-2px);}
-        .history-item-r{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:var(--radius);cursor:pointer;transition:background 0.12s;}
-        .history-item-r:hover{background:rgb(var(--bg-elevated));}
-        .history-del-r{width:24px;height:24px;border-radius:var(--radius);border:1px solid rgba(239,79,64,0.3);background:rgba(239,79,64,0.07);color:var(--st-bad);cursor:pointer;font-size:14px;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all 0.12s;font-family:inherit;opacity:0;}
-        .history-item-r:hover .history-del-r{opacity:1;}
-        .history-del-r:hover{background:rgba(239,79,64,0.2);opacity:1!important;}
-        input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0;}
-        input[type=number]{-moz-appearance:textfield;}
-        .calc-btn{font-size:0.875rem!important;}
-
-        /* ── Responsive layout ───────────────────────────────────────────── */
-        .cr-halves{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
-        .cr-sliders{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:20px;}
-        .cr-client{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:4px;}
-        .cr-budget{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
-        .cr-pills{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-top:18px;}
-        .cr-banner{display:flex;align-items:center;justify-content:space-between;gap:40px;padding:32px 40px;}
-        .cr-sticky{padding:18px 32px;display:flex;align-items:center;justify-content:space-between;gap:24px;}
-        .cr-chips{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
-        .cr-chip-divider{width:1px;height:28px;background:rgba(255,255,255,0.1);flex-shrink:0;}
-        @media(max-width:900px){
-          .cr-halves{grid-template-columns:1fr;}
-          .cr-sliders{grid-template-columns:1fr;}
-          .cr-client{grid-template-columns:repeat(2,1fr);}
-          .cr-budget{grid-template-columns:1fr;}
-          .cr-pills{grid-template-columns:repeat(4,1fr);}
-          .cr-banner{flex-direction:column;align-items:flex-start;padding:20px 24px;gap:16px;}
-          .cr-sticky{padding:12px 20px;flex-wrap:wrap;gap:10px;}
-          .cr-chip-divider{display:none;}
-        }
-        @media(max-width:600px){
-          .cr-pills{grid-template-columns:repeat(3,1fr);}
-          .cr-sticky{flex-direction:column;}
-          .cr-price-sm{font-size:36px!important;}
-          .cr-banner-price{font-size:40px!important;}
-        }
-        @media(max-width:400px){
-          .cr-pills{grid-template-columns:repeat(2,1fr);}
-        }
-      `}</style>
-
-      {/* ── Sticky price bar ─────────────────────────────────────────────────── */}
-      <div className="sidebar-offset-pad" style={{
-        position:'fixed', bottom:0, left:0, right:0, zIndex:50,
-        background:'rgb(var(--bg-chrome))',
-        borderTop: selectedPct !== null
-          ? '1px solid rgba(253,211,36,0.35)'
-          : 'var(--line)',
-        transform: buffer > 0 ? 'translateY(0)' : 'translateY(100%)',
-        transition:'transform 0.35s cubic-bezier(0.22,1,0.36,1)',
-      }}>
-        <div style={{ maxWidth:1100, margin:'0 auto' }}>
-        <div className="cr-sticky">
-
-          {/* Left: stat chips */}
-          <div className="cr-chips">
-            <Chip label="שעות עבודה" value={`${Math.round(totalHours)} ש׳`} color="rgba(255,255,255,0.7)" />
-            <div className="cr-chip-divider" />
-            <Chip label="עלות ייצור" value={fmt(totalWork + totalExp)} color="rgba(255,255,255,0.55)" />
-            <div className="cr-chip-divider" />
-            <Chip label="+ 10% בטחון" value={fmt(buffer)} color={C.purple} />
-            {selectedPct !== null && <>
-              <div className="cr-chip-divider" />
-              <Chip
-                label={`רווח ${selectedPct === 'עלות' ? 'עלות' : selectedPct + '%'}`}
-                value={fmt(finalProfit)}
-                color={C.green}
-              />
-            </>}
-          </div>
-
-          {/* Right: final price hero */}
-          <div style={{ display:'flex', alignItems:'center', gap:20 }}>
-            {selectedPct === null && (
-              <div style={{ fontSize:'0.8125rem', color:'rgba(255,255,255,0.35)', whiteSpace:'nowrap' }}>
-                בחר אחוז רווח ←
-              </div>
-            )}
-            <div style={{
-              display:'flex', flexDirection:'column', alignItems:'flex-end',
-              borderRight: selectedPct !== null ? `3px solid ${C.accent}` : '3px solid rgba(255,255,255,0.12)',
-              paddingRight:16,
-              transition:'border-color 0.3s',
-            }}>
-              <div style={{ fontSize:'0.75rem', color:'rgba(255,255,255,0.45)', letterSpacing:'0.08em', textTransform:'uppercase', marginBottom:5 }}>
-                מחיר סופי ללקוח
-              </div>
-              <div className="cr-price-sm" style={{
-                fontSize:'3rem', fontWeight:700, lineHeight:1, letterSpacing:-2,
-                color: selectedPct !== null ? C.accent : 'rgba(255,255,255,0.2)',
-                transition:'color 0.25s',
-              }}>
-                {selectedPct !== null ? fmt(finalPrice) : '—'}
-              </div>
-            </div>
-          </div>
-
-        </div>
-        </div>
-      </div>
-
-      <div style={{ maxWidth:1100, margin:'0 auto', paddingBottom:100 }}>
-
-        {/* ── Topbar ───────────────────────────────────────────────────────── */}
+    <div ref={pageRef} className="pc-calc" style={{ scrollMarginTop:24 }}>
+      <div className="pc-calc-in" style={{ maxWidth:1100, margin:'0 auto', paddingBottom:40 }}>
         <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:28, flexWrap:'wrap', gap:12 }}>
-          <h1 style={{ fontSize:'1.75rem', color:'white', margin:0 }}>מחשבון תמחור פרויקט</h1>
-
-          <div style={{ display:'flex', alignItems:'center', gap:10, flexWrap:'wrap' }}>
-            {/* Quote name */}
-            <div style={{ display:'flex', alignItems:'center', gap:6, borderBottom:`1.5px solid ${quoteName ? C.green : C.border2}`, paddingBottom:3 }}>
-              <input
-                type="text"
-                value={quoteName}
-                onChange={e=>setQuoteName(e.target.value)}
-                placeholder="שם ההצעה..."
-                className="calc-ghost-input"
-                style={{ fontSize:'0.875rem', fontWeight:500, color:'rgba(255,255,255,0.9)', width:150 }}
-              />
-            </div>
-
-            {/* History */}
-            <div style={{ position:'relative' }} ref={historyRef}>
-              <button type="button" onClick={()=>setShowHistory(o=>!o)} className="calc-btn"
-                style={{ ...btnGhost, display:'flex', alignItems:'center', gap:8, height:36, padding:'0 16px', color: showHistory ? C.accent : 'rgba(255,255,255,0.85)', borderColor: showHistory ? C.accent : C.border2 }}>
-                🕐 היסטוריה {quotes.length>0 && <span style={{ fontSize:'0.6875rem', background:C.accent, color:'#1C1D2E', borderRadius:9999, padding:'1px 6px', fontWeight:700 }}>{quotes.length}</span>}
-              </button>
-              {showHistory && (
-                <div style={{ position:'absolute', top:'calc(100% + 10px)', left:0, width:340, background:C.surface, border:`1px solid ${C.border2}`, borderRadius:'var(--radius)', padding:6, zIndex:200, boxShadow:'0 20px 48px rgba(0,0,0,0.6)' }}>
-                  <div style={{ padding:'10px 14px 8px', borderBottom:`1px solid ${C.border}`, marginBottom:4 }}>
-                    <div style={{ fontSize:'0.6875rem', fontWeight:700, color:C.muted, textTransform:'uppercase', letterSpacing:'0.08em' }}>הצעות מחיר שמורות</div>
-                  </div>
-                  <div style={{ maxHeight:340, overflowY:'auto' }}>
-                    {quotes.length===0 ? (
-                      <div style={{ fontSize:'0.8125rem', color:C.muted, padding:'24px 14px', textAlign:'center', lineHeight:1.6 }}>
-                        <div style={{ fontSize:'1.75rem', marginBottom:8, opacity:0.5 }}>📂</div>
-                        אין הצעות שמורות עדיין.
-                      </div>
-                    ) : quotes.map(q=>(
-                      <div key={q.id} className="history-item-r" onClick={()=>loadQuote(q)}>
-                        <div style={{ width:36, height:36, borderRadius:'var(--radius)', background:'rgba(253,211,36,0.1)', border:'1px solid rgba(253,211,36,0.2)', display:'flex', alignItems:'center', justifyContent:'center', fontSize:'1rem', flexShrink:0 }}>📄</div>
-                        <div style={{ flex:1, minWidth:0 }}>
-                          <div style={{ fontSize:'0.8125rem', fontWeight:700, color:'rgba(255,255,255,0.95)', whiteSpace:'nowrap', overflow:'hidden', textOverflow:'ellipsis' }}>{q.name}</div>
-                          <div style={{ fontSize:'0.6875rem', color:C.muted, marginTop:2 }}>{new Date(q.date).toLocaleDateString('he-IL')}</div>
-                        </div>
-                        {q.finalPrice!=null && <div style={{ fontSize:'0.875rem', fontWeight:700, color:C.accent, flexShrink:0 }}>{fmt(q.finalPrice)}</div>}
-                        <button className="history-del-r" onClick={e=>deleteQuote(e,q.id)}>×</button>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
-
-            <button ref={saveBtnRef} type="button" onClick={saveQuoteWithShake} className="calc-btn" style={{ ...btnPrimary, height:36 }}>שמור הצעת מחיר</button>
-            <button type="button" onClick={resetAll} className="calc-btn" style={{ ...btnGhost, height:36 }}>איפוס</button>
+          <h1 style={{ fontSize:'2rem', color:'white', margin:0, fontWeight:600 }}>מחשבון הרווח האמיתי™</h1>
+          <div style={{ display:'flex', alignItems:'center', gap:8, flexWrap:'wrap' }}>
+            <button type="button" onClick={()=>{ setConfirmId(null); setQuotesView('list'); }} style={btnGhost}>ההצעות שלי{quotes.length > 0 ? ` (${quotes.length})` : ''}</button>
+            <button type="button" onClick={resetAll} style={btnGhost}>{current ? 'הצעה חדשה' : 'איפוס'}</button>
+            <button type="button" onClick={onSaveClick} disabled={!hasWork || busy} style={{ ...btnPrimary, ...(hasWork && !busy ? {} : { opacity:0.4, cursor:'not-allowed' }) }}>{busy ? 'רגע…' : currentQuote ? 'שמירת שינויים' : 'שמירה'}</button>
           </div>
         </div>
+        <div role="status" style={{ marginTop:-16, marginBottom: saveMsg || currentQuote ? 20 : 0, fontSize:'0.9375rem', lineHeight:1.5, color: saveMsg ? (saveMsg.ok ? C.green : C.red) : C.muted }}>
+          {saveMsg ? saveMsg.text : currentQuote ? `${currentQuote.name}${unsaved ? ' · יש שינויים שלא נשמרו' : ''}` : ''}
+        </div>
 
-        {/* ── Step 1 ───────────────────────────────────────────────────────── */}
-        <StepHeader
-          number="1"
-          title="עלות הפרויקט"
-          subtitle="הוסף תפקידים, שעות והוצאות — המחשבון יחשב את עלות הבסיס"
-          done={buffer > 0}
-        />
-
-        {/* ── Tables row ───────────────────────────────────────────────────── */}
-        <div className="cr-halves" style={{ marginBottom:0 }}>
-
-          {/* Work table */}
+        {/* Step 1 */}
+        <StepHeader number="1" title="עלות הפרויקט" subtitle="הוסיפו תפקידים, שעות והוצאות — המחשבון יחשב את עלות הבסיס" done={buffer > 0} />
+        <div className="cr-halves" style={{ marginBottom:0 }} {...fieldFlow}>
           <div style={cardStyle}>
-            <div style={{ fontSize:'1.0625rem', fontWeight:700, color:'white', marginBottom:4 }}>עלות עבודה על הפרויקט</div>
-            <div style={{ fontSize:'0.875rem', color:C.muted, marginBottom:20 }}>ערוך את האנשים שיהיו מעורבים בפרויקט</div>
-            <div style={{ overflowX:'auto', WebkitOverflowScrolling:'touch' }}>
-            <table style={{ width:'100%', borderCollapse:'collapse', minWidth:340 }}>
-              <thead>
-                <tr>
-                  {['תפקיד','מחיר לשעה','שעות','סה"כ',''].map((h,i)=>(
-                    <th key={i} style={{ fontSize:'0.8125rem', fontWeight:600, color:C.muted, textAlign:i===0?'right':'center', padding:'0 6px 12px', borderBottom:`1px solid ${C.border}`, textTransform:'uppercase', letterSpacing:'0.04em', width:i===4?32:undefined }}>
-                      {h}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {workRows.map(row=>{
-                  const subtotal = n(row.rate)*n(row.hours);
-                  return (
-                    <tr key={row.id} style={{ }}>
-                      <td style={{ padding:'8px 0', borderBottom:`1px solid ${C.border}`, textAlign:'right' }}>
-                        <div style={{ display:'flex', alignItems:'center', gap:6, padding:'0 4px' }}>
-                          {row.fixed
-                            ? <span style={{ fontSize:'0.875rem', color:'rgba(255,255,255,0.9)', fontWeight:500 }}>{row.name}</span>
-                            : <input type="text" value={row.name} onChange={e=>updateWorkRow(row.id,'name',e.target.value)}
-                                placeholder="שם תפקיד"
-                                className="calc-ghost-input"
-                                style={{ flex:1, padding:'4px 2px', fontSize:'0.875rem', color:C.muted, minWidth:80 }} />
-                          }
-                          {row.tip && <TipBox type={row.tip} />}
-                        </div>
-                      </td>
-                      <td style={{ padding:'8px 6px', borderBottom:`1px solid ${C.border}`, textAlign:'center' }}>
-                        <NumberInput value={row.rate} onChange={v=>updateWorkRow(row.id,'rate',v)} />
-                      </td>
-                      <td style={{ padding:'8px 6px', borderBottom:`1px solid ${C.border}`, textAlign:'center' }}>
-                        <input type="number" min="0" value={row.hours}
-                          onChange={e=>updateWorkRow(row.id,'hours', String(Math.max(0, parseFloat(e.target.value)||0)||''))}
-                          onKeyDown={blockMinus} onWheel={noScroll}
-                          style={{ width:70, background:C.elevated, border:`1px solid ${C.border2}`, borderRadius:'var(--radius)', padding:'7px 8px', fontSize:'0.9375rem', color:'rgba(255,255,255,0.92)', textAlign:'center', outline:'none', fontFamily:'inherit' }} />
-                      </td>
-                      <td style={{ padding:'8px 6px', borderBottom:`1px solid ${C.border}`, textAlign:'center', color:C.accent, fontWeight:700, fontSize:'0.875rem' }}>
-                        {fmt(subtotal)}
-                      </td>
-                      <td style={{ padding:'8px 6px', borderBottom:`1px solid ${C.border}`, textAlign:'center' }}>
-                        {!row.fixed && (
-                          <button className="del-btn-r" type="button" onClick={()=>setWorkRows(rows=>rows.filter(r=>r.id!==row.id))}>×</button>
-                        )}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-              <tfoot>
-                <tr>
-                  <td style={{ padding:'12px 6px', color:C.muted, fontWeight:600, fontSize:'0.875rem' }}>סה"כ</td>
-                  <td></td>
-                  <td style={{ padding:'12px 6px', textAlign:'center', fontWeight:700, color:C.accent, borderTop:`1px solid ${C.border2}` }}>{Math.round(totalHours)}</td>
-                  <td style={{ padding:'12px 6px', textAlign:'center', fontWeight:700, color:C.accent, borderTop:`1px solid ${C.border2}`, fontSize:'1rem' }}>{fmt(totalWork)}</td>
-                  <td style={{ borderTop:`1px solid ${C.border2}` }}></td>
-                </tr>
-              </tfoot>
-            </table>
+            <div style={{ display:'flex', alignItems:'center', gap:8, marginBottom:4 }}>
+              <div style={{ fontSize:'1.1875rem', fontWeight:600, color:'white' }}>חישוב עלות ייצור הפרויקט</div>
+              <TipBox type="production" />
             </div>
-            {buffer === 0 && (
-              <div style={{ marginTop:14, padding:'12px 16px', borderRadius:'var(--radius)', background:'rgba(253,211,36,0.05)', border:'1px dashed rgba(253,211,36,0.2)', fontSize:'0.8125rem', color:'rgba(255,255,255,0.35)', lineHeight:1.6 }}>
-                💡 התחל עם <strong style={{ color:'rgba(253,211,36,0.7)', fontWeight:600 }}>מחיר לשעה × שעות</strong> עבור כל תפקיד — המחיר יחושב אוטומטית
-              </div>
-            )}
-            <button type="button" className="add-row-r" onClick={addWorkRow}><span style={{fontSize:'1.125rem'}}>+</span> הוסף תפקיד</button>
+            <div style={{ fontSize:'1rem', color:C.muted, marginBottom:20 }}>ערכו את האנשים שיהיו מעורבים בפרויקט</div>
+            <div style={{ overflowX:'auto', WebkitOverflowScrolling:'touch' }}>
+              <table className="pc-work" style={{ width:'100%', borderCollapse:'collapse' }}>
+                <thead><tr>{['תפקיד','שעות','מחיר לשעה','סה"כ',''].map((h,i)=>(
+                  <th key={i} style={{ fontSize:'0.9375rem', fontWeight:600, color:C.muted, textAlign:i===0?'right':'center', padding:'0 6px 12px', borderBottom:`1px solid ${C.border}`, textTransform:'uppercase', letterSpacing:'0.04em' }}>{h}</th>
+                ))}</tr></thead>
+                <tbody>{workRows.map(row=>{
+                  const subtotal = n(row.rate)*n(row.hours);
+                  return (<tr key={row.id} className={row.fixed ? undefined : 'pc-extra'} data-unnamed={!row.fixed && !row.name ? '' : undefined}>
+                    <td style={{ padding:'8px 0', borderBottom:`1px solid ${C.border}`, textAlign:'right' }}>
+                      <div style={{ display:'flex', alignItems:'center', gap:6, padding:'0 4px' }}>
+                        {row.fixed
+                          ? <span style={{ fontSize:'1rem', color:'rgba(255,255,255,0.9)', fontWeight:400 }}>{row.name}</span>
+                          : <input type="text" value={row.name} onChange={e=>updateWorkRow(row.id,'name',e.target.value)} placeholder="שם תפקיד" enterKeyHint="next" className="pc-name-in" />}
+                        {row.tip && <TipBox type={row.tip} />}
+                      </div>
+                    </td>
+                    <td data-l="שעות" style={{ padding:'8px 6px', borderBottom:`1px solid ${C.border}`, textAlign:'center' }}>
+                      <NumberInput value={row.hours} onChange={v=>updateWorkRow(row.id,'hours',v)} label={`שעות, ${row.name || 'תפקיד'}`} sign="" />
+                    </td>
+                    <td data-l="מחיר לשעה" style={{ padding:'8px 6px', borderBottom:`1px solid ${C.border}`, textAlign:'center' }}>
+                      <NumberInput value={row.rate} onChange={v=>updateWorkRow(row.id,'rate',v)} label={`מחיר לשעה, ${row.name || 'תפקיד'}`} />
+                    </td>
+                    <td data-l='סה"כ' style={{ padding:'8px 6px', borderBottom:`1px solid ${C.border}`, textAlign:'center', color:C.accent, fontWeight:600, fontSize:'1rem' }}>{fmt(subtotal)}</td>
+                    <td style={{ padding:'8px 6px', borderBottom:`1px solid ${C.border}`, textAlign:'center' }}>
+                      {!row.fixed && <button className="del-btn-r" type="button" onClick={()=>setWorkRows(rows=>rows.filter(r=>r.id!==row.id))}>×</button>}
+                    </td>
+                  </tr>);
+                })}</tbody>
+                <tfoot><tr>
+                  <td style={{ padding:'12px 6px', color:C.muted, fontWeight:600, fontSize:'1rem' }}>סה&quot;כ</td>
+                  <td style={{ padding:'12px 6px', textAlign:'center', fontWeight:600, color:C.accent, borderTop:`1px solid ${C.border2}` }}>{Math.round(totalHours)}<span className="pc-only-phone"> שעות</span></td><td style={{ borderTop:`1px solid ${C.border2}` }}></td>
+                  <td style={{ padding:'12px 6px', textAlign:'center', fontWeight:600, color:C.accent, borderTop:`1px solid ${C.border2}`, fontSize:'1.125rem' }}>{fmt(totalWork)}</td>
+                  <td style={{ borderTop:`1px solid ${C.border2}` }}></td>
+                </tr></tfoot>
+              </table>
+            </div>
+            {buffer === 0 && <div style={{ marginTop:14, padding:'12px 16px', borderRadius:8, background:'rgba(253,211,36,0.05)', border:'1px dashed rgba(253,211,36,0.2)', fontSize:'0.9375rem', color:C.muted, lineHeight:1.6 }}>💡 התחילו עם <strong style={{ color:'rgba(253,211,36,0.7)', fontWeight:600 }}>שעות × מחיר לשעה</strong> עבור כל תפקיד</div>}
+            <button type="button" className="add-row-r" onClick={()=>setWorkRows(rows=>[...rows,{id:uid(),name:'',rate:'',hours:'',fixed:false,tip:null}])}><span style={{fontSize:'1.25rem'}}>+</span> הוסיפו תפקיד</button>
           </div>
 
-          {/* Expenses table */}
           <div style={cardStyle}>
-            <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:4 }}>
-              <div style={{ display:'flex', alignItems:'center', gap:8 }}>
-                <div style={{ fontSize:'1.0625rem', fontWeight:700, color:'white' }}>הוצאות לפרויקט</div>
+            <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', flexWrap:'wrap', gap:10, marginBottom:4 }}>
+              <div style={{ display:'flex', alignItems:'center', gap:8, whiteSpace:'nowrap' }}>
+                <div style={{ fontSize:'1.1875rem', fontWeight:600, color:'white' }}>הוצאות לפרויקט</div>
                 <TipBox type="expenses" />
               </div>
-              <button type="button" onClick={()=>setShowFeModal(true)}
-                style={{ ...btnGhost, fontSize:'0.75rem', padding:'6px 14px' }}>💰 הוסף הוצאות קבועות</button>
+              <button type="button" onClick={()=>setShowFeModal(true)} style={{ ...btnGhost, fontSize:'0.875rem', padding:'6px 14px' }}>💰 הוסיפו הוצאות קבועות</button>
             </div>
-            <div style={{ fontSize:'0.875rem', color:C.muted, marginBottom:20 }}>הוסף הוצאות ייעודיות לפרויקט והזן סכום</div>
+            <div style={{ fontSize:'1rem', color:C.muted, marginBottom:20 }}>הוסיפו הוצאות ייעודיות לפרויקט</div>
             <div style={{ overflowX:'auto', WebkitOverflowScrolling:'touch' }}>
-            <table style={{ width:'100%', borderCollapse:'collapse', minWidth:260 }}>
-              <thead>
-                <tr>
-                  {['סוג הוצאה','סכום ₪',''].map((h,i)=>(
-                    <th key={i} style={{ fontSize:'0.8125rem', fontWeight:600, color:C.muted, textAlign:i===0?'right':'center', padding:'0 6px 12px', borderBottom:`1px solid ${C.border}`, textTransform:'uppercase', letterSpacing:'0.04em', width:i===2?32:undefined }}>
-                      {h}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {expRows.map(row=>(
+              <table className="pc-exp" style={{ width:'100%', borderCollapse:'collapse' }}>
+                <thead><tr>{['סוג הוצאה','סכום ₪',''].map((h,i)=>(
+                  <th key={i} style={{ fontSize:'0.9375rem', fontWeight:600, color:C.muted, textAlign:i===0?'right':'center', padding:'0 6px 12px', borderBottom:`1px solid ${C.border}`, textTransform:'uppercase', letterSpacing:'0.04em' }}>{h}</th>
+                ))}</tr></thead>
+                <tbody>{expRows.map(row=>(
                   <tr key={row.id}>
                     <td style={{ padding:'8px 0', borderBottom:`1px solid ${C.border}` }}>
-                      <input type="text" value={row.name} onChange={e=>updateExpRow(row.id,'name',e.target.value)}
-                        placeholder="סוג הוצאה"
-                        className="calc-ghost-input"
-                        style={{ width:'100%', padding:'4px 2px', fontSize:'0.875rem', color:C.muted }} />
+                      <input type="text" value={row.name} onChange={e=>updateExpRow(row.id,'name',e.target.value)} placeholder="סוג הוצאה" enterKeyHint="next" className="pc-name-in" />
                     </td>
                     <td style={{ padding:'8px 6px', borderBottom:`1px solid ${C.border}`, textAlign:'center' }}>
-                      <NumberInput value={row.amount} onChange={v=>updateExpRow(row.id,'amount',v)} />
+                      <NumberInput value={row.amount} onChange={v=>updateExpRow(row.id,'amount',v)} label={`סכום, ${row.name || 'הוצאה'}`} />
                     </td>
                     <td style={{ padding:'8px 6px', borderBottom:`1px solid ${C.border}`, textAlign:'center' }}>
                       <button className="del-btn-r" type="button" onClick={()=>setExpRows(rows=>rows.filter(r=>r.id!==row.id))}>×</button>
                     </td>
                   </tr>
-                ))}
-              </tbody>
-              <tfoot>
-                <tr>
-                  <td style={{ padding:'12px 6px', color:C.muted, fontWeight:600, fontSize:'0.875rem' }}>סה"כ הוצאות</td>
-                  <td style={{ padding:'12px 6px', textAlign:'center', fontWeight:700, color:C.accent, borderTop:`1px solid ${C.border2}`, fontSize:'1rem' }}>{fmt(totalExp)}</td>
+                ))}</tbody>
+                <tfoot><tr>
+                  <td style={{ padding:'12px 6px', color:C.muted, fontWeight:600, fontSize:'1rem' }}>סה&quot;כ הוצאות</td>
+                  <td style={{ padding:'12px 6px', textAlign:'center', fontWeight:600, color:C.accent, borderTop:`1px solid ${C.border2}`, fontSize:'1.125rem' }}>{fmt(totalExp)}</td>
                   <td style={{ borderTop:`1px solid ${C.border2}` }}></td>
-                </tr>
-              </tfoot>
-            </table>
+                </tr></tfoot>
+              </table>
             </div>
-            {totalExp === 0 && (
-              <div style={{ marginTop:10, fontSize:'0.75rem', color:'rgba(239,79,64,0.75)' }}>
-                ⚠️ חובה להוסיף לפחות הוצאה אחת
-              </div>
-            )}
-            <button type="button" className="add-row-r" onClick={addExpRow}><span style={{fontSize:'1.125rem'}}>+</span> הוסף הוצאה</button>
+            {totalExp === 0 && <div style={{ marginTop:10, fontSize:'0.875rem', color:'rgba(239,79,64,0.75)' }}>⚠️ חובה להוסיף לפחות הוצאה אחת</div>}
+            <button type="button" className="add-row-r" onClick={()=>setExpRows(rows=>[...rows,{id:uid(),name:'',amount:''}])}><span style={{fontSize:'1.25rem'}}>+</span> הוסיפו הוצאה</button>
           </div>
-
         </div>
 
-        {/* ── Cost buffer box ───────────────────────────────────────────────── */}
-        <div style={{ marginTop:12, marginBottom:16, background:'rgba(99,102,241,0.08)', border:'1px solid rgba(99,102,241,0.25)', borderRadius:'var(--radius)', padding:'20px 24px', display:'flex', alignItems:'center', justifyContent:'center', gap:16, textAlign:'center' }}>
-          <div style={{ fontSize:'1rem', color:C.purple, fontWeight:600 }}>עלות פרויקט + 10% מקום לטעויות</div>
-          <div style={{ fontSize:'2.5rem', fontWeight:700, color:C.purple, letterSpacing:-1 }}>{fmt(buffer)}</div>
+        <div className="pc-sum" style={{ marginTop:12, marginBottom:16, background:'rgba(99,102,241,0.08)', border:'1px solid rgba(99,102,241,0.25)', borderRadius:10, padding:'20px 24px', display:'flex', alignItems:'center', justifyContent:'space-between', gap:24, textAlign:'right' }}>
+          <div>
+            <div style={{ fontSize:'1.125rem', color:C.purple, fontWeight:600 }}>עלות פרויקט + 10% מקום לטעויות</div>
+            <div style={{ fontSize:'0.9375rem', color:C.muted, lineHeight:1.5, marginTop:6, textWrap:'balance' }}>אף פעם החישוב לא מדויק, תמיד יש חריגות או הערכה לא נכונה. ה־10% נועד לחפות על זה.</div>
+          </div>
+          <div className="pc-d" style={{ fontSize:'2.75rem', fontWeight:600, color:C.purple, letterSpacing:-1 }}>{fmt(buffer)}</div>
         </div>
 
-        {/* ── Step 2 ───────────────────────────────────────────────────────── */}
-        <StepHeader
-          number="2"
-          title="עוזר המלצת רווח"
-          subtitle="ענה על השאלות — נחשב בשבילך את אחוז הרווח האופטימלי"
-          done={rec && !rec.incomplete}
-        />
-
-        {/* ── Recommendation block ──────────────────────────────────────────── */}
+        {/* Step 2 */}
+        <StepHeader number="2" title="עוזר המלצת רווח" subtitle="ענו על השאלות — נחשב בשבילכם את אחוז הרווח האופטימלי" done={!!(rec && !rec.incomplete)} />
         <div style={{ ...cardStyle, marginBottom:16 }}>
-          <div style={{ fontSize:'1.0625rem', fontWeight:700, color:'white', marginBottom:4 }}>🎯 עוזר המלצת רווח</div>
-          <div style={{ fontSize:'0.875rem', color:C.muted, marginBottom:16 }}>ענה על השאלות ונמליץ לך על אחוז רווח מתאים</div>
-
-          {/* Progress bar */}
+          <div style={{ fontSize:'1.1875rem', fontWeight:600, color:'white', marginBottom:4 }}>🎯 עוזר המלצת רווח</div>
+          <div style={{ fontSize:'1rem', color:C.muted, marginBottom:16 }}>ענו על השאלות ונמליץ לכם על אחוז רווח מתאים</div>
           <div style={{ height:3, background:C.border, borderRadius:2, marginBottom:20, overflow:'hidden' }}>
             <div style={{ height:'100%', borderRadius:2, background:`linear-gradient(to left,${C.green},${C.accent})`, width:`${progressPct}%`, transition:'width 0.4s cubic-bezier(0.22,1,0.36,1)' }} />
           </div>
-
           <div className="cr-sliders">
-
-            {/* Sliders */}
-            {[
-              { key:1,       label:'כמה אני רוצה את הפרויקט הזה?',    minLabel:'בכלל לא רוצה', maxLabel:'מאוד רוצה' },
-              { key:'demand',label:'עד כמה אני מבוקש עכשיו?',          minLabel:'בכלל לא מבוקש', maxLabel:'מבוקש מאוד' },
-              { key:'busy',  label:'עד כמה אני עמוס עכשיו בעבודה?',    minLabel:'פנוי לגמרי', maxLabel:'עמוס מאוד' },
-              { key:2,       label:'כמה הפרויקט יעזור לתיק העבודות?',  minLabel:'בכלל לא', maxLabel:'חשוב מאוד' },
-            ].map(({key,label,minLabel,maxLabel})=>{
+            {([
+              { key:'1',     label:'עד כמה אתם רוצים את הפרויקט הזה?', minLabel:'בכלל לא רוצים', maxLabel:'מאוד רוצים' },
+              { key:'busy',  label:'עד כמה אתם עמוסים עכשיו בפרויקטים/בחיים?', minLabel:'פנויים לגמרי', maxLabel:'עמוסים מאוד' },
+              { key:'demand',label:'עד כמה אתם מבוקשים עכשיו? (לידים ופניות)', minLabel:'בכלל לא מבוקשים', maxLabel:'מבוקשים מאוד' },
+              { key:'2',     label:'עד כמה הפרויקט הזה הוא פרויקט שתרצו ממנו עוד?', minLabel:'בכלל לא', maxLabel:'מאוד' },
+            ] ).map(({key,label,minLabel,maxLabel})=>{
               const val = qVals[key] || 0;
-              const colorFn = Q_COLOR[key];
-              const sliderColor = val > 0 && colorFn
-                ? STAR_COLORS[colorFn(val)].borderColor
-                : 'rgba(255,255,255,0.25)';
+              const sliderColor = val > 0 ? STAR_COLORS.yellow.borderColor : 'rgba(255,255,255,0.25)';
               const fillPct = ((val - 1) / 9) * 100;
               return (
-                <div key={key} style={{ display:'flex', flexDirection:'column', gap:10, background:C.elevated, borderRadius:'var(--radius)', padding:'14px 16px' }}>
+                <div key={key} style={{ display:'flex', flexDirection:'column', gap:10, background:C.elevated, borderRadius:8, padding:'14px 16px' }}>
                   <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', gap:10 }}>
-                    <div style={{ fontSize:'0.8125rem', fontWeight:600, color:'rgba(255,255,255,0.88)', fontFamily:'inherit', lineHeight:1.4 }}>{label}</div>
-                    <div style={{
-                      minWidth:38, height:38, borderRadius:'var(--radius)', flexShrink:0,
-                      background: val > 0 ? sliderColor.replace('0.5','0.14') : 'rgba(255,255,255,0.05)',
-                      border: `1.5px solid ${val > 0 ? sliderColor : 'var(--line)'}`,
-                      display:'flex', alignItems:'center', justifyContent:'center',
-                      fontSize:'1rem', fontWeight:700, fontFamily:'inherit',
-                      color: val > 0 ? sliderColor : 'rgba(255,255,255,0.18)',
-                      transition:'all 0.2s var(--ease)',
-                    }}>
+                    <div style={{ fontSize:'0.9375rem', fontWeight:600, color:'rgba(255,255,255,0.88)', lineHeight:1.4, textWrap:'balance' }}>{label}</div>
+                    <div style={{ minWidth:38, height:38, borderRadius:8, flexShrink:0, background: val > 0 ? C.accent : 'rgba(255,255,255,0.05)', border: `1.5px solid ${val > 0 ? C.accent : C.border}`, display:'flex', alignItems:'center', justifyContent:'center', fontSize:'1.25rem', fontWeight:600, color: val > 0 ? C.chrome : 'rgba(255,255,255,0.18)', transition:'all 0.2s' }}>
                       {val > 0 ? val : '—'}
                     </div>
                   </div>
-                  <input
-                    type="range"
-                    min="1" max="10" step="1"
-                    value={val || 1}
-                    onChange={e => setQ(key, parseInt(e.target.value))}
-                    className="rec-slider"
-                    style={{
-                      background: val > 0
-                        ? `linear-gradient(to left, ${sliderColor} ${fillPct}%, var(--line) ${fillPct}%)`
-                        : 'var(--line)',
-                      color: sliderColor,
-                    }}
-                  />
-                  <div style={{ display:'flex', justifyContent:'space-between', fontSize:'0.6875rem', color:'var(--gray)', opacity:0.5, marginTop:-4, fontFamily:'inherit' }}>
-                    <span>1 — {minLabel}</span>
-                    <span>{maxLabel} — 10</span>
+                  <input type="range" min="1" max="10" step="1" value={val || 1} aria-label={label} onChange={e => setQ(key, parseInt(e.target.value))} onClick={e => { if (!val) setQ(key, parseInt(e.currentTarget.value)); }} className="rec-slider"
+                    style={{ background: val > 0 ? `linear-gradient(to left, ${sliderColor} ${fillPct}%, ${C.border} ${fillPct}%)` : C.border, color: sliderColor }} />
+                  <div style={{ display:'flex', justifyContent:'space-between', fontSize:'0.8125rem', color:C.muted, opacity:0.85, marginTop:-2 }}>
+                    <span>1 — {minLabel}</span><span>{maxLabel} — 10</span>
                   </div>
                 </div>
               );
             })}
 
-            {/* Client temperature */}
-            <div style={{ gridColumn:'1 / -1', display:'flex', flexDirection:'column', gap:10, background:C.elevated, borderRadius:'var(--radius)', padding:16 }}>
-              <div style={{ fontSize:'0.875rem', fontWeight:600, color:'rgba(255,255,255,0.9)' }}>טמפרטורת הלקוח</div>
-              <div style={{ fontSize:'0.8125rem', color:C.muted, marginTop:-6 }}>כמה הלקוח מכיר אותך ומוכן לשלם</div>
+            <div style={{ gridColumn:'1 / -1', display:'flex', flexDirection:'column', gap:10, background:C.elevated, borderRadius:8, padding:16 }}>
+              <div style={{ fontSize:'1rem', fontWeight:600, color:'rgba(255,255,255,0.9)' }}>טמפרטורת הלקוח <TipBox type="temp" /></div>
+              <div style={{ fontSize:'0.9375rem', color:C.muted, marginTop:-6 }}>כמה הלקוח מכיר אתכם ומוכן לשלם</div>
               <div className="cr-client">
                 {[
                   { type:'referral_good', icon:'🔥', label:'רותח',  desc:'לקוח חוזר או המלצה חזקה', labelColor:'#ff6b35', activeBorder:'#ff6b35', activeBg:'rgba(255,107,53,0.08)' },
                   { type:'inbound',       icon:'☀️',  label:'חם',    desc:'ראה עבודות, הגיע מוכן',   labelColor:C.accent, activeBorder:C.accent,   activeBg:'rgba(253,211,36,0.08)' },
-                  { type:'referral_weak', icon:'🌤',  label:'פושר',  desc:'ממישהו שעשית בזול',        labelColor:'#8a9bbf', activeBorder:'#8a9bbf', activeBg:'rgba(138,155,191,0.08)' },
-                  { type:'new',           icon:'🧊',  label:'קר',    desc:'לא מכיר אותך בכלל',        labelColor:'#5b8dee', activeBorder:'#5b8dee', activeBg:'rgba(91,141,238,0.08)' },
+                  { type:'referral_weak', icon:'🌤',  label:'פושר',  desc:'עוקב חדש או המלצה חלשה', labelColor:'#8a9bbf', activeBorder:'#8a9bbf', activeBg:'rgba(138,155,191,0.08)' },
+                  { type:'new',           icon:'🧊',  label:'קר',    desc:'לא מכיר אתכם בכלל',       labelColor:'#5b8dee', activeBorder:'#5b8dee', activeBg:'rgba(91,141,238,0.08)' },
                 ].map(t=>(
-                  <button key={t.type} type="button" className="temp-btn-r"
-                    style={ clientType===t.type ? { borderColor:t.activeBorder, borderWidth:2, background:t.activeBg } : {} }
-                    onClick={()=>setClientType(clientType===t.type?null:t.type)}>
-                    <div style={{ fontSize:'1.625rem', lineHeight:1 }}>{t.icon}</div>
-                    <div style={{ fontSize:'1.125rem', fontWeight:700, color:clientType===t.type?t.labelColor:'rgba(255,255,255,0.9)' }}>{t.label}</div>
-                    <div style={{ fontSize:'0.8125rem', color:C.muted, lineHeight:1.5 }}>{t.desc}</div>
+                  <button key={t.type} type="button" className="temp-btn-r" style={ clientType===t.type ? { borderColor:t.activeBorder, boxShadow:`inset 0 0 0 1px ${t.activeBorder}`, background:t.activeBg } : {} } onClick={()=>setClientType(clientType===t.type?null:t.type)}>
+                    <div style={{ display:'flex', alignItems:'center', gap:8, lineHeight:1.2 }}>
+                      <span aria-hidden="true" style={{ fontSize:'1.375rem' }}>{t.icon}</span>
+                      <span style={{ fontSize:'1.4375rem', fontWeight:600, color:clientType===t.type?t.labelColor:'rgba(255,255,255,0.95)' }}>{t.label}</span>
+                    </div>
+                    <div style={{ fontSize:'0.9375rem', color:C.muted, lineHeight:1.4, textWrap:'balance' }}>{t.desc}</div>
                   </button>
                 ))}
               </div>
             </div>
 
-            {/* Budget + Quoted range */}
             <div className="cr-budget" style={{ gridColumn:'1 / -1', borderTop:`1px solid ${C.border}`, paddingTop:24 }}>
-
-              {/* Budget */}
-              <div style={{ background:C.elevated, border:`1px solid ${C.border2}`, borderRadius:'var(--radius)', padding:'18px 20px' }}>
+              <div style={{ background:C.elevated, border:`1px solid ${C.border2}`, borderRadius:8, padding:'18px 20px' }}>
                 <div style={{ display:'flex', alignItems:'center', gap:10, marginBottom:14 }}>
-                  <div style={{ width:32, height:32, borderRadius:'var(--radius)', background:'rgba(253,211,36,0.1)', border:'1px solid rgba(253,211,36,0.2)', display:'flex', alignItems:'center', justifyContent:'center', fontSize:'0.9375rem', flexShrink:0 }}>💰</div>
-                  <div>
-                    <div style={{ fontSize:'0.8125rem', fontWeight:700, color:'rgba(255,255,255,0.9)' }}>הלקוח שיתף תקציב?</div>
-                    <div style={{ fontSize:'0.6875rem', color:C.muted, marginTop:1 }}>נתחשב בו אם הגיוני</div>
-                  </div>
+                  <div><div style={{ fontSize:'0.9375rem', fontWeight:600, color:'rgba(255,255,255,0.9)' }}>הלקוח שיתף תקציב? <TipBox type="budget" /></div><div style={{ fontSize:'0.8125rem', color:C.muted, marginTop:1 }}>נתחשב בו אם הגיוני</div></div>
                 </div>
                 <div style={{ display:'flex', gap:6 }}>
                   <button type="button" className={`pill-btn-r ${budgetMode==='no'?'active':''}`} onClick={()=>setBudgetMode('no')}>לא</button>
@@ -881,24 +639,17 @@ export default function PricingCalculator() {
                 {budgetMode==='yes' && (
                   <div style={{ marginTop:14 }}>
                     <div style={{ height:1, background:C.border, marginBottom:14 }} />
-                    <div style={{ fontSize:'0.6875rem', color:C.muted, marginBottom:8, fontWeight:600, textTransform:'uppercase', letterSpacing:'0.06em' }}>תקציב הלקוח</div>
-                    <div style={{ display:'flex', alignItems:'center', background:C.surface, border:'1px solid rgba(253,211,36,0.25)', borderRadius:'var(--radius)', padding:'10px 14px', gap:6 }}>
-                      <span style={{ fontSize:'0.8125rem', fontWeight:700, color:C.accent }}>₪</span>
+                    <div style={{ display:'flex', alignItems:'center', background:C.surface, border:'1px solid rgba(253,211,36,0.25)', borderRadius:8, padding:'10px 14px', gap:6 }}>
+                      <span style={{ fontSize:'0.9375rem', fontWeight:600, color:C.accent }}>₪</span>
                       <input type="number" min="0" value={budgetAmount} onChange={e=>setBudgetAmount(String(Math.max(0,parseFloat(e.target.value)||0)||''))} onKeyDown={blockMinus} onWheel={noScroll} placeholder="0"
-                        style={{ flex:1, background:'transparent', border:'none', fontSize:'1.125rem', fontWeight:700, color:C.accent, fontFamily:'inherit', outline:'none', textAlign:'right', width:'100%' }} />
+                        style={{ flex:1, background:'transparent', border:'none', fontSize:'1.25rem', fontWeight:600, color:C.accent, outline:'none', textAlign:'right', width:'100%' }} />
                     </div>
                   </div>
                 )}
               </div>
-
-              {/* Quoted range */}
-              <div style={{ background:C.elevated, border:`1px solid ${C.border2}`, borderRadius:'var(--radius)', padding:'18px 20px' }}>
+              <div style={{ background:C.elevated, border:`1px solid ${C.border2}`, borderRadius:8, padding:'18px 20px' }}>
                 <div style={{ display:'flex', alignItems:'center', gap:10, marginBottom:14 }}>
-                  <div style={{ width:32, height:32, borderRadius:'var(--radius)', background:'rgba(99,102,241,0.1)', border:'1px solid rgba(99,102,241,0.2)', display:'flex', alignItems:'center', justifyContent:'center', fontSize:'0.9375rem', flexShrink:0 }}>💬</div>
-                  <div>
-                    <div style={{ fontSize:'0.8125rem', fontWeight:700, color:'rgba(255,255,255,0.9)' }}>הלקוח שמע טווח מחירים?</div>
-                    <div style={{ fontSize:'0.6875rem', color:C.muted, marginTop:1 }}>ההמלצה תישאר קרוב לטווח</div>
-                  </div>
+                  <div><div style={{ fontSize:'0.9375rem', fontWeight:600, color:'rgba(255,255,255,0.9)' }}>הלקוח שמע טווח מחירים? <TipBox type="range" /></div><div style={{ fontSize:'0.8125rem', color:C.muted, marginTop:1 }}>ההמלצה תישאר קרוב לטווח</div></div>
                 </div>
                 <div style={{ display:'flex', gap:6 }}>
                   <button type="button" className={`pill-btn-r ${quotedRangeMode==='no'?'active':''}`} onClick={()=>setQuotedRangeMode('no')}>לא</button>
@@ -907,140 +658,86 @@ export default function PricingCalculator() {
                 {quotedRangeMode==='yes' && (
                   <div style={{ marginTop:14 }}>
                     <div style={{ height:1, background:C.border, marginBottom:14 }} />
-                    <div style={{ fontSize:'0.6875rem', color:C.muted, marginBottom:8, fontWeight:600, textTransform:'uppercase', letterSpacing:'0.06em' }}>הטווח שציינת</div>
                     <div style={{ display:'flex', alignItems:'center', gap:8 }}>
-                      <div style={{ flex:1, display:'flex', alignItems:'center', background:C.surface, border:'1px solid rgba(99,102,241,0.25)', borderRadius:'var(--radius)', padding:'10px 14px', gap:6 }}>
-                        <span style={{ fontSize:'0.8125rem', fontWeight:700, color:C.purple }}>₪</span>
+                      <div style={{ flex:1, display:'flex', alignItems:'center', background:C.surface, border:'1px solid rgba(99,102,241,0.25)', borderRadius:8, padding:'10px 14px', gap:6 }}>
+                        <span style={{ fontSize:'0.9375rem', fontWeight:600, color:C.purple }}>₪</span>
                         <input type="number" min="0" value={rangeMin} onChange={e=>setRangeMin(String(Math.max(0,parseFloat(e.target.value)||0)||''))} onKeyDown={blockMinus} onWheel={noScroll} placeholder="מינ׳"
-                          style={{ flex:1, background:'transparent', border:'none', fontSize:'1rem', fontWeight:700, color:C.purple, fontFamily:'inherit', outline:'none', textAlign:'right', width:'100%' }} />
+                          style={{ flex:1, background:'transparent', border:'none', fontSize:'1.125rem', fontWeight:600, color:C.purple, outline:'none', textAlign:'right', width:'100%' }} />
                       </div>
-                      <span style={{ color:C.muted, fontSize:'0.75rem', fontWeight:500, flexShrink:0 }}>עד</span>
-                      <div style={{ flex:1, display:'flex', alignItems:'center', background:C.surface, border:'1px solid rgba(99,102,241,0.25)', borderRadius:'var(--radius)', padding:'10px 14px', gap:6 }}>
-                        <span style={{ fontSize:'0.8125rem', fontWeight:700, color:C.purple }}>₪</span>
+                      <span style={{ color:C.muted, fontSize:'0.875rem', fontWeight:400, flexShrink:0 }}>עד</span>
+                      <div style={{ flex:1, display:'flex', alignItems:'center', background:C.surface, border:'1px solid rgba(99,102,241,0.25)', borderRadius:8, padding:'10px 14px', gap:6 }}>
+                        <span style={{ fontSize:'0.9375rem', fontWeight:600, color:C.purple }}>₪</span>
                         <input type="number" min="0" value={rangeMax} onChange={e=>setRangeMax(String(Math.max(0,parseFloat(e.target.value)||0)||''))} onKeyDown={blockMinus} onWheel={noScroll} placeholder="מקס׳"
-                          style={{ flex:1, background:'transparent', border:'none', fontSize:'1rem', fontWeight:700, color:C.purple, fontFamily:'inherit', outline:'none', textAlign:'right', width:'100%' }} />
+                          style={{ flex:1, background:'transparent', border:'none', fontSize:'1.125rem', fontWeight:600, color:C.purple, outline:'none', textAlign:'right', width:'100%' }} />
                       </div>
                     </div>
                   </div>
                 )}
               </div>
             </div>
-
           </div>
 
-          {/* Rec result */}
-          {rec && !rec.incomplete && (
-            <div style={{ marginTop:20, borderRadius:'var(--radius)', padding:'18px 22px', display:'flex', alignItems:'center', justifyContent:'space-between', gap:20, background:'rgba(99,204,89,0.07)', border:'1px solid rgba(99,204,89,0.2)' }}>
-              <div style={{ minWidth:140 }}>
-                <div style={{ fontSize:'0.8125rem', color:C.muted, marginBottom:4 }}>אחוז רווח מומלץ</div>
-                <div style={{ fontSize:'2rem', fontWeight:700, color:C.green, letterSpacing:-1 }}>
-                  {rec.recPct==='עלות' ? 'מחיר עלות' : `${rec.recPct}%`}
-                </div>
-                <div style={{ fontSize:'0.8125rem', color:C.muted, marginTop:4 }}>{rec.rangeLabel}</div>
-                {rec.recPct !== 'עלות' && (
+          {rec && !rec.incomplete && 'recPct' in rec && (
+            <div className="pc-rec" style={{ marginTop:20, borderRadius:8, padding:'18px 22px', display:'flex', alignItems:'center', justifyContent:'space-between', gap:32, background:'rgba(99,204,89,0.07)', border:'1px solid rgba(99,204,89,0.2)' }}>
+              <div style={{ minWidth:190, flexShrink:0 }}>
+                <div style={{ fontSize:'0.9375rem', color:C.muted, marginBottom:4 }}>אחוז רווח מומלץ</div>
+                <div className="pc-d" style={{ fontSize:'2.25rem', fontWeight:600, color:C.green, letterSpacing:-1 }}>{rec.recPct}%</div>
+                <div style={{ fontSize:'0.9375rem', color:C.muted, marginTop:4 }}>{rec.rangeLabel}</div>
+                {(
                   <div style={{ marginTop:10, height:6, background:'rgba(255,255,255,0.07)', borderRadius:6, position:'relative' }}>
-                    <div style={{ position:'absolute', height:'100%', borderRadius:6, background:C.green, transition:'all 0.4s ease', left:`${recBarLeft}%`, width:`${recBarWidth}%` }} />
+                    <div style={{ position:'absolute', height:'100%', borderRadius:6, background:C.green, transition:'all 0.4s ease', right:`${recBarLeft}%`, width:`${recBarWidth}%` }} />
                   </div>
                 )}
               </div>
-              <div style={{ fontSize:'0.8125rem', color:'rgba(255,255,255,0.88)', lineHeight:1.6, maxWidth:500 }}>{rec.reason}</div>
+              <div style={{ fontSize:'0.9375rem', color:'rgba(255,255,255,0.88)', lineHeight:1.6, width:380, maxWidth:'100%' }}>
+                <div style={{ color:C.muted, lineHeight:'normal', marginBottom:8 }}>הסבר לבחירת הרווח:</div>
+                <div style={{ textWrap:'balance' }}>{rec.reason}</div>
+                {rec.notes?.map((t, j) => <div key={j} style={{ marginTop:10, paddingInlineStart:12, borderInlineStart:`2px solid ${C.accent}`, textWrap:'pretty' }}>{t}</div>)}
+              </div>
             </div>
           )}
           {rec?.incomplete && (
-            <div style={{ marginTop:20, borderRadius:'var(--radius)', padding:'18px 22px', background:'rgba(255,255,255,0.03)', border:`1px solid ${C.border2}`, display:'flex', alignItems:'center', gap:14 }}>
-              <div style={{ fontSize:'1.625rem', flexShrink:0 }}>🔒</div>
+            <div style={{ marginTop:20, borderRadius:8, padding:'18px 22px', background:'rgba(255,255,255,0.03)', border:`1px solid ${C.border2}`, display:'flex', alignItems:'center', gap:14 }}>
+              <div style={{ fontSize:'1.875rem', flexShrink:0 }}>🔒</div>
               <div>
-                <div style={{ fontSize:'0.875rem', fontWeight:700, color:'rgba(255,255,255,0.95)', marginBottom:4 }}>ההמלצה תופיע כשכל השאלות יענו</div>
-                <div style={{ fontSize:'0.8125rem', color:C.muted, lineHeight:1.5 }}>ענה על כל הדירוגים, בחר סוג לקוח וציין תקציב וטווח מחיר.</div>
+                <div style={{ textWrap:'balance', fontSize:'1rem', fontWeight:600, color:'rgba(255,255,255,0.95)', marginBottom:4 }}>ההמלצה תופיע כשכל השאלות יענו</div>
+                <div style={{ fontSize:'0.9375rem', color:C.muted, lineHeight:1.5 }}>דרגו את כל השאלות ובחרו את טמפרטורת הלקוח.</div>
               </div>
             </div>
           )}
         </div>
 
-        {/* ── Step 3 ───────────────────────────────────────────────────────── */}
-        <StepHeader
-          number="3"
-          title="בחר אחוז רווח"
-          subtitle="לחץ על האחוז הרצוי — הירוק הוא ההמלצה שלנו"
-          done={selectedPct !== null}
-        />
-
-        {/* ── Profit grid ───────────────────────────────────────────────────── */}
+        {/* Step 3 */}
+        <StepHeader number="3" title="בחרו אחוז רווח" subtitle="ירוק: ההמלצה שלנו. צהוב: הטווח המומלץ." done={selectedPct !== null} />
         <div style={{ ...cardStyle, marginBottom:16 }}>
-          <div style={{ display:'flex', alignItems:'flex-start', justifyContent:'space-between', gap:16, marginBottom:4 }}>
-            <div>
-              <div style={{ fontSize:'1.0625rem', fontWeight:700, color:'white', marginBottom:4 }}>בחירת רווח</div>
-              <div style={{ fontSize:'0.875rem', color:C.muted }}>לחץ על אחוז הרווח הרצוי</div>
-            </div>
-            <div style={{ display:'flex', flexDirection:'column', gap:8, alignItems:'flex-end' }}>
-              {selectedPct==='עלות' && (
-                <div style={{ background:'rgba(239,79,64,0.07)', border:'1px solid rgba(239,79,64,0.3)', borderRadius:'var(--radius)', padding:'8px 14px', display:'flex', alignItems:'center', gap:8, minWidth:320 }}>
-                  <div style={{ fontSize:'1rem', flexShrink:0 }}>⚠️</div>
-                  <div>
-                    <div style={{ fontSize:'0.75rem', fontWeight:700, color:C.red, marginBottom:2 }}>אין רווח בפרויקט הזה</div>
-                    <div style={{ fontSize:'0.6875rem', color:'rgba(239,79,64,0.8)', lineHeight:1.5 }}>כל הוצאה בלתי צפויה תגרום להפסד ישיר.</div>
-                  </div>
-                </div>
-              )}
-              {selectedPct && selectedPct!=='עלות' && !rec?.recPct && (
-                <div style={{ background:'rgba(253,211,36,0.07)', border:'1px solid rgba(253,211,36,0.3)', borderRadius:'var(--radius)', padding:'8px 14px', display:'flex', alignItems:'center', gap:8, minWidth:320 }}>
-                  <div style={{ fontSize:'1rem', flexShrink:0 }}>💡</div>
-                  <div>
-                    <div style={{ fontSize:'0.75rem', fontWeight:700, color:C.accent, marginBottom:2 }}>לא נלקחו בחשבון פרמטרים חשובים</div>
-                    <div style={{ fontSize:'0.6875rem', color:'rgba(253,211,36,0.8)', lineHeight:1.5 }}>ענה על השאלות למעלה כדי לקבל המלצה אישית.</div>
-                  </div>
-                </div>
-              )}
-              {selectedPct && selectedPct!=='עלות' && rec && !rec.incomplete && typeof selectedPct==='number' && (selectedPct < rec.low || selectedPct > rec.high) && selectedPct !== rec.recPct && (
-                <div style={{ background:'rgba(253,211,36,0.07)', border:'1px solid rgba(253,211,36,0.3)', borderRadius:'var(--radius)', padding:'8px 14px', display:'flex', alignItems:'center', gap:8, minWidth:320 }}>
-                  <div style={{ fontSize:'1rem', flexShrink:0 }}>⚠️</div>
-                  <div>
-                    <div style={{ fontSize:'0.75rem', fontWeight:700, color:C.accent, marginBottom:2 }}>מחוץ לטווח המומלץ</div>
-                    <div style={{ fontSize:'0.6875rem', color:'rgba(253,211,36,0.8)', lineHeight:1.5 }}>האחוז שבחרת חורג מההמלצה — שים לב.</div>
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
-
+          <div style={{ fontSize:'1.1875rem', fontWeight:600, color:'white', marginBottom:4 }}>בחירת רווח <TipBox type="percent" /></div>
+          <div style={{ fontSize:'1rem', color:C.muted }}>לחצו על אחוז הרווח הרצוי</div>
           <div className="cr-pills">
             {PERCENTS.map(pct=>{
               const isSelected = pct === selectedPct;
               const isSpecial  = pct === 'עלות';
-              const numPcts    = PERCENTS.filter(p=>p!=='עלות');
-              const maxP       = Math.max(...numPcts);
-              const barW       = isSpecial ? 2 : Math.round((pct/maxP)*100);
-              const color      = isSelected && !isSpecial ? pillColor(pct) : null;
-
+              const numPcts = PERCENTS.filter((p) => p !== 'עלות');
+              const maxP = Math.max(...numPcts);
+              const barW = isSpecial ? 2 : Math.round((pct )/maxP*100);
+              const color = isSelected && !isSpecial ? pillColor(pct) : null;
               let border = C.border, bg = 'transparent', textColor = 'rgba(255,255,255,0.85)', barColor = C.muted;
               if (isSelected) {
                 if (isSpecial) { border='rgba(239,79,64,0.5)'; bg='rgba(239,79,64,0.07)'; textColor=C.red; }
                 else if (color==='green')  { border=C.green;  bg='rgba(99,204,89,0.1)';  textColor=C.green;  barColor=C.green; }
-                else if (color==='yellow') { border=C.accent; bg='rgba(253,211,36,0.1)';  textColor=C.accent; barColor=C.accent; }
-                else if (color==='red')    { border=C.red;    bg='rgba(239,79,64,0.1)';   textColor=C.red;    barColor=C.red; }
+                else if (color==='yellow') { border=C.accent; bg='rgba(253,211,36,0.1)'; textColor=C.accent; barColor=C.accent; }
+                else if (color==='red')    { border=C.red;    bg='rgba(239,79,64,0.1)';  textColor=C.red;    barColor=C.red; }
                 else                       { border=C.green;  bg='rgba(99,204,89,0.1)';  textColor=C.green;  barColor=C.green; }
               }
-              // Highlight rec pill (not selected)
-              const isRecPill = !isSelected && rec && !rec.incomplete && pct===rec.recPct;
-              if (isRecPill) { border='rgba(99,204,89,0.4)'; }
-
+              // not selected yet: the recommendation is outlined in green, the rest of the recommended range in yellow
+              const hint = !isSelected && !isSpecial ? pillColor(pct) : null;
+              if (hint === 'green')  { border='rgba(99,204,89,0.6)';  barColor=C.green; }
+              if (hint === 'yellow') { border='rgba(253,211,36,0.5)'; barColor=C.accent; }
               return (
-                <div key={pct} onClick={()=>setSelectedPct(pct)}
-                  style={{ borderRadius:'var(--radius)', padding:'12px 6px 10px', textAlign:'center', border:`${isSelected?'2px':'1px'} ${isSpecial&&isSelected?'dashed':'solid'} ${border}`, cursor:'pointer', background:bg, position:'relative', overflow:'hidden', transition:'all 0.15s', userSelect:'none' }}>
+                <div key={String(pct)} onClick={()=>setSelectedPct(pct)} style={{ borderRadius:8, padding:'12px 6px 10px', textAlign:'center', border:`${isSelected?'2px':'1px'} ${isSpecial&&isSelected?'dashed':'solid'} ${border}`, cursor:'pointer', background:bg, position:'relative', overflow:'hidden', transition:'all 0.15s', userSelect:'none' }}>
                   {isSpecial ? (
-                    <>
-                      <div style={{ fontSize:'0.75rem', fontWeight:700, color:textColor, lineHeight:1.3, position:'relative', zIndex:1 }}>פרויקט<br/>במחיר עלות</div>
-                      <div style={{ marginTop:10, height:4, background:'rgba(255,255,255,0.07)', borderRadius:4, overflow:'hidden' }}>
-                        <div style={{ height:'100%', borderRadius:4, background:isSelected?C.red:C.muted, width:'2%' }} />
-                      </div>
-                    </>
+                    <><div style={{ fontSize:'0.875rem', fontWeight:600, color:textColor, lineHeight:1.3, position:'relative', zIndex:1 }}>פרויקט<br/>במחיר עלות</div><div style={{ marginTop:10, height:4, background:'rgba(255,255,255,0.07)', borderRadius:4, overflow:'hidden' }}><div style={{ height:'100%', borderRadius:4, background:isSelected?C.red:C.muted, width:'2%' }} /></div></>
                   ) : (
-                    <>
-                      <div style={{ fontSize:'1.125rem', fontWeight:700, color:isSelected?textColor:undefined, position:'relative', zIndex:1 }}>{pct}%</div>
-                      <div style={{ marginTop:10, height:4, background:'rgba(255,255,255,0.07)', borderRadius:4, overflow:'hidden' }}>
-                        <div style={{ height:'100%', borderRadius:4, background:isSelected?barColor:C.muted, width:`${barW}%`, transition:'width 0.3s ease' }} />
-                      </div>
-                    </>
+                    <><div style={{ fontSize:'1.25rem', fontWeight:600, color:isSelected?textColor:undefined, position:'relative', zIndex:1 }}>{pct}%</div><div style={{ marginTop:10, height:4, background:'rgba(255,255,255,0.07)', borderRadius:4, overflow:'hidden' }}><div style={{ height:'100%', borderRadius:4, background:barColor, width:`${barW}%`, transition:'width 0.3s ease' }} /></div></>
                   )}
                 </div>
               );
@@ -1048,102 +745,152 @@ export default function PricingCalculator() {
           </div>
         </div>
 
-        {/* ── Final banner ──────────────────────────────────────────────────── */}
-        <div className="cr-banner" style={{ background:'linear-gradient(to left,rgba(253,211,36,0.22) 0%,rgba(253,211,36,0.06) 100%)', border:'1px solid rgba(253,211,36,0.3)', borderRadius:'var(--radius)' }}>
-          <div style={{ display:'flex', gap:32 }}>
+        <div ref={priceRef} className="cr-banner" style={{ scrollMarginTop:24, background:'linear-gradient(to left,rgba(253,211,36,0.22) 0%,rgba(253,211,36,0.06) 100%)', border:'1px solid rgba(253,211,36,0.3)', borderRadius:10 }}>
+          <div className="cr-banner-side" style={{ display:'flex', gap:32 }}>
             <div style={{ display:'flex', flexDirection:'column', alignItems:'flex-start' }}>
-              <div style={{ fontSize:'0.875rem', color:C.muted, marginBottom:5 }}>רווח</div>
-              <div style={{ fontSize:'1.625rem', fontWeight:700, color:C.accent }}>
-                {selectedPct!==null ? fmt(finalProfit) : '—'}
-              </div>
+              <div className="cr-banner-k" style={{ fontSize:'1rem', color:C.muted, marginBottom:5 }}>רווח</div>
+              <div className="cr-banner-v" style={{ fontSize:'1.875rem', fontWeight:600, color:C.accent }}>{selectedPct!==null ? fmt(finalProfit) : '—'}</div>
             </div>
             <div style={{ display:'flex', flexDirection:'column', alignItems:'flex-start' }}>
-              <div style={{ fontSize:'0.875rem', color:C.muted, marginBottom:5 }}>אחוז רווח</div>
-              <div style={{ fontSize:'1.625rem', fontWeight:700, color:C.accent }}>
-                {selectedPct!==null ? (selectedPct==='עלות' ? 'מחיר עלות' : `${selectedPct}%`) : '—'}
-              </div>
+              <div className="cr-banner-k" style={{ fontSize:'1rem', color:C.muted, marginBottom:5 }}>אחוז רווח</div>
+              <div className="cr-banner-v" style={{ fontSize:'1.875rem', fontWeight:600, color:C.accent }}>{selectedPct!==null ? (selectedPct==='עלות' ? 'מחיר עלות' : `${selectedPct}%`) : '—'}</div>
             </div>
           </div>
-          <div style={{ textAlign:'right' }}>
-            <div style={{ fontSize:'1rem', color:C.muted, marginBottom:8 }}>מחיר סופי ללקוח</div>
-            <div className="cr-banner-price" style={{ fontSize:'3.625rem', fontWeight:700, color:C.accent, letterSpacing:-2, lineHeight:1 }}>
-              {selectedPct!==null ? fmt(finalPrice) : '—'}
-            </div>
+          <div className="cr-banner-main" style={{ textAlign:'right' }}>
+            <div className="cr-banner-t" style={{ fontSize:'1.125rem', color:C.muted, marginBottom:8 }}>מחיר סופי ללקוח <TipBox type="final" /></div>
+            <div className="cr-banner-price pc-d" style={{ fontSize:'3.875rem', fontWeight:600, color:C.accent, letterSpacing:-2, lineHeight:1 }}>{selectedPct!==null ? fmt(finalPrice) : '—'}</div>
           </div>
         </div>
+
+        <p style={{ margin:'12px 0 0', fontSize:'0.9375rem', lineHeight:1.5, color:C.muted, textAlign:'center', textWrap:'balance' }}>המחיר הזה הוא רק בגדר המלצה. ההחלטה הסופית למחיר היא באחריותכם בלבד.</p>
 
       </div>
 
-      {/* ── Fixed expenses modal ──────────────────────────────────────────────── */}
-      {showFeModal && (
-        <div onClick={e=>{ if(e.target===e.currentTarget) setShowFeModal(false); }}
-          style={{ position:'fixed', inset:0, background:'rgba(0,0,0,0.65)', zIndex:300, display:'flex', alignItems:'center', justifyContent:'center' }}>
-          <div style={{ background:C.surface, border:`1px solid ${C.border2}`, borderRadius:'var(--radius)', padding:28, width:'90%', maxWidth:520, maxHeight:'90vh', overflowY:'auto' }}>
+      {/* Sticky price bar: same surface, border and corners as the cards above it */}
+      <div className={`pc-bar${buffer > 0 ? ' show' : ''}`}>
+        <div className="pc-calc-bar pc-bar-in">
+          <div className="pc-chips">
+            <ChipData label="שעות עבודה"  value={`${Math.round(totalHours)} ש׳`} />
+            <ChipData label="עלות ייצור"  value={fmt(totalWork + totalExp)} />
+            <ChipData label="+ 10% בטחון" value={fmt(buffer)} />
+            {selectedPct !== null && <ChipData label={selectedPct === 'עלות' ? 'רווח' : `רווח ${selectedPct}%`} value={fmt(finalProfit)} color={C.green} />}
+          </div>
+          <div className="pc-bar-main">
+            <div className="pc-bar-k">מחיר סופי ללקוח</div>
+            {selectedPct !== null ? <div className="pc-bar-price pc-d">{fmt(finalPrice)}</div> : <div className="pc-bar-wait">בחרו אחוז רווח</div>}
+          </div>
+        </div>
+      </div>
+
+      {quotesView && createPortal(
+        <div className="pc-calc" dir="rtl"><div onClick={(e)=>{ if(e.target===e.currentTarget) setQuotesView(null); }} style={{ position:'fixed', inset:0, background:'rgba(0,0,0,0.65)', zIndex:300, display:'flex', alignItems:'center', justifyContent:'center' }}>
+          <div role="dialog" aria-modal="true" aria-label={quotesView === 'save' ? 'שמירת ההצעה' : 'ההצעות שלי'} onKeyDown={e=>{ if(e.key==='Escape') setQuotesView(null); }}
+            style={{ background:C.surface, border:`1px solid ${C.border2}`, borderRadius:10, padding:24, width:'90%', maxWidth:520, maxHeight:'85vh', overflowY:'auto' }}>
+            <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:6 }}>
+              <div style={{ fontSize:'1.25rem', fontWeight:600, color:'white' }}>{quotesView === 'save' ? 'שמירת ההצעה' : 'ההצעות שלי'}</div>
+              <button type="button" aria-label="סגירה" onClick={()=>setQuotesView(null)} style={{ background:'transparent', border:'none', cursor:'pointer', color:C.muted, display:'flex', alignItems:'center', padding:8 }}><X size={18}/></button>
+            </div>
+            <div style={{ fontSize:'0.9375rem', color:C.muted, lineHeight:1.5, marginBottom:18, textWrap:'pretty' }}>ההצעות נשמרות בחשבון שלכם, ואפשר לפתוח אותן מכל מכשיר.</div>
+            {saveMsg && !saveMsg.ok && <div role="alert" style={{ marginBottom:16, fontSize:'0.9375rem', lineHeight:1.5, color:C.red }}>{saveMsg.text}</div>}
+            {quotesView === 'list' && legacy.length > 0 && (
+              <div style={{ background:'rgba(253,211,36,0.07)', border:'1px solid rgba(253,211,36,0.3)', borderRadius:8, padding:'14px 16px', marginBottom:14 }}>
+                <div style={{ fontSize:'0.9375rem', lineHeight:1.5, color:'rgba(255,255,255,0.88)', textWrap:'pretty', marginBottom:12 }}>{legacy.length === 1 ? 'בדפדפן הזה יש הצעה אחת מהמחשבון הקודם.' : `בדפדפן הזה יש ${legacy.length} הצעות מהמחשבון הקודם.`} אפשר להעביר לחשבון שלכם ולהמשיך לעבוד איתן.</div>
+                <button type="button" disabled={busy} onClick={moveOldQuotes} style={{ ...btnPrimary, padding:'8px 16px', fontSize:'0.9375rem' }}>{busy ? 'מעביר…' : 'העברה לחשבון שלי'}</button>
+              </div>
+            )}
+            {quotesView === 'save' ? (
+              <form onSubmit={e=>{ e.preventDefault(); saveQuote(quoteName); }}>
+                <label htmlFor="pc-quote-name" style={{ display:'block', fontSize:'0.9375rem', fontWeight:600, color:'white', marginBottom:8 }}>שם הלקוח או הפרויקט</label>
+                <input id="pc-quote-name" type="text" autoFocus maxLength={60} value={quoteName} onChange={e=>setQuoteName(e.target.value)} placeholder="למשל: מיתוג לבית קפה" style={{ ...inputStyle, padding:'11px 14px' }} />
+                <div style={{ display:'flex', gap:10, justifyContent:'flex-end', marginTop:18 }}>
+                  <button type="button" onClick={()=>setQuotesView(null)} style={btnGhost}>ביטול</button>
+                  <button type="submit" disabled={busy} style={btnPrimary}>{busy ? 'שומר…' : 'שמירה'}</button>
+                </div>
+              </form>
+            ) : loadState === 'loading' ? (
+              <div style={{ fontSize:'1rem', color:C.muted }}>טוען את ההצעות…</div>
+            ) : loadState === 'error' ? (
+              <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', gap:12, flexWrap:'wrap', fontSize:'1rem', color:'rgba(255,255,255,0.88)' }}>
+                <span>לא הצלחנו לטעון את ההצעות.</span>
+                <button type="button" onClick={loadQuotes} style={btnGhost}>לנסות שוב</button>
+              </div>
+            ) : quotes.length === 0 ? (
+              <div style={{ fontSize:'1rem', color:C.muted }}>אין כרגע הצעות שמורות.</div>
+            ) : quotes.map(q => (
+              <div key={q.id} style={{ background:C.elevated, border:`1px solid ${q.id === current?.id ? 'rgba(253,211,36,0.45)' : C.border}`, borderRadius:8, padding:'14px 16px', marginBottom:10 }}>
+                <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', gap:12, flexWrap:'wrap' }}>
+                  <div style={{ minWidth:0, flex:'1 1 150px' }}>
+                    <div style={{ fontSize:'1.0625rem', fontWeight:600, color:'white', overflowWrap:'anywhere' }}>{q.name}</div>
+                    <div style={{ fontSize:'0.875rem', color:C.muted, marginTop:3 }}>{new Date(q.savedAt).toLocaleDateString('he-IL')} · {q.price != null ? fmt(q.price) : 'עוד בלי מחיר סופי'}</div>
+                  </div>
+                  <div style={{ display:'flex', gap:8 }}>
+                    <button type="button" onClick={()=>setConfirmId({ id:q.id, act:'delete' })} style={{ ...btnGhost, padding:'8px 14px', fontSize:'0.9375rem' }}>מחיקה</button>
+                    <button type="button" onClick={()=> unsaved ? setConfirmId({ id:q.id, act:'open' }) : openQuote(q)} style={{ ...btnPrimary, padding:'8px 16px', fontSize:'0.9375rem' }}>פתיחה</button>
+                  </div>
+                </div>
+                {confirmId?.id === q.id && (
+                  <div style={{ marginTop:12, paddingTop:12, borderTop:`1px solid ${C.border}`, display:'flex', alignItems:'center', justifyContent:'space-between', gap:10, flexWrap:'wrap', fontSize:'0.9375rem', color:'rgba(255,255,255,0.88)' }}>
+                    <span>{confirmId.act === 'delete' ? 'למחוק את ההצעה? אי אפשר לשחזר.' : 'השינויים הנוכחיים לא נשמרו ויימחקו.'}</span>
+                    <span style={{ display:'flex', gap:8 }}>
+                      <button type="button" onClick={()=>setConfirmId(null)} style={{ ...btnGhost, padding:'6px 12px', fontSize:'0.875rem' }}>ביטול</button>
+                      <button type="button" onClick={()=> confirmId.act === 'delete' ? deleteQuote(q.id) : openQuote(q)} style={{ ...btnGhost, padding:'6px 12px', fontSize:'0.875rem', color:C.red, borderColor:'rgba(239,79,64,0.5)' }}>{confirmId.act === 'delete' ? 'למחוק' : 'לפתוח בכל זאת'}</button>
+                    </span>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        </div></div>, document.body)}
+
+      {showFeModal && createPortal(
+        <div className="pc-calc" dir="rtl"><div onClick={(e)=>{ if(e.target===e.currentTarget) setShowFeModal(false); }} style={{ position:'fixed', inset:0, background:'rgba(0,0,0,0.65)', zIndex:300, display:'flex', alignItems:'center', justifyContent:'center' }}>
+          <div style={{ background:C.surface, border:`1px solid ${C.border2}`, borderRadius:10, padding:28, width:'90%', maxWidth:520, maxHeight:'90vh', overflowY:'auto' }}>
             <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:4 }}>
-              <div style={{ fontSize:'1.125rem', fontWeight:700, color:'white' }}>⚡ חישוב הוצאות קבועות</div>
+              <div style={{ fontSize:'1.25rem', fontWeight:600, color:'white' }}>⚡ חישוב הוצאות קבועות <TipBox type="fixed" /></div>
               <button type="button" onClick={()=>setShowFeModal(false)} style={{ background:'transparent', border:'none', cursor:'pointer', color:C.muted, display:'flex', alignItems:'center' }}><X size={18}/></button>
             </div>
-            <div style={{ fontSize:'0.8125rem', color:C.muted, marginBottom:22, lineHeight:1.5 }}>הכנס הוצאות קבועות חודשיות — המערכת תחלק לפי שעות הפרויקט ותוסיף לרשימה.</div>
-
+            <div style={{ fontSize:'0.9375rem', color:C.muted, marginBottom:22, lineHeight:1.5 }}>הכניסו הוצאות קבועות חודשיות — המערכת תחלק לפי שעות הפרויקט ותוסיף לרשימה.</div>
             <div style={{ marginBottom:20 }}>
-              <div style={{ fontSize:'0.75rem', fontWeight:700, color:C.muted, textTransform:'uppercase', letterSpacing:'0.08em', marginBottom:10 }}>שעות עבודה</div>
               <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:10, marginBottom:18 }}>
                 <div style={{ display:'flex', flexDirection:'column', gap:6 }}>
-                  <div style={{ fontSize:'0.75rem', color:C.muted, fontWeight:600 }}>שעות עבודה בחודש</div>
-                  <input type="number" min="1" value={feMonthlyHours} onChange={e=>setFeMonthlyHours(String(Math.max(1,parseFloat(e.target.value)||1)))} onKeyDown={blockMinus} onWheel={noScroll} placeholder="160"
-                    style={{ ...inputStyle }} />
+                  <div style={{ fontSize:'0.875rem', color:C.muted, fontWeight:600 }}>שעות עבודה בחודש</div>
+                  <input type="number" min="1" value={feMonthlyHours} onChange={e=>setFeMonthlyHours(String(Math.max(1,parseFloat(e.target.value)||1)))} onKeyDown={blockMinus} onWheel={noScroll} placeholder="160" style={{ ...inputStyle }} />
                 </div>
                 <div style={{ display:'flex', flexDirection:'column', gap:6 }}>
-                  <div style={{ fontSize:'0.75rem', color:C.muted, fontWeight:600 }}>שעות הפרויקט</div>
-                  <div style={{ background:'rgba(253,211,36,0.07)', border:'1px solid rgba(253,211,36,0.25)', borderRadius:'var(--radius)', padding:'8px 14px', fontSize:'1rem', fontWeight:700, color:C.accent }}>
-                    {Math.round(feProjectHours)} שעות
-                  </div>
+                  <div style={{ fontSize:'0.875rem', color:C.muted, fontWeight:600 }}>שעות הפרויקט</div>
+                  <div style={{ background:'rgba(253,211,36,0.07)', border:'1px solid rgba(253,211,36,0.25)', borderRadius:8, padding:'8px 14px', fontSize:'1.125rem', fontWeight:600, color:C.accent }}>{Math.round(feProjectHours)} שעות</div>
                 </div>
               </div>
             </div>
-
             <div style={{ marginBottom:20 }}>
-              <div style={{ fontSize:'0.75rem', fontWeight:700, color:C.muted, textTransform:'uppercase', letterSpacing:'0.08em', marginBottom:10 }}>הוצאות חודשיות קבועות</div>
+              <div style={{ fontSize:'0.875rem', fontWeight:600, color:C.muted, textTransform:'uppercase', letterSpacing:'0.08em', marginBottom:10 }}>הוצאות חודשיות קבועות</div>
               {feRows.map(r=>(
                 <div key={r.id} style={{ display:'grid', gridTemplateColumns:'1fr auto', gap:10, alignItems:'center', marginBottom:10 }}>
-                  <input type="text" value={r.name} onChange={e=>setFeRows(rows=>rows.map(x=>x.id===r.id?{...x,name:e.target.value}:x))}
-                    placeholder="שם הוצאה" style={{ ...inputStyle, background:'rgb(var(--bg-elevated))', border:`1px solid ${C.border2}` }} />
-                  <div style={{ display:'inline-flex', alignItems:'center', gap:3, background:C.elevated, border:`1px solid ${C.border2}`, borderRadius:'var(--radius)', padding:'5px 8px' }}>
-                    <span style={{ fontSize:'0.8125rem', color:C.accent, fontWeight:700 }}>₪</span>
-                    <input type="number" min="0" value={r.amount} onKeyDown={blockMinus} onWheel={noScroll} onChange={e=>setFeRows(rows=>rows.map(x=>x.id===r.id?{...x,amount:String(Math.max(0,parseFloat(e.target.value)||0)||'')}:x))}
-                      placeholder="0" style={{ width:70, background:'transparent', border:'none', fontSize:'0.9375rem', color:'rgba(255,255,255,0.92)', textAlign:'center', outline:'none' }} />
+                  <input type="text" value={r.name} onChange={e=>setFeRows(rows=>rows.map(x=>x.id===r.id?{...x,name:e.target.value}:x))} placeholder="שם הוצאה" style={{ ...inputStyle }} />
+                  <div style={{ display:'inline-flex', alignItems:'center', gap:3, background:C.elevated, border:`1px solid ${C.border2}`, borderRadius:8, padding:'5px 8px' }}>
+                    <span style={{ fontSize:'0.9375rem', color:C.accent, fontWeight:600 }}>₪</span>
+                    <input type="number" min="0" value={r.amount} onKeyDown={blockMinus} onWheel={noScroll} onChange={e=>setFeRows(rows=>rows.map(x=>x.id===r.id?{...x,amount:String(Math.max(0,parseFloat(e.target.value)||0)||'')}:x))} placeholder="0" style={{ width:70, background:'transparent', border:'none', fontSize:'1.0625rem', color:'rgba(255,255,255,0.92)', textAlign:'center', outline:'none' }} />
                   </div>
                 </div>
               ))}
-              <button type="button" className="add-row-r" style={{ marginTop:8 }} onClick={()=>setFeRows(r=>[...r,{id:uid(),name:'',amount:''}])}><span style={{fontSize:'1.125rem'}}>+</span> הוסף שורה</button>
+              <button type="button" className="add-row-r" style={{ marginTop:8 }} onClick={()=>setFeRows(r=>[...r,{id:uid(),name:'',amount:''}])}><span style={{fontSize:'1.25rem'}}>+</span> הוסיפו שורה</button>
             </div>
-
+            {feProjectHours <= 0 && <div style={{ marginBottom:14, fontSize:'0.9375rem', color:C.accent, lineHeight:1.5, textWrap:'balance' }}>קודם ממלאים שעות בחלק הראשון, ואז אפשר לחשב.</div>}
             <div style={{ display:'flex', gap:10, justifyContent:'flex-end', marginTop:4 }}>
               <button type="button" onClick={()=>setShowFeModal(false)} style={btnGhost}>ביטול</button>
-              <button type="button" onClick={applyFixedExp} style={btnPrimary}>הוסף לרשימה ←</button>
+              <button type="button" onClick={applyFixedExp} disabled={feProjectHours <= 0} style={{ ...btnPrimary, ...(feProjectHours <= 0 ? { opacity:0.4, cursor:'not-allowed' } : {}) }}>הוסיפו לרשימה ←</button>
             </div>
           </div>
-        </div>
-      )}
+        </div></div>, document.body)}
+    </div>
+  );
+}
 
-
-      {/* ── Overwrite modal ───────────────────────────────────────────────────── */}
-      {showOverwrite && (
-        <div style={{ position:'fixed', inset:0, background:'rgba(0,0,0,0.65)', zIndex:300, display:'flex', alignItems:'center', justifyContent:'center' }}>
-          <div style={{ background:C.surface, border:`1px solid ${C.border2}`, borderRadius:'var(--radius)', padding:28, width:'90%', maxWidth:360, textAlign:'center' }}>
-            <div style={{ fontSize:'2.25rem', marginBottom:12 }}>💾</div>
-            <div style={{ fontSize:'1.0625rem', fontWeight:700, color:'white', marginBottom:8 }}>עדכן הצעה קיימת?</div>
-            <div style={{ fontSize:'0.8125rem', color:C.muted, lineHeight:1.6, marginBottom:22 }}>
-              ההצעה "{pendingSave}" כבר קיימת. האם לדרוס או לשמור כהצעה חדשה?
-            </div>
-            <div style={{ display:'flex', flexDirection:'column', gap:8 }}>
-              <button type="button" onClick={()=>{ doSave(pendingSave,true); setShowOverwrite(false); }} style={btnPrimary}>דרוס הצעה קיימת</button>
-              <button type="button" onClick={()=>{ doSave(pendingSave+'(2)',false); setShowOverwrite(false); }} style={btnGhost}>שמור כהצעה חדשה</button>
-              <button type="button" onClick={()=>setShowOverwrite(false)} style={{ ...btnGhost, color:C.muted }}>ביטול</button>
-            </div>
-          </div>
-        </div>
-      )}
-    </>
+function ChipData({ label, value, color }) {
+  return (
+    <div>
+      <div className="pc-bar-k">{label}</div>
+      <div className="pc-bar-v" style={{ color }}>{value}</div>
+    </div>
   );
 }
