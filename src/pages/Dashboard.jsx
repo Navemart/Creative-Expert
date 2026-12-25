@@ -2698,12 +2698,12 @@ export default function Dashboard() {
       })()}
 
       <ModalPortal>
-      <Modal open={modal === 'edit'} onClose={() => { setModal(null); setEditSelectedId(''); }}
+      <Modal open={modal === 'edit'} onClose={() => { setModal(null); setEditSelectedId(''); }} closeOnBackdrop
         overlayStyle={editVV ? { top: editVV.top, height: editVV.h, bottom: 'auto' } : undefined}
         style={editVV ? { maxHeight: editVV.h - 24, overflowY: 'auto' } : undefined}>
           <div className="flex items-start max-sm:gap-2">
             <button onClick={() => { setModal(null); setEditSelectedId(''); }} aria-label="סגירה"
-              className="hidden max-sm:inline-flex items-center justify-center w-11 h-11 -my-2.5 -ms-2.5 flex-none rounded-md hover:bg-white/10"
+              className="inline-flex items-center justify-center flex-none rounded-md hover:bg-white/10 max-sm:w-11 max-sm:h-11 max-sm:-my-2.5 max-sm:-ms-2.5 sm:order-last sm:ms-auto sm:w-8 sm:h-8 sm:-mt-1 sm:-me-1"
               style={{ color: 'rgba(255,255,255,0.5)' }}>
               <X size={18} />
             </button>
