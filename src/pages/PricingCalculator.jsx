@@ -43,6 +43,7 @@ function fromSaved(raw) {
   return {
     workRows: rows(d.workRows, defaultWorkRows), expRows: rows(d.expRows, defaultExpRows), selectedPct: d.selectedPct ?? null,
     qVals: { 1:0, 2:0, demand:0, busy:0, ...(d.qVals || {}) }, clientType: d.clientType || null,
+    workingWith: d.workingWith || 'direct', // quotes from before this question were all priced as direct work
     budgetMode: d.budgetMode || 'no', quotedRangeMode: d.quotedRangeMode || 'no',
     budgetAmount: d.budgetAmount || '', rangeMin: d.rangeMin || '', rangeMax: d.rangeMax || '',
     feMonthlyHours: d.feMonthlyHours || '160', feRows: rows(d.feRows, defaultFeRows),
@@ -74,14 +75,12 @@ function defaultFeRows() {
 }
 
 // ─── Recommendation engine ─────────────────────────────────────────────────────
-function computeRec({ qVals, clientType, budgetMode, quotedRangeMode, budgetAmount, rangeMin, rangeMax, buffer }
-
-) {
+function computeRec({ qVals, clientType, workingWith, budgetMode, quotedRangeMode, budgetAmount, rangeMin, rangeMax, buffer }) {
   const { 1: q1, 2: q2, demand: qDemand, busy: qBusy } = qVals;
   const hasAny = q1||q2||qDemand||qBusy||clientType;
   if (!hasAny) return null;
 
-  const allAnswered = q1>0 && q2>0 && qDemand>0 && qBusy>0 && budgetMode && quotedRangeMode && clientType;
+  const allAnswered = q1>0 && q2>0 && qDemand>0 && qBusy>0 && budgetMode && quotedRangeMode && clientType && workingWith;
   if (!allAnswered) return { incomplete: true };
 
   const bAmt = n(budgetAmount), rMin = n(rangeMin), rMax = n(rangeMax);
@@ -89,7 +88,10 @@ function computeRec({ qVals, clientType, budgetMode, quotedRangeMode, budgetAmou
   const hasQuotedRange = quotedRangeMode === 'yes' && (rMin>0||rMax>0);
 
   // 1. Profit % from the answers. 5 on a slider is neutral; busy weighs most, then demand, then how much they want it.
-  const tempBase = { referral_good:60, inbound:40, referral_weak:30, new:20 };
+  //    A subcontractor gets 20-40%: the supplier has to profit too, so the answers move it inside that range (only known prices go above).
+  const isSub = workingWith === 'sub';
+  const who = isSub ? 'הספק' : 'הלקוח';
+  const tempBase = isSub ? { referral_good:40, inbound:30, referral_weak:20, new:20 } : { referral_good:60, inbound:40, referral_weak:30, new:20 };
   const k = (v) => v >= 5 ? (v-5)/5 : (v-5)/4; // 1 → -1, 5 → 0, 10 → 1
   const w = (v, up, down) => k(v) >= 0 ? k(v)*up : k(v)*down;
   const parts = {
@@ -99,8 +101,9 @@ function computeRec({ qVals, clientType, budgetMode, quotedRangeMode, budgetAmou
     want:   -w(q1, 10, 15),
     fit:    -w(q2, 6, 10),
   };
-  const raw = tempBase[clientType] + parts.busy + parts.demand + parts.both + parts.want + parts.fit;
-  const steps = PERCENTS.filter((p) => p !== 'עלות');
+  const raw = Object.values(parts).reduce((sum, x) => sum + (isSub ? 0.5 : 1) * x, tempBase[clientType]);
+  const allSteps = PERCENTS.filter((p) => p !== 'עלות');
+  let steps = isSub ? allSteps.filter((p) => p <= 40) : allSteps;
   const nearest = (x) => steps.reduce((a, b) => Math.abs(b-x) < Math.abs(a-x) ? b : a);
   const priceOf = (pct) => buffer * (1 + pct/100);
   const atMost  = (price) => steps.filter(p => priceOf(p) <= price + 1).pop() ?? steps[0];
@@ -108,17 +111,21 @@ function computeRec({ qVals, clientType, budgetMode, quotedRangeMode, budgetAmou
   const shekel  = (x) => `₪${Math.round(x).toLocaleString()}`;
 
   let rec = Math.min(150, nearest(raw));
-  let fixedTop = false;
   const notes = [];
 
   // The explanation gives a conclusion, not a list of what was marked: first the client, then your own position.
   const strongClient = clientType === 'referral_good' || clientType === 'inbound';
-  const clientLine = {
+  const clientLine = (isSub ? {
+    referral_good: 'הספק כבר מכיר אתכם וסומך עליכם, לכן יש לכם יותר מקום לעמוד על המחיר.',
+    inbound: 'הספק ראה את העבודות שלכם ופנה בעצמו, לכן יש לכם בסיס טוב לשיחה על מחיר.',
+    referral_weak: 'הספק עוד לא מכיר אתכם מספיק, לכן קשה יותר לבקש ממנו מחיר גבוה.',
+    new: 'הספק לא מכיר אתכם, לכן קשה יותר לבקש ממנו מחיר גבוה.',
+  } : {
     referral_good: 'הלקוח כבר סומך עליכם, לכן יהיה לו קל יותר לקבל מחיר גבוה.',
     inbound: 'הלקוח ראה את העבודות שלכם והגיע מוכן, לכן יש לכם בסיס טוב לשיחה על מחיר.',
     referral_weak: 'הלקוח עוד לא מכיר אתכם מספיק, לכן קשה יותר לגבות מחיר גבוה, אבל שיחה טובה יכולה לשנות את זה.',
     new: 'הלקוח לא מכיר אתכם, לכן יש לכם פחות כוח לגבות מחיר גבוה, אבל שיחה טובה יכולה לשנות את זה.',
-  }[clientType];
+  })[clientType];
   const isHigh = (v) => v >= 7, isLow = (v) => v <= 4;
   // [does it push the price up?, the sentence]; the first match wins
   const [pushesUp, ownLine] =
@@ -137,41 +144,58 @@ function computeRec({ qVals, clientType, budgetMode, quotedRangeMode, budgetAmou
     :                                [null,  'אין לחץ לסגור וגם אין עומס, לכן אפשר להישאר קרוב להמלצה.'];
   const reason = [clientLine, ownLine && pushesUp !== null && pushesUp !== strongClient ? `מצד שני, ${ownLine}` : ownLine].filter(Boolean).join(' ');
 
-  if (q1 >= 8) notes.push('אל תורידו מחיר מתוך פחד להפסיד את הלקוח. הגמישות כבר בתוך ההמלצה.');
+  if (q1 >= 8) notes.push('אל תורידו מחיר מתוך פחד להפסיד את הפרויקט. הגמישות כבר בתוך ההמלצה.');
 
-  // 2. The client's budget steers the result, it does not replace it.
-  if (hasBudget && buffer>0) {
-    const calc = priceOf(rec);
-    if (bAmt > calc) {
-      rec = Math.max(rec, Math.min(atMost(bAmt), nearest((((calc+bAmt)/2)/buffer-1)*100)));
-      if (bAmt >= calc*1.25) notes.push(`ללקוח יש תקציב של ${shekel(bAmt)}, גבוה מהחישוב שלכם, ולכן ההמלצה עלתה לכיוון שלו. עברו שוב על החישוב ועל הפרויקט, אולי משהו לא נלקח בחשבון.`);
-      else notes.push(`התקציב של הלקוח (${shekel(bAmt)}) מכסה את ההמלצה.`);
-    } else if (bAmt < calc*0.9 || atMost(bAmt) === steps[0] && priceOf(steps[0]) > bAmt) {
-      notes.push(`התקציב של הלקוח (${shekel(bAmt)}) נמוך ${bAmt < buffer ? 'אפילו מהעלות שלכם' : 'מההמלצה'}. הישארו במחיר של ${shekel(calc)} והציגו אותו כאופציה הנכונה והמשתלמת ביותר, ולידו אופציה מצומצמת יותר שקרובה לתקציב.`);
-    } else {
-      rec = atMost(bAmt);
-      notes.push(`ההמלצה הותאמה לתקציב של הלקוח (${shekel(bAmt)}).`);
-    }
-  }
-
-  // 3. A range the client already heard is a promise: stay inside it, unless it leaves no profit.
+  // 2. A range the client already knows (said in a call, or fixed prices) is a promise: stay inside it, unless it leaves no profit.
+  //    It can take a subcontractor above 40%: there is no reason to go below prices the supplier already knows.
+  steps = allSteps;
+  let floor = steps[0], ceil = steps[steps.length-1]; // the steps the known range allows
+  let known = 0; // the top price the client already knows, when it binds
   if (hasQuotedRange && buffer>0) {
     const top = Math.max(rMin, rMax), bottom = rMin>0 && rMax>0 ? Math.min(rMin, rMax) : top;
     const calc = priceOf(rec);
     if (top < priceOf(steps[0])) {
-      notes.push(`הטווח שאמרתם ללקוח ${top < buffer ? 'נמוך מהעלות שלכם' : 'כמעט לא משאיר לכם רווח'}. הישארו במחיר של ${shekel(calc)}, והוסיפו לידו אופציה מצומצמת יותר שקרובה לטווח.`);
-    } else if (calc > top + 1) {
-      rec = atMost(top); fixedTop = true;
-      notes.push(`לפי החישוב המחיר היה ${shekel(calc)}, אבל הלקוח כבר שמע עד ${shekel(top)}, ולכן ההמלצה בקצה העליון של הטווח. בפעם הבאה תנו בשיחה טווח רחב יותר, כדי שיהיה לכם מקום לתמרן. כדאי גם לעבור שוב על החישוב ולבדוק אם אפשר לחסוך איפשהו.`);
-    } else if (calc < bottom - 1) {
-      const up = atLeast(bottom); rec = priceOf(up) <= top + 1 ? up : atMost(top);
-      notes.push(`הלקוח כבר שמע מחיר שמתחיל ב־${shekel(bottom)}, אז אין סיבה לרדת מתחתיו.`);
-    } else notes.push('ההמלצה בתוך הטווח שאמרתם ללקוח.');
+      notes.push(`הטווח ש${who} מכיר ${top < buffer ? 'נמוך מהעלות שלכם' : 'כמעט לא משאיר לכם רווח'}. הישארו במחיר של ${shekel(calc)}, והוסיפו לידו אופציה מצומצמת יותר שקרובה לטווח.`);
+    } else {
+      known = top; ceil = atMost(top); floor = Math.min(ceil, atLeast(bottom));
+      if (calc > top + 1) {
+        rec = ceil;
+        notes.push(`לפי החישוב המחיר היה ${shekel(calc)}, אבל ${who} כבר מכיר מחיר של עד ${shekel(top)}, ולכן ההמלצה בקצה העליון של הטווח. בפעם הבאה תנו טווח רחב יותר, ואם זה הטווח הקבוע שלכם, כדאי לעדכן אותו. כדאי גם לעבור שוב על החישוב ולבדוק אם אפשר לחסוך איפשהו.`);
+      } else if (calc < bottom - 1) {
+        rec = floor;
+        notes.push(`${who} כבר מכיר מחיר שמתחיל ב־${shekel(bottom)}, אז אין סיבה לרדת מתחתיו.`);
+      } else notes.push(`ההמלצה בתוך הטווח ש${who} מכיר.`);
+    }
   }
 
+  // The range around the recommendation: one step to each side, or the whole 20-40% for a subcontractor.
   const i = steps.indexOf(rec);
-  const low = steps[Math.max(0, i-1)], high = fixedTop ? rec : steps[Math.min(steps.length-1, i+1)];
-  return { recPct: rec, low, high, reason, notes, rangeLabel: low === high ? 'לפי הטווח שאמרתם ללקוח' : `טווח מומלץ: ${low}% עד ${high}%` };
+  const inSub = isSub && rec <= 40;
+  let low = inSub ? 20 : steps[Math.max(0, i-1)], high = inSub ? 40 : steps[Math.min(steps.length-1, i+1)];
+
+  // 3. The budget never moves the recommendation. It opens the range towards the budget: up to 10% above it, or down to it when it is a bit low.
+  if (hasBudget && buffer>0) {
+    const calc = priceOf(rec), toWho = isSub ? 'לספק' : 'ללקוח';
+    if (bAmt >= calc - 1) {
+      const up = Math.max(rec, Math.min(ceil, atMost(bAmt*1.1)));
+      if (up > rec) {
+        low = rec; high = up;
+        notes.push(`${toWho} יש תקציב של ${shekel(bAmt)}, לכן יש לכם מקום לעלות. כל מחיר בין ${shekel(calc)} ל־${shekel(priceOf(up))} אפשרי כאן.${bAmt >= calc*1.25 ? ' עברו שוב על החישוב ועל הפרויקט, אולי משהו לא נלקח בחשבון.' : ''}`);
+      } else {
+        high = rec;
+        notes.push(known && bAmt > known ? `${toWho} יש תקציב של ${shekel(bAmt)}, אבל הוא כבר מכיר מחיר של עד ${shekel(known)}, לכן נשארים בתוך הטווח.` : `התקציב של ${who} (${shekel(bAmt)}) מכסה את ההמלצה.`);
+      }
+    } else if (bAmt < calc*0.9 || priceOf(steps[0]) > bAmt + 1) {
+      notes.push(`התקציב של ${who} (${shekel(bAmt)}) נמוך ${bAmt < buffer ? 'אפילו מהעלות שלכם' : 'מההמלצה'}. הישארו במחיר של ${shekel(calc)} והציגו אותו כאופציה הנכונה והמשתלמת ביותר, ולידו אופציה מצומצמת יותר שקרובה לתקציב.`);
+    } else {
+      low = atMost(bAmt); high = rec;
+      notes.push(`התקציב של ${who} (${shekel(bAmt)}) קצת נמוך מההמלצה. התחילו מ־${shekel(calc)}, ואם צריך להתגמש, אל תרדו מתחת ל־${shekel(Math.max(priceOf(low), known ? priceOf(floor) : 0))}.`);
+    }
+  }
+  low = Math.min(rec, Math.max(low, floor)); high = Math.max(rec, Math.min(high, ceil));
+
+  if (inSub && high <= 40) notes.unshift('כקבלני משנה, טווח הרווח הוא 20% עד 40%, כי גם הספק צריך להרוויח מהפרויקט.');
+  return { recPct: rec, low, high, reason, notes, rangeLabel: low === high ? (known ? `לפי הטווח ש${who} מכיר` : 'לפי התקציב') : `טווח מומלץ: ${low}% עד ${high}%` };
 }
 
 // ─── Shared sub-components ─────────────────────────────────────────────────────
@@ -189,8 +213,10 @@ function TipBox({ type }) {
     expenses: { title: '💸 אילו הוצאות להכניס כאן?', body: '**כל הוצאה נחשבת.** כאן מכניסים רק את ההוצאות של העסק ואת ההוצאות בזמן הפרויקט. בלי עובדים, אותם כבר הכנסתם בחלק הראשון.\n\n**הוצאות קבועות:** מה שהעסק משלם כל חודש, כמו מיסים ותוכנות. מוסיפים אותן בכפתור ״הוסיפו הוצאות קבועות״.\n\n**הוצאות חד פעמיות לפרויקט:** פונטים, אחסון, תמונות, נסיעות אם היו, וכל דבר אחר שקניתם לטובת הפרויקט.' },
     fixed: { title: '⚡ איך מחשבים הוצאות קבועות?', body: 'אלה הוצאות שהעסק משלם בכל חודש, גם בלי הפרויקט הזה, כמו מיסים ותוכנות. המחשבון לוקח מהן רק את החלק של הפרויקט, לפי השעות.\n\n**מה למלא:** כמה שעות אתם עובדים בחודש, וכמה עולה לכם כל הוצאה בחודש.\n\n**לדוגמה:** תוכנות ב־₪400 בחודש, 160 שעות עבודה בחודש ופרויקט של 40 שעות. החלק של הפרויקט הוא ₪100.' },
     temp: { title: '🌡️ איך יודעים מה הטמפרטורה?', body: 'תחשבו איך הלקוח הגיע אליכם ומה הוא כבר יודע עליכם.\n\n**רותח:** עבד איתכם בעבר, עוקב הרבה זמן ומכיר אתכם, או הגיע מהמלצה חזקה.\n**חם:** ראה את האתר/פרויקטים או את התוכן שלכם ופנה בעצמו.\n**פושר:** עוקב חדש, נחשף אליכם לאחרונה, הגיע דרך המלצה חלשה, הגיע מלקוח שעשיתם לו פרויקט בזול.\n**קר:** לא מכיר אתכם בכלל - הגיע דרך מודעה/במקרה.\n\nככל שהלקוח חם יותר, יש לנו יכולת לגבות יותר.' },
-    budget: { title: '💰 מתי לסמן ״כן״?', body: 'רק אם הלקוח שיתף איתכם את התקציב. אם אתם מנחשים, סמנו ״לא״.\n\n**מה קורה כשממלאים:** אם התקציב גבוה מהחישוב, ההמלצה תעלה לכיוון שלו. אם הוא נמוך מדי, ההמלצה תישאר והמחשבון יציע להוסיף אופציה מצומצמת יותר.\n\nתקציב נמוך מהעלות שלכם הוא סימן לצמצם את הפרויקט, לא את הרווח.' },
-    range: { title: '💬 איזה טווח להכניס?', body: 'הטווח שכבר אמרתם ללקוח בשיחה או בהודעה. למשל: ״פרויקט כזה נע בין ₪12,000 ל־₪16,000״.\n\nאם עוד לא אמרתם מספר, סמנו ״לא״.\n\n**מה קורה כשממלאים:** ההמלצה נשארת בתוך הטווח שאמרתם, כדי שהמחיר הסופי לא יפתיע את הלקוח. אם הטווח לא מכסה את העלות שלכם, המחשבון יתריע.' },
+    tempSub: { title: '🌡️ איך יודעים מה הטמפרטורה?', body: 'כאן הכוונה לספק ששכר אתכם, לא ללקוח הקצה.\n\n**רותח:** כבר עבדתם יחד, או שהוא נותן לכם עבודה באופן קבוע.\n**חם:** ראה עבודות שלכם ופנה בעצמו.\n**פושר:** היכרות קצרה או המלצה חלשה.\n**קר:** לא מכיר אתכם בכלל.\n\nככל שהספק מכיר אתכם יותר, אפשר להתקרב ל־40%.' },
+    working: { title: '⚖️ לקוח ישיר או ספק, ולמה זה חשוב?', body: '**לקוח ישיר:** הלקוח שכר אתכם, ואתם עובדים מולו לאורך כל הפרויקט.\n\n**ספק:** מישהו אחר שכר אתכם לבצע את העבודה, כמו סטודיו או משרד פרסום, והוא זה שמתנהל מול הלקוח.\n\n**למה זה חשוב?** ככל שלוקחים פחות סיכון, המחיר שאפשר לגבות נמוך יותר.\n\nכשאתם עובדים מול לקוח ישיר, כל הסיכון עליכם. כשאתם עובדים מול ספק, אם משהו קורה, הוא סופג את זה. לכן המחיר שלכם יהיה נמוך יותר, כי גם הספק גוזר קופון.' },
+    budget: { title: '💰 מתי לסמן ״כן״?', body: 'רק אם שיתפו איתכם את התקציב. אם אתם מנחשים, סמנו ״לא״.\n\n**התקציב גבוה מההמלצה:** ההמלצה נשארת, והטווח נפתח עד לתקציב ואפילו טיפה מעליו. ככה אתם יודעים כמה מקום יש לכם לעלות.\n\n**התקציב נמוך מדי:** ההמלצה נשארת, והמחשבון יציע להוסיף אופציה מצומצמת יותר.\n\nתקציב נמוך מהעלות שלכם הוא סימן לצמצם את הפרויקט, לא את הרווח.' },
+    range: { title: '💬 איזה טווח להכניס?', body: '**נתתם טווח:** מה שאמרתם בשיחה או בהודעה. למשל: ״פרויקט כזה נע בין ₪12,000 ל־₪16,000״.\n\n**יש טווח קבוע:** מי ששכר אתכם כבר מכיר את המחירים שלכם, למשל ספק או לקוח שעבדתם איתו.\n\nאם הוא לא מכיר שום מחיר, סמנו ״לא״.\n\n**מה קורה כשממלאים:** ההמלצה נשארת בתוך הטווח, כדי שהמחיר הסופי לא יפתיע. אם הטווח לא מכסה את העלות שלכם, המחשבון יתריע.' },
     percent: { title: '📊 איזה אחוז לבחור?', body: 'האחוז הוא הרווח הנקי שהולך ישירות לעסק, אחרי שכיסינו את עלות ייצור הפרויקט וההוצאות.\n\nזה הרווח שיצטבר בחשבון העסקי וייתן לכם את האופציה לשלם על מחשב חדש, ציוד שהתקלקל, קורס או ליווי שאתם משקיעים עליו, או כל הוצאה עסקית אחרת. ככה אתם לעולם לא תמשכו מהכסף האישי שלכם ושל המשפחה שלכם.\n\n**ירוק:** ההמלצה המדויקת | **צהוב:** בתוך הטווח | **אדום:** לא מומלץ | **מחיר עלות:** ללא רווח. למקרים חריגים.' },
     final: { title: '🏁 מה עושים עם המחיר הזה?', body: 'זה המחיר הסופי ללקוח. ללא מע״מ כמובן.\nלעולם אל תשלחו ללקוח את החישוב. הוא קונה פתרון לבעיה שלו, לא שעות.\n\n**המחיר נראה לכם גבוה?** כנראה שעד היום תמחרתם לא נכון, וזה בסדר.\nבמקום להיכנס לפאניקה ולהוריד במחיר, תנסו להבין איך לגבות סכומים כאלה ולשמוע ״שלח לי חשבונית״.\n\nככה בונים סטודיו רווחי באמת.' },
   };
@@ -294,6 +320,26 @@ function StepHeader({ number, title, subtitle, done }) {
   );
 }
 
+function OptionCards({ title, tip, sub, columns, value, onChange, options }) {
+  return (
+    <div style={{ gridColumn:'1 / -1', display:'flex', flexDirection:'column', gap:10, background:C.elevated, borderRadius:8, padding:16 }}>
+      <div style={{ fontSize:'1rem', fontWeight:600, color:'rgba(255,255,255,0.9)' }}>{title} <TipBox type={tip} /></div>
+      <div style={{ fontSize:'0.9375rem', color:C.muted, marginTop:-6 }}>{sub}</div>
+      <div className={columns}>
+        {options.map((o) => {
+          const on = value === o.value;
+          return (
+            <button key={o.value} type="button" aria-pressed={on} className="temp-btn-r" style={on ? { borderColor:C.accent, boxShadow:`inset 0 0 0 1px ${C.accent}`, background:'rgba(253,211,36,0.08)' } : {}} onClick={() => onChange(on ? null : o.value)}>
+              <span style={{ fontSize:'1.1875rem', lineHeight:1.2, fontWeight:600, color: on ? C.accent : 'rgba(255,255,255,0.95)' }}>{o.label}</span>
+              <div style={{ fontSize:'0.9375rem', color:C.muted, lineHeight:1.4, textWrap:'balance' }}>{o.desc}</div>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 export default function PricingCalculator() {
   const { user } = useUser();
   const userId = user?.id;
@@ -302,6 +348,7 @@ export default function PricingCalculator() {
   const [selectedPct, setSelectedPct] = useState(null);
   const [qVals, setQVals]         = useState({ 1:0, 2:0, demand:0, busy:0 });
   const [clientType, setClientType] = useState(null);
+  const [workingWith, setWorkingWith] = useState('direct'); // always one of the two: direct | sub (hired by a supplier who runs the end client)
   const [budgetMode, setBudgetMode] = useState('no'); // most clients say nothing, so "no" is marked from the start
   const [quotedRangeMode, setQuotedRangeMode] = useState('no');
   const [budgetAmount, setBudgetAmount] = useState('');
@@ -323,16 +370,19 @@ export default function PricingCalculator() {
   const [confirmId, setConfirmId] = useState(null);
   const [saveMsg, setSaveMsg]     = useState(null);
 
-  const totalWork  = workRows.reduce((s,r)=>s+n(r.rate)*n(r.hours), 0);
-  const totalHours = workRows.reduce((s,r)=>s+n(r.hours), 0);
+  const isSub = workingWith === 'sub';
+  // The supplier is the project manager, so that row is hidden and not counted. It stays in workRows in case they switch back.
+  const activeRows = isSub ? workRows.filter(r => r.tip !== 'pm') : workRows;
+  const totalWork  = activeRows.reduce((s,r)=>s+n(r.rate)*n(r.hours), 0);
+  const totalHours = activeRows.reduce((s,r)=>s+n(r.hours), 0);
   const totalExp   = expRows.reduce((s,r)=>s+n(r.amount), 0);
   const buffer     = (totalWork + totalExp) * 1.1;
   const finalPct   = selectedPct === 'עלות' ? 0 : (selectedPct||0);
   const finalProfit = buffer * finalPct / 100;
   const finalPrice  = buffer + finalProfit;
 
-  const rec = useMemo(() => computeRec({ qVals, clientType, budgetMode, quotedRangeMode, budgetAmount, rangeMin, rangeMax, buffer }),
-    [qVals, clientType, budgetMode, quotedRangeMode, budgetAmount, rangeMin, rangeMax, buffer]);
+  const rec = useMemo(() => computeRec({ qVals, clientType, workingWith, budgetMode, quotedRangeMode, budgetAmount, rangeMin, rangeMax, buffer }),
+    [qVals, clientType, workingWith, budgetMode, quotedRangeMode, budgetAmount, rangeMin, rangeMax, buffer]);
 
   const progressPct = useMemo(() => {
     let done = 0;
@@ -370,9 +420,9 @@ export default function PricingCalculator() {
     setShowFeModal(false);
   }
 
-  const quoteData = { workRows, expRows, selectedPct, qVals, clientType, budgetMode, quotedRangeMode, budgetAmount, rangeMin, rangeMax, feMonthlyHours, feRows };
+  const quoteData = { workRows, expRows, selectedPct, qVals, clientType, workingWith, budgetMode, quotedRangeMode, budgetAmount, rangeMin, rangeMax, feMonthlyHours, feRows };
   const currentQuote = current ? quotes.find(q => q.id === current.id) : undefined;
-  const hasWork = buffer > 0 || !!clientType || Object.values(qVals).some(v => v > 0);
+  const hasWork = buffer > 0 || !!clientType || workingWith !== 'direct' || Object.values(qVals).some(v => v > 0);
   const unsaved = current ? JSON.stringify(quoteData) !== current.snap : hasWork;
 
   useEffect(() => {
@@ -411,7 +461,7 @@ export default function PricingCalculator() {
   function openQuote(q) {
     const d = fromSaved(q.data);
     completionTracked.current = true; // no jump to the price when a finished quote opens
-    setWorkRows(d.workRows); setExpRows(d.expRows); setSelectedPct(d.selectedPct); setQVals(d.qVals); setClientType(d.clientType);
+    setWorkRows(d.workRows); setExpRows(d.expRows); setSelectedPct(d.selectedPct); setQVals(d.qVals); setClientType(d.clientType); setWorkingWith(d.workingWith);
     setBudgetMode(d.budgetMode); setQuotedRangeMode(d.quotedRangeMode); setBudgetAmount(d.budgetAmount); setRangeMin(d.rangeMin); setRangeMax(d.rangeMax);
     setFeMonthlyHours(d.feMonthlyHours); setFeRows(d.feRows);
     setCurrent({ id: q.id, snap: JSON.stringify(d) }); setQuotesView(null); setConfirmId(null);
@@ -447,7 +497,7 @@ export default function PricingCalculator() {
     if (current && unsaved && !window.confirm('יש שינויים שלא נשמרו. להתחיל הצעה חדשה בכל זאת?')) return;
     setCurrent(null);
     setWorkRows(defaultWorkRows()); setExpRows(defaultExpRows()); setSelectedPct(null);
-    setQVals({1:0,2:0,demand:0,busy:0}); setClientType(null); setBudgetMode('no');
+    setQVals({1:0,2:0,demand:0,busy:0}); setClientType(null); setWorkingWith('direct'); setBudgetMode('no');
     setQuotedRangeMode('no'); setBudgetAmount(''); setRangeMin(''); setRangeMax('');
     completionTracked.current = false;
   }
@@ -475,6 +525,13 @@ export default function PricingCalculator() {
           {saveMsg ? saveMsg.text : currentQuote ? `${currentQuote.name}${unsaved ? ' · יש שינויים שלא נשמרו' : ''}` : ''}
         </div>
 
+        <div style={{ marginBottom:28 }}>
+          <OptionCards title="מול מי אתם עובדים בפרויקט הזה?" tip="working" sub="מתחילים מכאן, כי זה משנה את החישוב בהמשך" columns="cr-two" value={workingWith} onChange={v => v && setWorkingWith(v)} options={[
+            { value:'direct', label:'ישירות מול הלקוח', desc:'הלקוח שכר אתכם ואתם מנהלים מולו את הפרויקט' },
+            { value:'sub',    label:'כקבלני משנה',      desc:'ספק שכר אתכם, והוא מתנהל מול לקוח הקצה' },
+          ]} />
+        </div>
+
         {/* Step 1 */}
         <StepHeader number="1" title="עלות הפרויקט" subtitle="הוסיפו תפקידים, שעות והוצאות — המחשבון יחשב את עלות הבסיס" done={buffer > 0} />
         <div className="cr-halves" style={{ marginBottom:0 }} {...fieldFlow}>
@@ -483,13 +540,13 @@ export default function PricingCalculator() {
               <div style={{ fontSize:'1.1875rem', fontWeight:600, color:'white' }}>חישוב עלות ייצור הפרויקט</div>
               <TipBox type="production" />
             </div>
-            <div style={{ fontSize:'1rem', color:C.muted, marginBottom:20 }}>ערכו את האנשים שיהיו מעורבים בפרויקט</div>
+            <div style={{ fontSize:'1rem', color:C.muted, marginBottom:20, textWrap:'balance' }}>{isSub ? 'הספק הוא מנהל הפרויקט, לכן אין כאן שעות ניהול' : 'ערכו את האנשים שיהיו מעורבים בפרויקט'}</div>
             <div style={{ overflowX:'auto', WebkitOverflowScrolling:'touch' }}>
               <table className="pc-work" style={{ width:'100%', borderCollapse:'collapse' }}>
                 <thead><tr>{['תפקיד','שעות','מחיר לשעה','סה"כ',''].map((h,i)=>(
                   <th key={i} style={{ fontSize:'0.9375rem', fontWeight:600, color:C.muted, textAlign:i===0?'right':'center', padding:'0 6px 12px', borderBottom:`1px solid ${C.border}`, textTransform:'uppercase', letterSpacing:'0.04em' }}>{h}</th>
                 ))}</tr></thead>
-                <tbody>{workRows.map(row=>{
+                <tbody>{activeRows.map(row=>{
                   const subtotal = n(row.rate)*n(row.hours);
                   return (<tr key={row.id} className={row.fixed ? undefined : 'pc-extra'} data-unnamed={!row.fixed && !row.name ? '' : undefined}>
                     <td style={{ padding:'8px 0', borderBottom:`1px solid ${C.border}`, textAlign:'right' }}>
@@ -607,13 +664,13 @@ export default function PricingCalculator() {
             })}
 
             <div style={{ gridColumn:'1 / -1', display:'flex', flexDirection:'column', gap:10, background:C.elevated, borderRadius:8, padding:16 }}>
-              <div style={{ fontSize:'1rem', fontWeight:600, color:'rgba(255,255,255,0.9)' }}>טמפרטורת הלקוח <TipBox type="temp" /></div>
-              <div style={{ fontSize:'0.9375rem', color:C.muted, marginTop:-6 }}>כמה הלקוח מכיר אתכם ומוכן לשלם</div>
+              <div style={{ fontSize:'1rem', fontWeight:600, color:'rgba(255,255,255,0.9)' }}>{isSub ? 'טמפרטורת הספק' : 'טמפרטורת הלקוח'} <TipBox type={isSub ? 'tempSub' : 'temp'} /></div>
+              <div style={{ fontSize:'0.9375rem', color:C.muted, marginTop:-6 }}>{isSub ? 'כמה הספק מכיר אתכם ורגיל לעבוד איתכם' : 'כמה הלקוח מכיר אתכם ומוכן לשלם'}</div>
               <div className="cr-client">
                 {[
-                  { type:'referral_good', icon:'🔥', label:'רותח',  desc:'לקוח חוזר או המלצה חזקה', labelColor:'#ff6b35', activeBorder:'#ff6b35', activeBg:'rgba(255,107,53,0.08)' },
-                  { type:'inbound',       icon:'☀️',  label:'חם',    desc:'ראה עבודות, הגיע מוכן',   labelColor:C.accent, activeBorder:C.accent,   activeBg:'rgba(253,211,36,0.08)' },
-                  { type:'referral_weak', icon:'🌤',  label:'פושר',  desc:'עוקב חדש או המלצה חלשה', labelColor:'#8a9bbf', activeBorder:'#8a9bbf', activeBg:'rgba(138,155,191,0.08)' },
+                  { type:'referral_good', icon:'🔥', label:'רותח',  desc: isSub ? 'כבר עבדתם יחד' : 'לקוח חוזר או המלצה חזקה', labelColor:'#ff6b35', activeBorder:'#ff6b35', activeBg:'rgba(255,107,53,0.08)' },
+                  { type:'inbound',       icon:'☀️',  label:'חם',    desc: isSub ? 'ראה עבודות ופנה בעצמו' : 'ראה עבודות, הגיע מוכן',   labelColor:C.accent, activeBorder:C.accent,   activeBg:'rgba(253,211,36,0.08)' },
+                  { type:'referral_weak', icon:'🌤',  label:'פושר',  desc: isSub ? 'היכרות קצרה או המלצה חלשה' : 'עוקב חדש או המלצה חלשה', labelColor:'#8a9bbf', activeBorder:'#8a9bbf', activeBg:'rgba(138,155,191,0.08)' },
                   { type:'new',           icon:'🧊',  label:'קר',    desc:'לא מכיר אתכם בכלל',       labelColor:'#5b8dee', activeBorder:'#5b8dee', activeBg:'rgba(91,141,238,0.08)' },
                 ].map(t=>(
                   <button key={t.type} type="button" className="temp-btn-r" style={ clientType===t.type ? { borderColor:t.activeBorder, boxShadow:`inset 0 0 0 1px ${t.activeBorder}`, background:t.activeBg } : {} } onClick={()=>setClientType(clientType===t.type?null:t.type)}>
@@ -630,7 +687,7 @@ export default function PricingCalculator() {
             <div className="cr-budget" style={{ gridColumn:'1 / -1', borderTop:`1px solid ${C.border}`, paddingTop:24 }}>
               <div style={{ background:C.elevated, border:`1px solid ${C.border2}`, borderRadius:8, padding:'18px 20px' }}>
                 <div style={{ display:'flex', alignItems:'center', gap:10, marginBottom:14 }}>
-                  <div><div style={{ fontSize:'0.9375rem', fontWeight:600, color:'rgba(255,255,255,0.9)' }}>הלקוח שיתף תקציב? <TipBox type="budget" /></div><div style={{ fontSize:'0.8125rem', color:C.muted, marginTop:1 }}>נתחשב בו אם הגיוני</div></div>
+                  <div><div style={{ fontSize:'0.9375rem', fontWeight:600, color:'rgba(255,255,255,0.9)' }}>{isSub ? 'הספק' : 'הלקוח'} שיתף תקציב? <TipBox type="budget" /></div><div style={{ fontSize:'0.8125rem', color:C.muted, marginTop:1 }}>הטווח ייפתח לכיוון התקציב</div></div>
                 </div>
                 <div style={{ display:'flex', gap:6 }}>
                   <button type="button" className={`pill-btn-r ${budgetMode==='no'?'active':''}`} onClick={()=>setBudgetMode('no')}>לא</button>
@@ -649,7 +706,7 @@ export default function PricingCalculator() {
               </div>
               <div style={{ background:C.elevated, border:`1px solid ${C.border2}`, borderRadius:8, padding:'18px 20px' }}>
                 <div style={{ display:'flex', alignItems:'center', gap:10, marginBottom:14 }}>
-                  <div><div style={{ fontSize:'0.9375rem', fontWeight:600, color:'rgba(255,255,255,0.9)' }}>הלקוח שמע טווח מחירים? <TipBox type="range" /></div><div style={{ fontSize:'0.8125rem', color:C.muted, marginTop:1 }}>ההמלצה תישאר קרוב לטווח</div></div>
+                  <div><div style={{ fontSize:'0.9375rem', fontWeight:600, color:'rgba(255,255,255,0.9)' }}>נתתם טווח בשיחה, או שיש טווח קבוע {isSub ? 'שהספק' : 'שהלקוח'} מכיר? <TipBox type="range" /></div><div style={{ fontSize:'0.8125rem', color:C.muted, marginTop:1 }}>ההמלצה תישאר קרוב לטווח</div></div>
                 </div>
                 <div style={{ display:'flex', gap:6 }}>
                   <button type="button" className={`pill-btn-r ${quotedRangeMode==='no'?'active':''}`} onClick={()=>setQuotedRangeMode('no')}>לא</button>
@@ -701,7 +758,7 @@ export default function PricingCalculator() {
               <div style={{ fontSize:'1.875rem', flexShrink:0 }}>🔒</div>
               <div>
                 <div style={{ textWrap:'balance', fontSize:'1rem', fontWeight:600, color:'rgba(255,255,255,0.95)', marginBottom:4 }}>ההמלצה תופיע כשכל השאלות יענו</div>
-                <div style={{ fontSize:'0.9375rem', color:C.muted, lineHeight:1.5 }}>דרגו את כל השאלות ובחרו את טמפרטורת הלקוח.</div>
+                <div style={{ fontSize:'0.9375rem', color:C.muted, lineHeight:1.5 }}>{`דרגו את כל השאלות ובחרו את טמפרטורת ${isSub ? 'הספק' : 'הלקוח'}.`}</div>
               </div>
             </div>
           )}
