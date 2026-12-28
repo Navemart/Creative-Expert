@@ -1293,10 +1293,13 @@ export default function Dashboard() {
     });
 
   // RTL: newest month on the left → reverse so recharts index-0 = newest (leftmost)
-  // "שנה" = השנה הקלנדרית הנוכחית (ינואר–דצמבר), לפי החודשים שדווחו
+  // "שנה" = השנה הקלנדרית הנוכחית (ינואר–דצמבר), לפי החודשים שדווחו.
+  // עד הדיווח הראשון של שנה חדשה ממשיכים להציג את השנה האחרונה שדווחה, עם ציון מפורש
   const currentYear = String(new Date().getFullYear());
+  const hasCurrentYear = allChartData.some(d => d.key.startsWith(currentYear));
+  const chartYear = hasCurrentYear ? currentYear : (allChartData.at(-1)?.key.slice(0, 4) || currentYear);
   const chartData = (chartRange === '1Y'
-    ? allChartData.filter(d => d.key.startsWith(currentYear))
+    ? allChartData.filter(d => d.key.startsWith(chartYear))
     : allChartData.slice(-rangeMonths[chartRange])).reverse();
 
   // ── Stat cards ───────────────────────────────────────────────
@@ -1811,7 +1814,7 @@ export default function Dashboard() {
         <div className="flex-1 rounded p-6 flex flex-col order-1 sm:order-2" style={{ minHeight: 280, background: 'rgb(var(--bg-surface))', border: '1px solid rgba(255,255,255,0.08)' }}>
           {(() => {
             const rangeTotal = chartData.reduce((s, d) => s + (d.revenue || 0), 0);
-            const rangeLabel = chartRange === '1Y' ? currentYear : chartRange === '1M' ? 'חודש אחרון' : chartRange === '3M' ? '3 חודשים' : '6 חודשים';
+            const rangeLabel = chartRange === '1Y' ? chartYear : chartRange === '1M' ? 'חודש אחרון' : chartRange === '3M' ? '3 חודשים' : '6 חודשים';
             return (
               <div className="flex flex-wrap items-start justify-between gap-3 mb-5">
                 <div>
@@ -1819,6 +1822,9 @@ export default function Dashboard() {
                   <div className="mt-2 flex items-baseline gap-3 flex-wrap">
                     <span style={{ fontSize: 'var(--t-data)', fontWeight: 900, color: 'white', lineHeight: 1 }}>₪{rangeTotal.toLocaleString()}</span>
                   </div>
+                  {chartRange === '1Y' && chartYear !== currentYear && (
+                    <div className="mt-2 text-xs" style={{ color: 'rgba(255,255,255,0.5)', maxWidth: 240 }}>אלה ההכנסות של {chartYear}. נתוני {currentYear} יוצגו אחרי הדיווח הראשון של השנה.</div>
+                  )}
                 </div>
                 <div className="tabs-ds flex-none">
                   {[{ key: '1Y', label: 'שנה' }, { key: '1M', label: 'חודש' }, { key: '3M', label: '3M' }, { key: '6M', label: '6M' }].map(({ key, label }) => (
@@ -1847,7 +1853,7 @@ export default function Dashboard() {
               </ResponsiveContainer>
             </div>
           ) : (
-            <div className="flex h-44 items-center justify-center text-sm" style={{ color: 'rgba(255,255,255,0.25)' }}>{allChartData.length > 0 ? `עדיין אין דיווחים לשנת ${currentYear}` : 'הגש את הסיכום החודשי הראשון שלך כדי לראות את הגרף 📈'}</div>
+            <div className="flex h-44 items-center justify-center text-sm" style={{ color: 'rgba(255,255,255,0.25)' }}>הגש את הסיכום החודשי הראשון שלך כדי לראות את הגרף 📈</div>
           )}
         </div>
       </div>
