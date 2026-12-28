@@ -973,7 +973,7 @@ export default function Dashboard() {
   const [monthlyData, setMonthlyData]   = useState([]);
   const [wins, setWins]                 = useState([]);
   const [deals, setDeals]               = useState([]);
-  const [chartRange, setChartRange]     = useState('all');
+  const [chartRange, setChartRange]     = useState('1Y');
   const [editingSubmission, setEditingSubmission] = useState(null);
   const [editSelectedId,    setEditSelectedId]    = useState('');
 
@@ -1286,13 +1286,21 @@ export default function Dashboard() {
     .map(m => {
       const d = new Date(m.month);
       return {
+        key:     m.month?.slice(0, 7) ?? '',
         month:   isNaN(d) ? m.month?.slice(0, 7) : d.toLocaleString('he-IL', { month: 'short', year: '2-digit' }),
         revenue: m.total_income ?? m.amount ?? 0,
       };
     });
 
   // RTL: newest month on the left → reverse so recharts index-0 = newest (leftmost)
-  const chartData = (chartRange === 'all' ? allChartData : allChartData.slice(-rangeMonths[chartRange])).reverse();
+  // "שנה" = השנה הקלנדרית הנוכחית (ינואר–דצמבר), לפי החודשים שדווחו.
+  // עד הדיווח הראשון של שנה חדשה ממשיכים להציג את השנה האחרונה שדווחה, עם ציון מפורש
+  const currentYear = String(new Date().getFullYear());
+  const hasCurrentYear = allChartData.some(d => d.key.startsWith(currentYear));
+  const chartYear = hasCurrentYear ? currentYear : (allChartData.at(-1)?.key.slice(0, 4) || currentYear);
+  const chartData = (chartRange === '1Y'
+    ? allChartData.filter(d => d.key.startsWith(chartYear))
+    : allChartData.slice(-rangeMonths[chartRange])).reverse();
 
   // ── Stat cards ───────────────────────────────────────────────
   const activeClients     = currentSubmission?.active_clients ?? null;
@@ -1806,7 +1814,7 @@ export default function Dashboard() {
         <div className="flex-1 rounded p-6 flex flex-col order-1 sm:order-2" style={{ minHeight: 280, background: 'rgb(var(--bg-surface))', border: '1px solid rgba(255,255,255,0.08)' }}>
           {(() => {
             const rangeTotal = chartData.reduce((s, d) => s + (d.revenue || 0), 0);
-            const rangeLabel = chartRange === 'all' ? 'כל הזמן' : chartRange === '1M' ? 'חודש אחרון' : chartRange === '3M' ? '3 חודשים' : '6 חודשים';
+            const rangeLabel = chartRange === '1Y' ? chartYear : chartRange === '1M' ? 'חודש אחרון' : chartRange === '3M' ? '3 חודשים' : '6 חודשים';
             return (
               <div className="flex flex-wrap items-start justify-between gap-3 mb-5">
                 <div>
@@ -1814,9 +1822,12 @@ export default function Dashboard() {
                   <div className="mt-2 flex items-baseline gap-3 flex-wrap">
                     <span style={{ fontSize: 'var(--t-data)', fontWeight: 900, color: 'white', lineHeight: 1 }}>₪{rangeTotal.toLocaleString()}</span>
                   </div>
+                  {chartRange === '1Y' && chartYear !== currentYear && (
+                    <div className="mt-2 text-xs" style={{ color: 'rgba(255,255,255,0.5)', maxWidth: 240 }}>אלה ההכנסות של {chartYear}. נתוני {currentYear} יוצגו אחרי הדיווח הראשון של השנה.</div>
+                  )}
                 </div>
                 <div className="tabs-ds flex-none">
-                  {[{ key: 'all', label: 'הכל' }, { key: '1M', label: 'חודש' }, { key: '3M', label: '3M' }, { key: '6M', label: '6M' }].map(({ key, label }) => (
+                  {[{ key: '1Y', label: 'שנה' }, { key: '1M', label: 'חודש' }, { key: '3M', label: '3M' }, { key: '6M', label: '6M' }].map(({ key, label }) => (
                     <button key={key} type="button" onClick={() => setChartRange(key)} className={`tab-item${chartRange === key ? ' active' : ''}`}>{label}</button>
                   ))}
                 </div>
@@ -1834,7 +1845,7 @@ export default function Dashboard() {
                     </linearGradient>
                   </defs>
                   <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.04)" vertical={false} />
-                  <XAxis dataKey="month" tick={{ fill: 'rgba(255,255,255,0.30)', fontSize: 10 }} axisLine={false} tickLine={false} interval={0} padding={{ left: 8, right: 8 }} />
+                  <XAxis dataKey="month" tick={{ fill: 'rgba(255,255,255,0.30)', fontSize: 10 }} axisLine={false} tickLine={false} interval="equidistantPreserveStart" minTickGap={6} padding={{ left: 8, right: 8 }} />
                   <YAxis tick={{ fill: 'rgba(255,255,255,0.30)', fontSize: 11 }} axisLine={false} tickLine={false} tickFormatter={v => v === 0 ? '₪0' : `₪${v/1000}K`} width={46} />
                   <Tooltip contentStyle={{ background: 'rgb(19,21,40)', border: '1px solid rgba(255,255,255,0.12)', borderRadius: 10, color: 'white', fontSize: 13 }} formatter={v => [`₪${v.toLocaleString()}`, 'הכנסה']} cursor={{ stroke: 'rgba(255,255,255,0.1)', strokeWidth: 1 }} />
                   <Area type="monotone" dataKey="revenue" stroke="var(--yellow)" strokeWidth={2.5} fill="url(#revenueGrad)" dot={false} activeDot={{ r: 5, fill: 'var(--yellow)', stroke: '#fff', strokeWidth: 2 }} />
