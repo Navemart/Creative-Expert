@@ -6,6 +6,7 @@ import Modal from '../components/Modal.jsx';
 import { useUser, useAuth } from '@clerk/clerk-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { supabase } from '../lib/supabase.js';
+import { lastYearStart } from '../lib/revenuePeriod.js';
 import { useIsAdmin } from '../hooks/useIsAdmin.js';
 import confettiLib from 'canvas-confetti';
 import { Plus, Trophy, Calendar, Edit2, X, TrendingUp, Users, Image, Banknote, Settings2, FolderPlus, ExternalLink, Zap, ListChecks, ChevronLeft, ChevronRight, ChevronDown, Video, ToggleLeft, ToggleRight, GripVertical } from 'lucide-react';
@@ -973,7 +974,7 @@ export default function Dashboard() {
   const [monthlyData, setMonthlyData]   = useState([]);
   const [wins, setWins]                 = useState([]);
   const [deals, setDeals]               = useState([]);
-  const [chartRange, setChartRange]     = useState('all');
+  const [chartRange, setChartRange]     = useState('1Y');
   const [editingSubmission, setEditingSubmission] = useState(null);
   const [editSelectedId,    setEditSelectedId]    = useState('');
 
@@ -1286,13 +1287,17 @@ export default function Dashboard() {
     .map(m => {
       const d = new Date(m.month);
       return {
+        key:     m.month?.slice(0, 7) ?? '',
         month:   isNaN(d) ? m.month?.slice(0, 7) : d.toLocaleString('he-IL', { month: 'short', year: '2-digit' }),
         revenue: m.total_income ?? m.amount ?? 0,
       };
     });
 
   // RTL: newest month on the left → reverse so recharts index-0 = newest (leftmost)
-  const chartData = (chartRange === 'all' ? allChartData : allChartData.slice(-rangeMonths[chartRange])).reverse();
+  const latestReportKey = allChartData[allChartData.length - 1]?.key;
+  const chartData = (chartRange === '1Y'
+    ? allChartData.filter(d => latestReportKey && d.key >= lastYearStart(latestReportKey))
+    : allChartData.slice(-rangeMonths[chartRange])).reverse();
 
   // ── Stat cards ───────────────────────────────────────────────
   const activeClients     = currentSubmission?.active_clients ?? null;
@@ -1806,7 +1811,7 @@ export default function Dashboard() {
         <div className="flex-1 rounded p-6 flex flex-col order-1 sm:order-2" style={{ minHeight: 280, background: 'rgb(var(--bg-surface))', border: '1px solid rgba(255,255,255,0.08)' }}>
           {(() => {
             const rangeTotal = chartData.reduce((s, d) => s + (d.revenue || 0), 0);
-            const rangeLabel = chartRange === 'all' ? 'כל הזמן' : chartRange === '1M' ? 'חודש אחרון' : chartRange === '3M' ? '3 חודשים' : '6 חודשים';
+            const rangeLabel = chartRange === '1Y' ? 'שנה אחרונה' : chartRange === '1M' ? 'חודש אחרון' : chartRange === '3M' ? '3 חודשים' : '6 חודשים';
             return (
               <div className="flex flex-wrap items-start justify-between gap-3 mb-5">
                 <div>
@@ -1816,7 +1821,7 @@ export default function Dashboard() {
                   </div>
                 </div>
                 <div className="tabs-ds flex-none">
-                  {[{ key: 'all', label: 'הכל' }, { key: '1M', label: 'חודש' }, { key: '3M', label: '3M' }, { key: '6M', label: '6M' }].map(({ key, label }) => (
+                  {[{ key: '1Y', label: 'שנה' }, { key: '1M', label: 'חודש' }, { key: '3M', label: '3M' }, { key: '6M', label: '6M' }].map(({ key, label }) => (
                     <button key={key} type="button" onClick={() => setChartRange(key)} className={`tab-item${chartRange === key ? ' active' : ''}`}>{label}</button>
                   ))}
                 </div>

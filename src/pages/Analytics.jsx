@@ -3,6 +3,7 @@ import { useTrackPage } from '../hooks/useTrack.js';
 import { useUser } from '@clerk/clerk-react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '../lib/supabase.js';
+import { lastYearStart } from '../lib/revenuePeriod.js';
 import {
   Loader2, TrendingUp, Users, Target, FileText, DollarSign,
   BarChart3, AlertCircle, CheckCircle2, Clock, Smartphone,
@@ -284,6 +285,7 @@ export default function Analytics() {
   const [selectedHeaderMonth, setSelectedHeaderMonth] = useState('');
   const [chartStartMonth,     setChartStartMonth]     = useState('');
   const [chartEndMonth,       setChartEndMonth]       = useState('');
+  const [chartPeriod,         setChartPeriod]         = useState('all'); // 'all' | '1y' | 'YYYY' | 'custom'
   const [activeMetrics,       setActiveMetrics]       = useState(['income', 'deals']);
   const [chartType,           setChartType]           = useState('line');
   const [metricsOpen,         setMetricsOpen]         = useState(false);
@@ -367,6 +369,7 @@ export default function Analytics() {
     if (latest)   setSelectedHeaderMonth(latest);
     if (earliest) setChartStartMonth(earliest);
     if (latest)   setChartEndMonth(latest);
+    setChartPeriod('all');
   }, [months.length]);
 
   // Close metrics dropdown on outside click
@@ -440,6 +443,21 @@ export default function Analytics() {
       ? mainChartData.filter(r => r.monthKey >= chartStartMonth && r.monthKey <= chartEndMonth)
       : mainChartData,
   [mainChartData, chartStartMonth, chartEndMonth]);
+
+  // Period tabs (overview): הכל / שנה אחרונה / לפי שנה
+  const reportYears = useMemo(() => [...new Set(reportingRangeKeys.map(k => k.slice(0, 4)))].reverse(), [reportingRangeKeys]);
+  function selectPeriod(p) {
+    const first = reportingRangeKeys[0];
+    const last  = reportingRangeKeys[reportingRangeKeys.length - 1];
+    if (!first) return;
+    const yearKeys = reportingRangeKeys.filter(k => k.startsWith(p));
+    const start1y  = lastYearStart(last);
+    setChartPeriod(p);
+    setChartStartMonth(p === 'all' ? first : p === '1y' ? (start1y > first ? start1y : first) : yearKeys[0]);
+    setChartEndMonth(p === 'all' || p === '1y' ? last : yearKeys[yearKeys.length - 1]);
+  }
+  const periodIncome = chartDisplayData.reduce((s, r) => s + (r.income || 0), 0);
+  const periodLabel  = chartPeriod === 'all' ? 'כל הזמן' : chartPeriod === '1y' ? 'שנה אחרונה' : chartPeriod === 'custom' ? 'טווח נבחר' : chartPeriod;
 
   // Table rows (overview)
   const tableRows = useMemo(() => {
@@ -704,7 +722,7 @@ export default function Analytics() {
 
                 {/* Date range */}
                 <div className="flex items-center gap-1.5">
-                  <select value={chartStartMonth} onChange={e => setChartStartMonth(e.target.value)}
+                  <select value={chartStartMonth} onChange={e => { setChartStartMonth(e.target.value); setChartPeriod('custom'); }}
                     className="appearance-none px-2.5 py-2 text-xs font-semibold text-white outline-none cursor-pointer"
                     style={{ borderRadius:'var(--radius)', background:'rgba(255,255,255,0.06)', border:'1px solid rgba(255,255,255,0.1)', direction:'rtl' }}>
                     {reportingRangeKeys.map(k => {
@@ -713,7 +731,7 @@ export default function Analytics() {
                     })}
                   </select>
                   <span className="text-xs" style={{ color:'rgba(255,255,255,0.28)' }}>עד</span>
-                  <select value={chartEndMonth} onChange={e => setChartEndMonth(e.target.value)}
+                  <select value={chartEndMonth} onChange={e => { setChartEndMonth(e.target.value); setChartPeriod('custom'); }}
                     className="appearance-none px-2.5 py-2 text-xs font-semibold text-white outline-none cursor-pointer"
                     style={{ borderRadius:'var(--radius)', background:'rgba(255,255,255,0.06)', border:'1px solid rgba(255,255,255,0.1)', direction:'rtl' }}>
                     {reportingRangeKeys.map(k => {
@@ -736,6 +754,19 @@ export default function Analytics() {
                     }}>
                     {t.l}
                   </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Period: total income + הכל / שנה אחרונה / שנים */}
+            <div className="flex flex-wrap items-end justify-between gap-3 px-5 pt-5">
+              <div>
+                <div className="eyebrow">סה״כ הכנסות · {periodLabel}</div>
+                <div className="mt-2" style={{ fontSize:'var(--t-data)', fontWeight:900, color:'white', lineHeight:1 }}>₪{periodIncome.toLocaleString()}</div>
+              </div>
+              <div className="tabs-ds max-w-full">
+                {[{ k:'all', l:'הכל' }, { k:'1y', l:'שנה אחרונה' }, ...reportYears.map(y => ({ k:y, l:y }))].map(({ k, l }) => (
+                  <button key={k} type="button" onClick={() => selectPeriod(k)} className={`tab-item flex-none whitespace-nowrap${chartPeriod === k ? ' active' : ''}`}>{l}</button>
                 ))}
               </div>
             </div>
