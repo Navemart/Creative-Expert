@@ -235,26 +235,10 @@ function loadDismissed() {
   try { return new Set(JSON.parse(localStorage.getItem(DISMISSED_KEY)) || []); } catch { return new Set(); }
 }
 
-function NotificationPanel({ upcoming, overdue, onDismiss, npsAlerts, dismissNps, checkinOverdue, checkinUpcoming, rankUpgrades, onApproveRank, onRejectRank, attendanceAlerts, slackFailures, onSlackPosted }) {
-  const [dismissed, setDismissed] = useState(loadDismissed);
-
-  function dismissLocal(type, id) {
-    const key = `${type}:${id}`;
-    setDismissed(prev => {
-      const next = new Set(prev);
-      next.add(key);
-      try { localStorage.setItem(DISMISSED_KEY, JSON.stringify([...next])); } catch {}
-      return next;
-    });
-  }
-
-  const visCheckinOverdue  = checkinOverdue.filter(s => !dismissed.has(`checkin:${s.id}`));
-  const visCheckinUpcoming = checkinUpcoming.filter(s => !dismissed.has(`checkin:${s.id}`));
-  const visAttendance      = (attendanceAlerts || []).filter(s => !dismissed.has(`attendance:${s.id}`));
-
+function NotificationPanel({ upcoming, overdue, onDismiss, onDismissLocal, npsAlerts, dismissNps, checkinOverdue, checkinUpcoming, rankUpgrades, onApproveRank, onRejectRank, attendanceAlerts, slackFailures, onSlackPosted }) {
   const payTotal = upcoming.length + overdue.length;
   const slackTotal = (slackFailures?.deals?.length || 0) + (slackFailures?.wins?.length || 0);
-  const total    = payTotal + npsAlerts.length + visCheckinOverdue.length + visCheckinUpcoming.length + rankUpgrades.length + visAttendance.length + slackTotal;
+  const total    = payTotal + npsAlerts.length + checkinOverdue.length + checkinUpcoming.length + rankUpgrades.length + attendanceAlerts.length + slackTotal;
   return (
     <div className="fixed inset-x-2 sm:inset-x-auto sm:absolute sm:left-0 top-16 sm:top-full sm:mt-2 z-50 overflow-hidden rounded"
       style={{ width: 340, maxWidth: 'calc(100vw - 1rem)', background: 'var(--navy-light)', border: '1px solid var(--line-strong)', boxShadow: '0 24px 48px -28px rgba(0,0,0,0.55)' }}>
@@ -282,13 +266,13 @@ function NotificationPanel({ upcoming, overdue, onDismiss, npsAlerts, dismissNps
             </>
           )}
           {/* היעדרויות ברצף */}
-          {visAttendance.length > 0 && (
+          {attendanceAlerts.length > 0 && (
             <>
               <div className="flex items-center gap-1.5 px-4 py-2 text-[11px] font-bold uppercase tracking-widest"
                 style={{ background: 'rgba(239,79,64,0.07)', color: 'var(--st-bad)' }}>
-                <AlertCircle size={11} /> היעדרויות ברצף — {visAttendance.length}
+                <AlertCircle size={11} /> היעדרויות ברצף — {attendanceAlerts.length}
               </div>
-              {visAttendance.map(item => <AttendanceAlertRow key={item.id} item={item} onDismiss={dismissLocal} />)}
+              {attendanceAlerts.map(item => <AttendanceAlertRow key={item.id} item={item} onDismiss={onDismissLocal} />)}
             </>
           )}
           {/* עליות דרגה ממתינות */}
@@ -306,23 +290,23 @@ function NotificationPanel({ upcoming, overdue, onDismiss, npsAlerts, dismissNps
             </>
           )}
           {/* צ'קאינס באיחור */}
-          {visCheckinOverdue.length > 0 && (
+          {checkinOverdue.length > 0 && (
             <>
               <div className="flex items-center gap-1.5 px-4 py-2 text-[11px] font-bold uppercase tracking-widest"
                 style={{ background: 'rgba(239,79,64,0.07)', color: 'var(--st-bad)' }}>
-                <AlertCircle size={11} /> צ׳קאין באיחור — {visCheckinOverdue.length}
+                <AlertCircle size={11} /> צ׳קאין באיחור — {checkinOverdue.length}
               </div>
-              {visCheckinOverdue.map(s => <CheckinAlertRow key={s.id} student={s} onDismiss={dismissLocal} />)}
+              {checkinOverdue.map(s => <CheckinAlertRow key={s.id} student={s} onDismiss={onDismissLocal} />)}
             </>
           )}
           {/* צ'קאינס בקרוב */}
-          {visCheckinUpcoming.length > 0 && (
+          {checkinUpcoming.length > 0 && (
             <>
               <div className="flex items-center gap-1.5 px-4 py-2 text-[11px] font-bold uppercase tracking-widest"
                 style={{ background: 'rgba(253,211,36,0.06)', color: 'var(--yellow)' }}>
-                <Clock size={11} /> צ׳קאין בקרוב — {visCheckinUpcoming.length}
+                <Clock size={11} /> צ׳קאין בקרוב — {checkinUpcoming.length}
               </div>
-              {visCheckinUpcoming.map(s => <CheckinAlertRow key={s.id} student={s} onDismiss={dismissLocal} />)}
+              {checkinUpcoming.map(s => <CheckinAlertRow key={s.id} student={s} onDismiss={onDismissLocal} />)}
             </>
           )}
           {/* NPS נמוך */}
@@ -668,8 +652,23 @@ export default function Header({ onOpenMobile }) {
 
   const { upcoming, overdue, total: payTotal, dismiss, reload } = usePaymentAlerts();
   const { npsAlerts, dismissNps, npsTotal } = useNpsAlerts();
-  const { checkinOverdue, checkinUpcoming, checkinTotal, reloadCheckins } = useCheckinAlerts();
-  const { alerts: attendanceAlerts, reload: reloadAttendance } = useAttendanceAlerts();
+  const { checkinOverdue: allCheckinOverdue, checkinUpcoming: allCheckinUpcoming, reloadCheckins } = useCheckinAlerts();
+  const { alerts: allAttendanceAlerts, reload: reloadAttendance } = useAttendanceAlerts();
+
+  // Dismissed check-in / attendance alerts live here so the bell count and the panel always match
+  const [dismissed, setDismissed] = useState(loadDismissed);
+  function dismissLocal(type, id) {
+    setDismissed(prev => {
+      const next = new Set(prev);
+      next.add(`${type}:${id}`);
+      try { localStorage.setItem(DISMISSED_KEY, JSON.stringify([...next])); } catch {}
+      return next;
+    });
+  }
+  const checkinOverdue   = allCheckinOverdue.filter(s => !dismissed.has(`checkin:${s.id}`));
+  const checkinUpcoming  = allCheckinUpcoming.filter(s => !dismissed.has(`checkin:${s.id}`));
+  const attendanceAlerts = allAttendanceAlerts.filter(s => !dismissed.has(`attendance:${s.id}`));
+
   const [rankUpgrades,   setRankUpgrades]   = useState([]);
   const [slackFailures,  setSlackFailures]  = useState({ deals: [], wins: [] });
 
@@ -715,7 +714,7 @@ export default function Header({ onOpenMobile }) {
 
   const rankUpgradeTotal = rankUpgrades.length;
   const slackTotal = slackFailures.deals.length + slackFailures.wins.length;
-  const total      = payTotal + npsTotal + checkinTotal + rankUpgradeTotal + attendanceAlerts.length + slackTotal;
+  const total      = payTotal + npsTotal + checkinOverdue.length + checkinUpcoming.length + rankUpgradeTotal + attendanceAlerts.length + slackTotal;
   const hasOverdue = overdue.length > 0 || npsTotal > 0 || checkinOverdue.length > 0;
   const badgeColor = hasOverdue ? 'var(--st-bad)' : rankUpgradeTotal > 0 ? '#a855f7' : slackTotal > 0 ? 'var(--st-warn)' : 'var(--st-warn)';
 
@@ -767,7 +766,7 @@ export default function Header({ onOpenMobile }) {
               </span>
             )}
           </button>
-          {bellOpen && <NotificationPanel upcoming={upcoming} overdue={overdue} onDismiss={dismiss} npsAlerts={npsAlerts} dismissNps={dismissNps} checkinOverdue={checkinOverdue} checkinUpcoming={checkinUpcoming} rankUpgrades={rankUpgrades} onApproveRank={approveRank} onRejectRank={rejectRank} attendanceAlerts={attendanceAlerts} slackFailures={slackFailures} onSlackPosted={handleSlackPosted} />}
+          {bellOpen && <NotificationPanel upcoming={upcoming} overdue={overdue} onDismiss={dismiss} onDismissLocal={dismissLocal} npsAlerts={npsAlerts} dismissNps={dismissNps} checkinOverdue={checkinOverdue} checkinUpcoming={checkinUpcoming} rankUpgrades={rankUpgrades} onApproveRank={approveRank} onRejectRank={rejectRank} attendanceAlerts={attendanceAlerts} slackFailures={slackFailures} onSlackPosted={handleSlackPosted} />}
         </div>
 
         {/* ── Daily Standard (flame) ── */}
