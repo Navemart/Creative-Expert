@@ -6,7 +6,6 @@ import Modal from '../components/Modal.jsx';
 import { useUser, useAuth } from '@clerk/clerk-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { supabase } from '../lib/supabase.js';
-import { lastYearStart } from '../lib/revenuePeriod.js';
 import { useIsAdmin } from '../hooks/useIsAdmin.js';
 import confettiLib from 'canvas-confetti';
 import { Plus, Trophy, Calendar, Edit2, X, TrendingUp, Users, Image, Banknote, Settings2, FolderPlus, ExternalLink, Zap, ListChecks, ChevronLeft, ChevronRight, ChevronDown, Video, ToggleLeft, ToggleRight, GripVertical } from 'lucide-react';
@@ -1294,9 +1293,10 @@ export default function Dashboard() {
     });
 
   // RTL: newest month on the left → reverse so recharts index-0 = newest (leftmost)
-  const latestReportKey = allChartData[allChartData.length - 1]?.key;
+  // "שנה" = השנה הקלנדרית הנוכחית (ינואר–דצמבר), לפי החודשים שדווחו
+  const currentYear = String(new Date().getFullYear());
   const chartData = (chartRange === '1Y'
-    ? allChartData.filter(d => latestReportKey && d.key >= lastYearStart(latestReportKey))
+    ? allChartData.filter(d => d.key.startsWith(currentYear))
     : allChartData.slice(-rangeMonths[chartRange])).reverse();
 
   // ── Stat cards ───────────────────────────────────────────────
@@ -1811,7 +1811,7 @@ export default function Dashboard() {
         <div className="flex-1 rounded p-6 flex flex-col order-1 sm:order-2" style={{ minHeight: 280, background: 'rgb(var(--bg-surface))', border: '1px solid rgba(255,255,255,0.08)' }}>
           {(() => {
             const rangeTotal = chartData.reduce((s, d) => s + (d.revenue || 0), 0);
-            const rangeLabel = chartRange === '1Y' ? 'שנה אחרונה' : chartRange === '1M' ? 'חודש אחרון' : chartRange === '3M' ? '3 חודשים' : '6 חודשים';
+            const rangeLabel = chartRange === '1Y' ? currentYear : chartRange === '1M' ? 'חודש אחרון' : chartRange === '3M' ? '3 חודשים' : '6 חודשים';
             return (
               <div className="flex flex-wrap items-start justify-between gap-3 mb-5">
                 <div>
@@ -1847,7 +1847,7 @@ export default function Dashboard() {
               </ResponsiveContainer>
             </div>
           ) : (
-            <div className="flex h-44 items-center justify-center text-sm" style={{ color: 'rgba(255,255,255,0.25)' }}>הגש את הסיכום החודשי הראשון שלך כדי לראות את הגרף 📈</div>
+            <div className="flex h-44 items-center justify-center text-sm" style={{ color: 'rgba(255,255,255,0.25)' }}>{allChartData.length > 0 ? `עדיין אין דיווחים לשנת ${currentYear}` : 'הגש את הסיכום החודשי הראשון שלך כדי לראות את הגרף 📈'}</div>
           )}
         </div>
       </div>
