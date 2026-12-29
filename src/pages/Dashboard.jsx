@@ -1024,6 +1024,20 @@ export default function Dashboard() {
       .catch(() => setUpcomingMeetings([]));
   }, []);
 
+  // A meeting stays listed while it runs. Once one has started, re-check every minute so it is
+  // replaced by the next one when it really ends, without a page refresh.
+  useEffect(() => {
+    const timer = setInterval(() => {
+      if (document.hidden) return;
+      if (!upcomingMeetings?.some(m => m.start_time && new Date(m.start_time) <= new Date())) return;
+      fetch('/api/zoom/upcoming')
+        .then(r => r.ok ? r.json() : null)
+        .then(d => { if (d?.meetings) setUpcomingMeetings(d.meetings); })
+        .catch(() => {});
+    }, 60 * 1000);
+    return () => clearInterval(timer);
+  }, [upcomingMeetings]);
+
   async function saveLabel(key, value) {
     setLabels(prev => ({ ...prev, [key]: value }));
     await supabase.from('dashboard_labels').upsert({ id: key, value, updated_at: new Date().toISOString() });

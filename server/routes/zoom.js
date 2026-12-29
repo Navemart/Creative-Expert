@@ -3,6 +3,7 @@ import { readFileSync, existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { sbService } from '../lib/supabase.js';
+import { getLiveMeetingIds, keepRunning, meetingIsOver, needsLiveCheck } from '../lib/zoomLive.js';
 import { requireAdmin, requireUser } from '../middleware/requireAdmin.js';
 
 const router  = express.Router();
@@ -373,6 +374,8 @@ export async function syncUpcomingMeetings() {
     const token  = await getZoomToken();
     const userId = getZoomUser();
     const now    = new Date();
+    const liveIds = await getLiveMeetingIds(() => token, userId);
+    const { data: cached } = await supabase.from('zoom_upcoming_cache').select('*');
 
     const apiRes = await fetch(
       `https://api.zoom.us/v2/users/${userId}/meetings?type=upcoming&page_size=50`,
@@ -388,16 +391,13 @@ export async function syncUpcomingMeetings() {
     const meetings = await Promise.all(rawMeetings.map(async m => {
       let start_time = m.start_time || null;
       if (!start_time && m.type === 3) {
-        start_time = await estimateNextOccurrence(token, userId, m.id);
+        start_time = await estimateNextOccurrence(token, userId, m.id, liveIds);
       }
       return { id: String(m.id), topic: m.topic, start_time, duration: m.duration, join_url: m.join_url };
     }));
 
-    const valid = meetings.filter(m => {
-      if (!m.start_time) return false;
-      const end = new Date(new Date(m.start_time).getTime() + (m.duration || 0) * 60000);
-      return end >= now;
-    });
+    const valid = keepRunning(meetings, cached, now, liveIds)
+      .filter(m => !meetingIsOver(m, now, liveIds));
 
     // Upsert into Supabase
     if (valid.length) {
@@ -604,7 +604,8 @@ router.post('/summary', requireAdmin, async (req, res) => {
 // ── Estimate next occurrence from recent recordings ──────────
 // For recurring meetings with no start_time, find their last recording
 // and add 7 days to estimate the next occurrence.
-async function estimateNextOccurrence(token, userId, meetingId) {
+// A slot that already started today still counts while the meeting is on (see meetingIsOver).
+async function estimateNextOccurrence(token, userId, meetingId, liveIds = null) {
   try {
     const now  = new Date();
     const from = new Date(now); from.setDate(from.getDate() - 42); // look back 6 weeks
@@ -649,7 +650,10 @@ async function estimateNextOccurrence(token, userId, meetingId) {
     next.setUTCHours(hours, minutes, 0, 0);
     let daysUntil = (dominantDay - now.getUTCDay() + 7) % 7;
     // If daysUntil=0 today is the meeting day — but only jump to next week if the slot already passed
-    if (daysUntil === 0 && next <= now) daysUntil = 7;
+    if (daysUntil === 0 && next <= now) {
+      if (!meetingIsOver({ id: meetingId, start_time: next }, now, liveIds)) return next.toISOString();
+      daysUntil = 7;
+    }
     next.setUTCDate(next.getUTCDate() + daysUntil);
 
     return next > now ? next.toISOString() : null;
@@ -670,12 +674,11 @@ router.get('/upcoming', requireUser, async (req, res) => {
       .order('start_time', { ascending: true });
 
     if (!error && cached?.length) {
-      // Filter out meetings that have already ended
-      const valid = cached.filter(m => {
-        if (!m.start_time) return false;
-        const end = new Date(new Date(m.start_time).getTime() + (m.duration || 0) * 60000);
-        return end >= now;
-      });
+      // Filter out meetings that have already ended (Zoom is asked only when one may be running)
+      const liveNow = cached.some(m => needsLiveCheck(m, now))
+        ? await getLiveMeetingIds(getZoomToken, getZoomUser())
+        : null;
+      const valid = cached.filter(m => !meetingIsOver(m, now, liveNow));
 
       // Check cache freshness — if newest row is older than 3 hours, refresh live
       const newest = cached.reduce((a, b) =>
@@ -683,7 +686,8 @@ router.get('/upcoming', requireUser, async (req, res) => {
       const cacheAge = now - new Date(newest?.updated_at || 0);
       const CACHE_TTL_MS = 3 * 60 * 60 * 1000; // 3 hours
 
-      if (valid.length && cacheAge < CACHE_TTL_MS) {
+      // A meeting that ended → refresh, so its next occurrence takes its place
+      if (valid.length === cached.length && cacheAge < CACHE_TTL_MS) {
         return res.json({ meetings: valid, cached: true });
       }
       // Cache is stale — fall through to live fetch below
@@ -692,6 +696,7 @@ router.get('/upcoming', requireUser, async (req, res) => {
     // Fallback: fetch live from Zoom (e.g. cache empty or first run)
     const token  = await getZoomToken();
     const userId = getZoomUser();
+    const liveIds = await getLiveMeetingIds(() => token, userId);
     const lookAhead = new Date(now); lookAhead.setDate(now.getDate() + 14);
 
     const apiRes = await fetch(
@@ -705,29 +710,25 @@ router.get('/upcoming', requireUser, async (req, res) => {
       if (!RELEVANT_TOPICS.some(t => m.topic?.includes(t))) return false;
       if (m.type === 3) return true;
       if (!m.start_time) return false;
-      const end = new Date(new Date(m.start_time).getTime() + (m.duration || 0) * 60000);
-      return end >= now && new Date(m.start_time) <= lookAhead;
+      return !meetingIsOver(m, now, liveIds) && new Date(m.start_time) <= lookAhead;
     });
 
-    const meetings = await Promise.all(rawMeetings.map(async m => {
+    const fresh = await Promise.all(rawMeetings.map(async m => {
       let start_time = m.start_time || null;
       if (!start_time && m.type === 3) {
-        start_time = await estimateNextOccurrence(token, userId, m.id);
+        start_time = await estimateNextOccurrence(token, userId, m.id, liveIds);
       }
       return { id: m.id, topic: m.topic, start_time, duration: m.duration, join_url: m.join_url };
     }));
 
+    const meetings = keepRunning(fresh, cached, now, liveIds);
     meetings.sort((a, b) => {
       if (a.start_time && b.start_time) return new Date(a.start_time) - new Date(b.start_time);
       return a.start_time ? -1 : 1;
     });
 
     // Persist fresh results to cache so subsequent requests within 3h are fast
-    const validToCache = meetings.filter(m => {
-      if (!m.start_time) return false;
-      const end = new Date(new Date(m.start_time).getTime() + (m.duration || 0) * 60000);
-      return end >= now;
-    });
+    const validToCache = meetings.filter(m => !meetingIsOver(m, now, liveIds));
     if (validToCache.length) {
       try {
         const updatedAt = now.toISOString();
