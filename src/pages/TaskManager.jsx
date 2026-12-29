@@ -428,7 +428,7 @@ export default function TaskManager() {
 
   // ── RENDER ────────────────────────────────────────────────
   return (
-    <div dir="rtl" style={{ display:'flex', height:'100%', minHeight:0, overflow:'hidden', background:'rgb(var(--bg-base,13,15,26))' }}>
+    <div dir="rtl" className="max-sm:flex-col" style={{ display:'flex', height:'100%', minHeight:0, overflow:'hidden', background:'rgb(var(--bg-base,13,15,26))' }}>
 
       {/* ══ MAIN AREA: time grid (order:1 = visual left in RTL) ══ */}
       <div style={{ flex:1, display:'flex', flexDirection:'column', minWidth:0, minHeight:0, order:1 }}>
@@ -620,7 +620,7 @@ export default function TaskManager() {
       </div>
 
       {/* ══ RIGHT SIDEBAR (order:0 = visual right in RTL) ════════ */}
-      <div style={{ width:320, flexShrink:0, display:'flex', flexDirection:'column', borderLeft:'1px solid rgba(255,255,255,0.07)', overflow:'hidden', order:0 }}>
+      <div className="max-sm:!w-full max-sm:!border-l-0 max-sm:border-b max-sm:border-white/[0.07]" style={{ width:320, flexShrink:0, display:'flex', flexDirection:'column', borderLeft:'1px solid rgba(255,255,255,0.07)', overflow:'hidden', order:0 }}>
 
         {/* ── Top 3 priorities ─── */}
         <div style={{ padding:'14px 14px 10px', borderBottom:'1px solid rgba(255,255,255,0.07)', flexShrink:0 }}>
